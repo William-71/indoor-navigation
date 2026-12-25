@@ -101,27 +101,16 @@ function summarizePath(index, nodeIds, edges, cost) {
   return { nodeIds, edges, cost, walkMeters, vertical, floors, floorChanges };
 }
 
-function clearlyShorterOneFloor(stairsPath, preferred) {
-  if (!stairsPath || !preferred) return false;
-  if (stairsPath.floorChanges !== 1) return false;
-  const saved = preferred.walkMeters - stairsPath.walkMeters;
-  return saved >= 25 && stairsPath.walkMeters <= preferred.walkMeters * 0.7;
-}
-
 export function planRoute(index, startId, endId, closedIds = [], labels = {}) {
   const closed = new Set(closedIds);
   const preferred = dijkstra(index, startId, endId, closed, "no-stairs");
-  const stairsCompare = dijkstra(index, startId, endId, closed, "stairs-compare");
   const fallback = dijkstra(index, startId, endId, closed, "stairs-ok");
 
   let chosen = null;
   let reason = "";
-  if (preferred && clearlyShorterOneFloor(stairsCompare, preferred)) {
-    chosen = stairsCompare;
-    reason = "只上一層，而且樓梯明顯較近，所以這段改行樓梯。";
-  } else if (preferred) {
+  if (preferred) {
     chosen = preferred;
-    reason = "優先使用扶手電梯或升降機。樓梯只在它們不可用，或只上一層且明顯較近時才使用。";
+    reason = "優先使用扶手電梯或升降機。樓梯只在沒有可用的升降機或扶手電梯能完成這次樓層轉換時才使用。";
   } else if (fallback) {
     chosen = fallback;
     reason = "目前沒有可用的升降機或扶手電梯連到目的地，改為可走通的樓梯路線。";

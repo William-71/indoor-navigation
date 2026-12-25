@@ -105,6 +105,12 @@ assert(stairsOnly.ok, "stairs fallback must still be walkable");
 assert(stairsOnly.connectorsUsed.some((c) => c.kind === "stairs"), "fallback should use stairs");
 assert(stairsOnly.end.floorId === "2", "stairs fallback still ends on floor 2");
 assert(!route.connectorsUsed.some((c) => c.kind === "stairs"), "preferred multi-floor route does not use stairs");
+const oneFloorBay = routeBetween("地下 128號舖", "1樓 示範車位 P113");
+assert(
+  oneFloorBay.connectorsUsed.some((c) => c.kind === "lift" || c.kind === "escalator"),
+  "a one-floor trip uses a lift or escalator when one can make that floor change",
+);
+assert(!oneFloorBay.connectorsUsed.some((c) => c.kind === "stairs"), "stairs stay unused while a lift or escalator is available");
 
 const center = venueCenter(venue);
 const ll = localToLonLat(venue, center.x, center.y);

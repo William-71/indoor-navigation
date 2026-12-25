@@ -248,6 +248,22 @@ export function createMap(svg, venue) {
       }
     }
     for (const item of markers) occupied.push(pinBox(bounds, item.node, 4.6));
+    if (state.route?.ok) {
+      let run = [];
+      const flushRun = () => {
+        if (run.length > 1) occupied.push(...routeObstacleBoxes(bounds, run));
+        run = [];
+      };
+      for (const id of state.route.nodeIds) {
+        const node = venue.nodes.find((n) => n.id === id);
+        if (!node || node.floorId !== floorId) {
+          flushRun();
+          continue;
+        }
+        run.push(node);
+      }
+      flushRun();
+    }
 
     for (const item of markers) {
       const caption = item.label ? `${item.text} ${item.label}` : item.text;
@@ -333,6 +349,22 @@ function labelBox(x, y, text, fontSize, anchor) {
 
 function boxesOverlap(a, b, gap = 0.8) {
   return !(a.right + gap < b.left || b.right + gap < a.left || a.bottom + gap < b.top || b.bottom + gap < a.top);
+}
+
+function routeObstacleBoxes(bounds, nodes) {
+  const boxes = [];
+  for (let i = 1; i < nodes.length; i += 1) {
+    const a = nodes[i - 1];
+    const b = nodes[i];
+    const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 2.4));
+    for (let s = 0; s <= steps; s += 1) {
+      const t = s / steps;
+      const x = a.x + (b.x - a.x) * t;
+      const y = yFlip(bounds, a.y + (b.y - a.y) * t);
+      boxes.push({ left: x - 1.7, right: x + 1.7, top: y - 1.7, bottom: y + 1.7 });
+    }
+  }
+  return boxes;
 }
 
 function pinBox(bounds, node, radius) {

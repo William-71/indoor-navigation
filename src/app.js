@@ -295,11 +295,11 @@ function applyUnderstanding(result) {
     }
     if (result.clarify.needFloor) {
       showFloorChoices(result.clarify);
-      els.choices.scrollIntoView({ block: "nearest" });
+      revealQueryMessage();
       return;
     }
     showChoices(result.clarify, result.clarify.role);
-    els.choices.scrollIntoView({ block: "nearest" });
+    revealQueryMessage();
     return;
   }
 
@@ -316,7 +316,15 @@ function applyUnderstanding(result) {
     state.route = null;
     renderRoute();
     renderClosures();
+    revealQueryMessage();
   }
+}
+
+function revealQueryMessage() {
+  if (!window.matchMedia("(max-width: 980px)").matches) return;
+  const target = !els.choices.hidden ? els.choices : els.understand;
+  if (!target || target.hidden) return;
+  target.scrollIntoView({ block: "center" });
 }
 
 function showFloorChoices(clarify) {

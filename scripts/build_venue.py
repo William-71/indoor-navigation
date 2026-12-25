@@ -18,7 +18,7 @@ import urllib.request
 from collections import defaultdict
 from pathlib import Path
 
-from shapely.geometry import MultiPolygon, Polygon, shape
+from shapely.geometry import LineString, MultiPolygon, Point, Polygon, shape
 from shapely.ops import transform, unary_union
 from shapely.strtree import STRtree
 from shapely.validation import make_valid
@@ -75,6 +75,8 @@ FLOOR_META = {
 }
 
 MATCH_DIST = {"elevator": 3.5, "escalator": 8.0, "stairs": 6.0, "ramp": 8.0}
+CORRIDOR_STEP = 9.0
+LARGE_SPAN = 28.0
 KIND = {"elevator": "lift", "escalator": "escalator", "stairs": "stairs", "ramp": "ramp"}
 
 
@@ -388,20 +390,48 @@ def main() -> None:
             edge["connectorId"] = connector_id
         edges.append(edge)
 
+    samples = densify_large_units(units, nodes, node_of_unit)
+    nodes_by_id = {node["id"]: node for node in nodes}
+
+    def connect_units(i, j):
+        best = None
+        for a in samples[i]:
+            na = nodes_by_id[a]
+            for b in samples[j]:
+                nb = nodes_by_id[b]
+                dist = math.hypot(na["x"] - nb["x"], na["y"] - nb["y"])
+                if best is None or dist < best[0]:
+                    best = (dist, a, b)
+        if not best:
+            return
+        kind = "walk"
+        if units[i]["category"] == "road" or units[j]["category"] == "road":
+            kind = "driveway"
+        add_edge(best[1], best[2], kind, best[0])
+
     for i, nbrs in neighbors.items():
         if i not in node_of_unit:
             continue
         for j in nbrs:
             if j not in node_of_unit or j < i:
                 continue
-            pi = units[i]["geom"].representative_point()
-            pj = units[j]["geom"].representative_point()
-            meters = math.hypot(pi.x - pj.x, pi.y - pj.y)
-            # driveway walking is allowed but slightly longer in perceived cost later
-            kind = "walk"
-            if units[i]["category"] == "road" or units[j]["category"] == "road":
-                kind = "driveway"
-            add_edge(node_of_unit[i], node_of_unit[j], kind, meters)
+            connect_units(i, j)
+
+    for i, ids in samples.items():
+        if len(ids) < 2:
+            continue
+        geom = units[i]["geom"].buffer(0.45)
+        kind = "driveway" if units[i]["category"] == "road" else "walk"
+        for a_i, a in enumerate(ids):
+            na = nodes_by_id[a]
+            for b in ids[a_i + 1 :]:
+                nb = nodes_by_id[b]
+                dist = math.hypot(na["x"] - nb["x"], na["y"] - nb["y"])
+                if dist > CORRIDOR_STEP * 1.55:
+                    continue
+                line = LineString([(na["x"], na["y"]), (nb["x"], nb["y"])])
+                if geom.covers(line):
+                    add_edge(a, b, kind, dist)
 
     # Connector ids from vertical chains.
     chains = defaultdict(list)
@@ -818,6 +848,49 @@ def build_places(units, node_of_unit, display_units):
     # Stable sort for the UI directory.
     places.sort(key=lambda p: (p["floorId"], p["kind"], p["label"]))
     return places
+
+
+def densify_large_units(units, nodes, node_of_unit):
+    """A single point inside a mall-sized corridor makes routes jump to that point and back."""
+    nodes_by_id = {node["id"]: node for node in nodes}
+    samples = {}
+    for i, unit in enumerate(units):
+        if i not in node_of_unit:
+            continue
+        node_id = node_of_unit[i]
+        samples[i] = [node_id]
+        if unit["category"] not in ("walkway", "lobby", "parking", "road"):
+            continue
+        minx, miny, maxx, maxy = unit["geom"].bounds
+        if max(maxx - minx, maxy - miny) <= LARGE_SPAN:
+            continue
+        geom = unit["geom"]
+        base = nodes_by_id[node_id]
+        extra = 0
+        x = minx + CORRIDOR_STEP / 2
+        while x <= maxx:
+            y = miny + CORRIDOR_STEP / 2
+            while y <= maxy:
+                point = Point(x, y)
+                y += CORRIDOR_STEP
+                if not geom.covers(point):
+                    continue
+                if math.hypot(point.x - base["x"], point.y - base["y"]) < CORRIDOR_STEP * 0.45:
+                    continue
+                extra += 1
+                sample_id = f"{node_id}-g{extra}"
+                nodes.append(
+                    {
+                        **base,
+                        "id": sample_id,
+                        "x": round(point.x, 2),
+                        "y": round(point.y, 2),
+                    }
+                )
+                nodes_by_id[sample_id] = nodes[-1]
+                samples[i].append(sample_id)
+            x += CORRIDOR_STEP
+    return samples
 
 
 def connector_places(venue):
