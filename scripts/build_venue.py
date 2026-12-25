@@ -508,6 +508,13 @@ def main() -> None:
             "attribution": "室內地圖資料來自香港特別行政區政府地政總署，經 DATA.GOV.HK 提供。圖資按「現況」使用，不作準確或完整保證。",
             "graphNote": "地政總署資料的 venue_network 為 false，沒有附帶室內路徑網。本圖的可走路線由單位相鄰關係，以及上下對齊的升降機、扶手電梯、樓梯和斜道推算，並非官方導航網絡。",
         },
+        "geo": {
+            "lon0": LON0,
+            "lat0": LAT0,
+            "metersPerDegLon": round(M_LON, 3),
+            "metersPerDegLat": M_LAT,
+            "snapRadiusM": 180,
+        },
         "bounds": {
             "minX": round(min(xs), 2),
             "minY": round(min(ys), 2),
@@ -760,9 +767,64 @@ def build_places(units, node_of_unit, display_units):
                 note="示範車位編號，畫在地政總署停車場範圍內。公開室內地圖沒有真實車位編號。",
             )
 
+    add_demo_classrooms(places, units, node_of_unit)
+
     # Stable sort for the UI directory.
     places.sort(key=lambda p: (p["floorId"], p["kind"], p["label"]))
     return places
+
+
+def add_demo_classrooms(places, units, node_of_unit):
+    """Amoy Plaza public data has no classrooms. These records are labeled demo rooms."""
+    specs = [("1", "R101"), ("2", "R201"), ("2", "R202"), ("3", "R301")]
+    used = []
+    for floor_id, code in specs:
+        floor = FLOOR_META_BY_ID[floor_id]
+        candidates = []
+        for i, unit in enumerate(units):
+            if i not in node_of_unit or unit["floorId"] != floor_id:
+                continue
+            if unit["category"] not in ("walkway", "lobby", "room"):
+                continue
+            pt = unit["geom"].representative_point()
+            candidates.append((i, pt))
+        chosen = None
+        for i, pt in candidates:
+            if all(pt.distance(prev) > 18 for prev in used):
+                chosen = (i, pt)
+                break
+        if not chosen and candidates:
+            chosen = candidates[len(used) % len(candidates)]
+        if not chosen:
+            continue
+        i, pt = chosen
+        used.append(pt)
+        label = f"{floor['labelZh']} 示範課室 {code}"
+        places.append(
+            {
+                "id": f"classroom-{code}",
+                "kind": "classroom",
+                "label": label,
+                "floorId": floor_id,
+                "nodeId": node_of_unit[i],
+                "unitId": units[i]["id"],
+                "x": round(pt.x, 2),
+                "y": round(pt.y, 2),
+                "room": code,
+                "aliases": [
+                    code,
+                    code.lower(),
+                    f"課室{code}",
+                    f"課室 {code}",
+                    f"示範課室{code}",
+                    f"示範課室 {code}",
+                    f"classroom {code}",
+                    label,
+                ],
+                "source": "demo-overlay",
+                "note": "示範課室。淘大商場公開室內圖沒有課室，也沒有真實課室編號。",
+            }
+        )
 
 
 def summarize(venue):

@@ -33,6 +33,12 @@
           <button type="button" id="plan-btn">計算路線</button>
           <button type="button" class="ghost" id="locate-btn">改用地圖起點</button>
         </div>
+        <div class="row">
+          <button type="button" class="ghost" id="geo-btn">用瀏覽器定位</button>
+          <button type="button" class="ghost" id="demo-geo-btn">示範定位</button>
+        </div>
+        <p class="hint" id="geo-status">定位只決定商場平面位置。樓層不能靠定位判斷，定位後必須再選樓層。</p>
+        <div id="floor-ask" class="choices" hidden></div>
         <div class="chips" id="examples"></div>
 
         <div class="manual">
@@ -70,6 +76,7 @@
           <span><i class="swatch escalator"></i>扶手電梯</span>
           <span><i class="swatch stairs"></i>樓梯</span>
           <span><i class="swatch park"></i>停車場</span>
+          <span><i class="swatch demo"></i>示範課室</span>
           <span><i class="swatch route"></i>路線</span>
         </div>
         <div class="stack" id="stack" aria-label="分層示意"></div>

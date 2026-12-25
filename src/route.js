@@ -167,15 +167,8 @@ function describeSteps(index, path, labels = {}) {
     const edge = edges[i];
     const from = index.nodes.get(nodeIds[i]);
     if (edge.kind === "lift" || edge.kind === "escalator" || edge.kind === "stairs" || edge.kind === "ramp") {
-      let j = i;
+      const j = i;
       const connectorId = edge.connectorId;
-      while (
-        j + 1 < edges.length &&
-        edges[j + 1].kind === edge.kind &&
-        edges[j + 1].connectorId === connectorId
-      ) {
-        j += 1;
-      }
       const to = index.nodes.get(nodeIds[j + 1]);
       const connector = connectorId ? index.connectors.get(connectorId) : null;
       const name = connector ? connector.nameZh : kindName(edge.kind);
@@ -193,7 +186,7 @@ function describeSteps(index, path, labels = {}) {
         floorId: from.floorId,
         toFloorId: to.floorId,
         connectorId,
-        text: `${verb}${name}，由 ${floorLabel(index, from.floorId)} ${direction} ${floorLabel(index, to.floorId)}。到步後確認樓層，不要只看平面位置。`,
+        text: `${verb}${name}，由 ${floorLabel(index, from.floorId)} ${direction} ${floorLabel(index, to.floorId)}。這是一次樓層轉換，到步後先確認樓層。`,
         nodeIds: nodeIds.slice(i, j + 2),
       });
       i = j + 1;

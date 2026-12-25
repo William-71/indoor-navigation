@@ -1,4 +1,5 @@
 import { understand } from "./parse.js";
+import { snapToVenue, venueCenter } from "./locate.js";
 import { buildIndex, nearestNode, planRoute } from "./route.js";
 import { createMap, renderStack } from "./map.js";
 
@@ -6,7 +7,8 @@ const EXAMPLES = [
   "我在地下128號舖，去2樓140號舖",
   "去140號舖",
   "我在地下上落客貨處，去3樓 P301",
-  "我在1樓，去2樓辦公室A",
+  "我在地下128號舖，去2樓示範課室 R201",
+  "我在地下128號舖，去2樓辦公室A",
   "去課室",
   "找陳老師",
 ];
@@ -21,6 +23,7 @@ const state = {
   route: null,
   clickMode: "start",
   pending: null,
+  pendingSnap: null,
 };
 
 const els = {
@@ -28,6 +31,10 @@ const els = {
   input: document.getElementById("trip-input"),
   plan: document.getElementById("plan-btn"),
   locate: document.getElementById("locate-btn"),
+  geo: document.getElementById("geo-btn"),
+  demoGeo: document.getElementById("demo-geo-btn"),
+  geoStatus: document.getElementById("geo-status"),
+  floorAsk: document.getElementById("floor-ask"),
   examples: document.getElementById("examples"),
   startFloor: document.getElementById("start-floor"),
   clickStart: document.getElementById("click-start"),
@@ -66,15 +73,19 @@ function showChoices(resolution, role) {
   }
   els.choices.hidden = false;
   els.choices.innerHTML = "";
-  for (const place of resolution.candidates) {
+  const question = document.createElement("p");
+  question.textContent = resolution.question || resolution.message;
+  els.choices.appendChild(question);
+  for (const place of resolution.candidates || []) {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.textContent = place.label;
+    btn.textContent = place.source === "demo-overlay" ? `${place.label}（示範）` : place.label;
     btn.addEventListener("click", () => {
       if (role === "start") state.start = place;
       else state.dest = place;
       els.choices.hidden = true;
-      compute();
+      if (state.start && state.dest) compute();
+      else setUnderstand(`已選擇${place.label}。還需要起點才能計算路線。`);
     });
     els.choices.appendChild(btn);
   }
@@ -89,8 +100,10 @@ function renderFloors() {
     btn.className = floor.id === state.floorId ? "active" : "";
     btn.addEventListener("click", () => {
       state.floorId = floor.id;
+      els.startFloor.value = floor.id;
       map.setFloor(floor.id);
       renderFloors();
+      if (state.pendingSnap) applySnapFloor(floor.id);
     });
     els.floors.appendChild(btn);
   }
@@ -127,6 +140,13 @@ function renderClosures() {
   }
 }
 
+function placeNote(place) {
+  if (!place) return "";
+  if (place.source === "demo-overlay") return place.note || "這是示範紀錄，不是現場真實資料。";
+  if (place.note) return place.note;
+  return "";
+}
+
 function renderRoute() {
   const route = state.route;
   els.steps.innerHTML = "";
@@ -142,14 +162,15 @@ function renderRoute() {
     return;
   }
   const vertical = route.connectorsUsed.map((c) => c.nameZh).join("、") || "沒有上下樓";
-  els.summary.innerHTML = `<strong>${state.start.label}</strong> → <strong>${state.dest.label}</strong><br>約 ${route.walkMeters} 米，步行約 ${route.minutes} 分鐘。經過：${vertical}。<br>${route.reason}<br>設施狀態未經現場核實，請跟隨現場指示。`;
+  const notes = [placeNote(state.start), placeNote(state.dest)].filter(Boolean).join(" ");
+  els.summary.innerHTML = `<strong>${state.start.label}</strong> → <strong>${state.dest.label}</strong><br>約 ${route.walkMeters} 米，步行約 ${route.minutes} 分鐘。經過：${vertical}。<br>${route.reason}<br>設施狀態未經現場核實，請跟隨現場指示。${notes ? `<br>${notes}` : ""}`;
   route.steps.forEach((step, idx) => {
     const li = document.createElement("li");
     li.textContent = step.text;
     if (step.kind !== "walk") li.classList.add("vertical", step.kind);
     li.addEventListener("click", () => {
-      state.floorId = step.floorId;
-      map.setFloor(step.floorId);
+      state.floorId = step.toFloorId || step.floorId;
+      map.setFloor(state.floorId);
       renderFloors();
       [...els.steps.children].forEach((child) => child.classList.remove("active"));
       li.classList.add("active");
@@ -186,22 +207,28 @@ function applyUnderstanding(result) {
   state.pending = result;
   const notes = [result.message, ...(result.notes || [])].filter(Boolean).join(" ");
   setUnderstand(notes);
-  if (result.start?.status === "ambiguous") {
+  els.floorAsk.hidden = true;
+
+  if (result.clarify) {
     state.route = null;
-    renderRoute();
-    showChoices(result.start, "start");
-    els.choices.scrollIntoView({ block: "nearest" });
-    return;
-  }
-  if (result.dest?.status === "ambiguous") {
+    if (result.clarify.role === "dest") state.dest = null;
+    if (result.clarify.role === "start") state.start = null;
     if (result.start?.status === "ok") state.start = result.start.place;
-    state.dest = null;
-    state.route = null;
     renderRoute();
-    showChoices(result.dest, "dest");
+    if (result.clarify.needMap && result.clarify.floorId) {
+      state.floorId = result.clarify.floorId;
+      state.clickMode = result.clarify.role === "dest" ? "dest" : "start";
+      map.setFloor(state.floorId);
+      renderFloors();
+      els.mapMode.textContent = result.clarify.question;
+      showChoices(null);
+      return;
+    }
+    showChoices(result.clarify, result.clarify.role);
     els.choices.scrollIntoView({ block: "nearest" });
     return;
   }
+
   showChoices(null);
   if (result.start?.status === "ok") state.start = result.start.place;
   if (result.dest?.status === "ok") state.dest = result.dest.place;
@@ -209,7 +236,7 @@ function applyUnderstanding(result) {
   else renderRoute();
 }
 
-function placeFromNode(node, floorId) {
+function placeFromNode(node, floorId, source = "map") {
   const named = state.venue.places.find((p) => p.nodeId === node.id);
   if (named) return named;
   return {
@@ -218,8 +245,59 @@ function placeFromNode(node, floorId) {
     label: `${floorLabel(floorId)}地圖位置`,
     floorId,
     nodeId: node.id,
-    source: "map",
+    source,
   };
+}
+
+function askFloorAfterSnap(snap, sourceLabel) {
+  state.pendingSnap = { ...snap, sourceLabel };
+  els.floorAsk.hidden = false;
+  els.floorAsk.innerHTML = "";
+  const question = document.createElement("p");
+  question.textContent = `${sourceLabel}已對到淘大商場平面位置。定位不能判斷樓層，你現在在哪一層？`;
+  els.floorAsk.appendChild(question);
+  for (const floor of state.venue.floors) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = `${floor.labelZh} ${floor.labelEn}`;
+    btn.addEventListener("click", () => applySnapFloor(floor.id));
+    els.floorAsk.appendChild(btn);
+  }
+  els.geoStatus.textContent = question.textContent;
+  els.floorAsk.scrollIntoView({ block: "nearest" });
+}
+
+function applySnapFloor(floorId) {
+  if (!state.pendingSnap) return;
+  const point = state.pendingSnap.clamped;
+  const node = nearestNode(state.index, floorId, point.x, point.y);
+  if (!node) return;
+  state.start = placeFromNode(node, floorId, state.pendingSnap.sourceLabel);
+  state.start = {
+    ...state.start,
+    label: `${floorLabel(floorId)}定位位置`,
+    source: state.pendingSnap.sourceLabel,
+    note: state.pendingSnap.sourceLabel === "示範定位" ? "示範定位是模擬座標，不是瀏覽器真實定位。" : "瀏覽器定位已對到商場，樓層是你選的，不是定位算出來的。",
+  };
+  state.floorId = floorId;
+  state.pendingSnap = null;
+  els.floorAsk.hidden = true;
+  map.setFloor(floorId);
+  renderFloors();
+  els.geoStatus.textContent = `起點：${state.start.label}。樓層由你選擇。`;
+  if (state.dest) compute();
+  else map.setRoute(null, node, null);
+}
+
+function handleGeoFix(lon, lat, sourceLabel) {
+  const snap = snapToVenue(state.venue, lon, lat);
+  if (!snap.near) {
+    state.pendingSnap = null;
+    els.floorAsk.hidden = true;
+    els.geoStatus.textContent = `定位距離淘大商場約 ${Math.round(snap.outsideM)} 米，沒有對到這個示範場館。請改用平面圖點選，並選擇樓層。`;
+    return;
+  }
+  askFloorAfterSnap(snap, sourceLabel);
 }
 
 let map;
@@ -231,7 +309,7 @@ async function main() {
   map = createMap(els.map, venue);
 
   els.banner.textContent =
-    "示範場館用地政總署淘大商場三維室內地圖。公開資料沒有商戶名稱、真實車位編號、課室或即時維修。圖上的示範車位編號不是真實車位，也不是即時資料；上車點只是把上落客貨處當作示範目的地。路線預設升降機和扶手電梯可用，請以現場指示為準。";
+    "示範場館用地政總署淘大商場三維室內地圖。公開資料沒有商戶名稱、真實車位編號、課室、教師目錄或即時維修。示範車位、示範上車點和示範課室都已標明，不是真實資料。路線預設升降機和扶手電梯可用，請以現場指示為準。";
   els.credit.textContent = `${venue.venue.attribution} ${venue.venue.graphNote}`;
 
   for (const floor of venue.floors) {
@@ -245,6 +323,7 @@ async function main() {
     state.floorId = els.startFloor.value;
     map.setFloor(state.floorId);
     renderFloors();
+    if (state.pendingSnap) applySnapFloor(state.floorId);
   });
 
   for (const example of EXAMPLES) {
@@ -261,7 +340,7 @@ async function main() {
   els.plan.addEventListener("click", () => applyUnderstanding(understand(venue, els.input.value)));
   els.locate.addEventListener("click", () => {
     state.clickMode = "start";
-    els.mapMode.textContent = "在目前樓層點一下，作為起點。";
+    els.mapMode.textContent = "先選樓層，再在平面圖點一下作為起點。";
     els.clickStart.classList.add("active");
     els.clickDest.classList.remove("active");
   });
@@ -278,13 +357,35 @@ async function main() {
     els.mapMode.textContent = "點平面圖設定目的地。樓層以目前選擇為準。";
   });
 
+  els.geo.addEventListener("click", () => {
+    if (!navigator.geolocation) {
+      els.geoStatus.textContent = "這個瀏覽器沒有定位。請改用地圖點選，並選擇樓層。";
+      return;
+    }
+    els.geoStatus.textContent = "正在讀取瀏覽器定位…";
+    navigator.geolocation.getCurrentPosition(
+      (pos) => handleGeoFix(pos.coords.longitude, pos.coords.latitude, "瀏覽器定位"),
+      () => {
+        els.geoStatus.textContent = "未能取得定位。請改用平面圖點選，並選擇樓層。";
+      },
+      { enableHighAccuracy: true, timeout: 8000 },
+    );
+  });
+
+  els.demoGeo.addEventListener("click", () => {
+    const center = venueCenter(venue);
+    const lon = venue.geo.lon0 + center.x / venue.geo.metersPerDegLon;
+    const lat = venue.geo.lat0 + center.y / venue.geo.metersPerDegLat;
+    handleGeoFix(lon, lat, "示範定位");
+  });
+
   map.onPick((local, floorId) => {
     const node = nearestNode(state.index, floorId, local.x, local.y);
     if (!node) return;
     const place = placeFromNode(node, floorId);
     if (state.clickMode === "dest") state.dest = place;
     else state.start = place;
-    els.mapMode.textContent = `${state.clickMode === "dest" ? "目的地" : "起點"}：${place.label}`;
+    els.mapMode.textContent = `${state.clickMode === "dest" ? "目的地" : "起點"}：${place.label}。樓層：${floorLabel(floorId)}。`;
     if (state.start && state.dest) compute();
     else {
       map.setRoute(state.route, state.start ? nodeById(state.start.nodeId) : null, state.dest ? nodeById(state.dest.nodeId) : null);

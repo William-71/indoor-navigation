@@ -140,6 +140,7 @@ button.active { background: var(--ink); color: white; border-color: var(--ink); 
 .swatch.escalator { background: var(--esc); }
 .swatch.stairs { background: var(--stair); }
 .swatch.park { background: #7aa0b5; }
+.swatch.demo { background: #0f6e6b; }
 .swatch.route { background: var(--route); }
 .stack { display: grid; gap: 6px; margin-top: 12px; }
 .stack-row {

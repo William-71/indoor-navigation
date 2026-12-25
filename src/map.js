@@ -100,6 +100,11 @@ export function createMap(svg, venue) {
         `<g><circle cx="${place.x}" cy="${yFlip(bounds, place.y)}" r="1.6" fill="#1d4e89"/><text x="${place.x + 2.2}" y="${yFlip(bounds, place.y)}" font-size="2.6" fill="#1d4e89">${place.bay}</text></g>`,
       );
     }
+    for (const place of venue.places.filter((p) => p.floorId === floorId && p.kind === "classroom")) {
+      parts.push(
+        `<g><rect x="${place.x - 1.5}" y="${yFlip(bounds, place.y) - 1.5}" width="3" height="3" fill="#0f6e6b"/><text x="${place.x + 2.2}" y="${yFlip(bounds, place.y)}" font-size="2.6" fill="#0f6e6b">${place.room}</text></g>`,
+      );
+    }
 
     if (state.route?.ok) {
       const nodes = state.route.nodeIds

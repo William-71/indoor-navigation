@@ -8,6 +8,8 @@ const FLOOR_PATTERNS = [
   { id: "4", re: /(4\s*樓|四樓|4\s*\/\s*f|4f)/i },
 ];
 
+const FLOOR_ORDER = { G: 0, "1": 1, "2": 2, "3": 3, "4": 4 };
+
 export function detectFloor(text) {
   const hits = [];
   for (const floor of FLOOR_PATTERNS) {
@@ -46,33 +48,67 @@ function extractBay(text) {
   return m ? m[1].toUpperCase() : null;
 }
 
+function extractRoom(text) {
+  const m = text.match(/\b(R[0-9]{3})\b/i) || text.match(/(?:示範)?課室\s*([A-Z]?[0-9]{2,3})/i);
+  if (!m) return null;
+  const raw = m[1].toUpperCase();
+  return raw.startsWith("R") ? raw : `R${raw}`;
+}
+
+function wantsClassroom(text) {
+  return /課室|课室|教室|classroom/i.test(text) || Boolean(extractRoom(text));
+}
+
+function wantsTeacher(text) {
+  return /老師|教师|教師|先生|教授/.test(text);
+}
+
+function wantsOffice(text) {
+  return /辦公室|办公室|office/i.test(text);
+}
+
+function wantsPickup(text) {
+  return /上車點|上车点|網約車|网约车|打車|的士|上落客|pickup|pick-up/i.test(text);
+}
+
+function wantsParking(text) {
+  return /車位|车位|停車場|停车场|parking|car park/i.test(text) || Boolean(extractBay(text));
+}
+
 export function findPlaces(venue, query, floorId = null) {
   const q = normalize(query).toLowerCase();
   if (!q) return [];
   const bay = extractBay(query);
-  const unit = extractUnitNumber(query);
+  const unit = wantsClassroom(query) ? null : extractUnitNumber(query);
+  const room = extractRoom(query);
   const scored = [];
 
   for (const place of venue.places) {
     if (floorId && place.floorId !== floorId) continue;
+    if (wantsClassroom(query) && place.kind !== "classroom") continue;
+    if (wantsPickup(query) && place.kind !== "pickup" && !bay && !unit) continue;
     let score = 0;
     const aliases = [place.label, ...(place.aliases || [])].map((a) => String(a).toLowerCase());
     if (aliases.some((a) => a === q)) score = 100;
     else if (aliases.some((a) => a.length >= 3 && q.includes(a))) score = 80;
     if (bay && place.bay && place.bay.toUpperCase() === bay) score = Math.max(score, 96);
+    if (room && place.room && place.room.toUpperCase() === room) score = Math.max(score, 96);
     if (unit && place.unitNumber && place.unitNumber.toUpperCase() === unit) score = Math.max(score, 90);
+    if (wantsOffice(query) && place.kind === "office") score = Math.max(score, 70);
+    if (wantsPickup(query) && place.kind === "pickup") score = Math.max(score, 88);
+    if (wantsParking(query) && !bay && place.kind === "parking-bay") score = Math.max(score, 60);
+    if (wantsClassroom(query) && !room && place.kind === "classroom") score = Math.max(score, 60);
     if (score) scored.push({ place, score });
   }
 
-  const floorOrder = { G: 0, "1": 1, "2": 2, "3": 3, "4": 4 };
   scored.sort(
     (a, b) =>
       b.score - a.score ||
-      (floorOrder[a.place.floorId] ?? 9) - (floorOrder[b.place.floorId] ?? 9) ||
+      (FLOOR_ORDER[a.place.floorId] ?? 9) - (FLOOR_ORDER[b.place.floorId] ?? 9) ||
       a.place.label.localeCompare(b.place.label, "zh"),
   );
   const best = scored.length ? scored[0].score : 0;
-  return scored.filter((s) => s.score >= best - 5).map((s) => s.place);
+  return scored.filter((s) => s.score >= Math.max(60, best - 5) || s.score === best).map((s) => s.place);
 }
 
 function splitTrip(text) {
@@ -90,64 +126,90 @@ function splitTrip(text) {
   return { startText: "", destText: raw };
 }
 
+function clarify(role, question, candidates = [], extra = {}) {
+  return {
+    status: "ambiguous",
+    role,
+    question,
+    message: question,
+    candidates,
+    ...extra,
+  };
+}
+
 function resolveSide(venue, text, role) {
   const floors = detectFloor(text);
+  if (floors.length > 1) {
+    return clarify(role, `「${text}」提到多於一層。你指的是哪一層？`, [], { needFloor: true, floors });
+  }
   const floorId = floors.length === 1 ? floors[0] : null;
-  let matches = findPlaces(venue, text, floorId);
 
-  if (!matches.length && floorId) {
-    // Floor only: land on a corridor node of that floor, not a random shop.
-    const floorNodes = venue.nodes.filter((n) => n.floorId === floorId && (n.category === "lobby" || n.category === "walkway"));
-    const node = floorNodes[0] || venue.nodes.find((n) => n.floorId === floorId);
-    if (node) {
-      return {
-        status: "ok",
-        place: {
-          id: `floor-${floorId}`,
-          kind: "floor",
-          label: `${venue.floors.find((f) => f.id === floorId).labelZh}通道`,
-          floorId,
-          nodeId: node.id,
-          source: "floor-anchor",
-          note: "只說了樓層，先帶到該層通道。可再在地圖上點選更準確的位置。",
-        },
-      };
-    }
+  if (wantsTeacher(text) && !wantsOffice(text)) {
+    return clarify(
+      role,
+      "這個場館沒有教師對辦公室的目錄，不能猜老師在哪一間。請直接輸入辦公室位置，例如「2樓辦公室A」。",
+      venue.places.filter((p) => p.kind === "office"),
+      { needTypedOffice: true },
+    );
+  }
+
+  const matches = findPlaces(venue, text, floorId);
+  const floorOnly = floorId && !extractUnitNumber(text) && !extractBay(text) && !extractRoom(text)
+    && !wantsOffice(text) && !wantsPickup(text) && !wantsParking(text) && !wantsClassroom(text)
+    && stripFloorWords(text).replace(/我|在|喺|而家|現在|通道|位置/g, "").trim() === "";
+
+  if (floorOnly) {
+    const floor = venue.floors.find((f) => f.id === floorId);
+    return clarify(
+      role,
+      `你只說了${floor.labelZh}。請在${floor.labelZh}平面圖上點選位置，不要用猜的。`,
+      [],
+      { needMap: true, floorId },
+    );
   }
 
   if (!matches.length) {
+    if (wantsClassroom(text)) {
+      return {
+        status: "none",
+        message: `未能找到「${text}」。淘大商場公開資料沒有課室。可改用示範課室編號，例如「2樓示範課室 R201」。`,
+      };
+    }
     return {
       status: "none",
       message:
         role === "dest"
-          ? `未能在圖上找到「${text}」。淘大商場公開資料沒有商戶名、課室編號和教師辦公室目錄。請改用舖號、樓層，或直接輸入辦公室位置，例如「2樓辦公室」。`
-          : `未能確定起點「${text}」。可以說樓層加舖號，或在地圖上點選位置並選擇樓層。`,
+          ? `未能在圖上找到「${text}」。淘大商場公開資料沒有商戶名、真實車位編號、課室和教師辦公室目錄。請改用舖號、示範車位、示範課室，或直接輸入辦公室位置。`
+          : `未能確定起點「${text}」。可以說樓層加舖號，或先選樓層再在地圖上點選。`,
     };
   }
 
   const floorsFound = [...new Set(matches.map((p) => p.floorId))];
   if (!floorId && floorsFound.length > 1) {
-    return {
-      status: "ambiguous",
-      role,
-      query: text,
-      candidates: matches,
-      message: `「${text}」在多於一層出現。平面導航會停錯樓層，請選擇正確樓層。`,
-    };
+    const kind = matches[0].kind;
+    const question =
+      kind === "classroom"
+        ? "公開資料沒有課室。請選擇一間示範課室；這些不是淘大商場的真實課室。"
+        : kind === "parking-bay"
+          ? "請選擇示範車位。這些編號不是真實車位。"
+          : `「${text}」在多於一層出現。平面導航會停錯樓層，你要去哪一層？`;
+    return clarify(role, question, matches);
   }
 
-  if (matches.length > 1 && matches.every((p) => p.kind === matches[0].kind && p.floorId === matches[0].floorId && p.label === matches[0].label)) {
-    // identical labels, still one destination choice is enough if same unit number
-  }
-
-  if (matches.length > 1 && new Set(matches.map((p) => p.nodeId)).size > 1 && matches[0].kind !== "shop") {
-    return {
-      status: "ambiguous",
-      role,
-      query: text,
-      candidates: matches.slice(0, 8),
-      message: `「${text}」對應多個位置，請選一個。`,
-    };
+  const nodeCount = new Set(matches.map((p) => p.nodeId)).size;
+  if (matches.length > 1 && nodeCount > 1) {
+    const kind = matches[0].kind;
+    const question =
+      kind === "office"
+        ? "2樓有多於一間辦公室，而且沒有機構名稱。你指的是哪一間？"
+        : kind === "parking-bay"
+          ? "請選擇示範車位編號。這些編號不是真實車位。"
+          : kind === "classroom"
+            ? "公開資料沒有課室。請選擇一間示範課室，這些不是淘大商場的真實課室。"
+            : kind === "parking-area"
+              ? "這一層有多於一個停車場範圍。你指的是哪一個？"
+              : `「${text}」對應多個位置，請選一個。`;
+    return clarify(role, question, matches.slice(0, 8));
   }
 
   return { status: "ok", place: matches[0], alternatives: matches.slice(1, 6) };
@@ -170,30 +232,33 @@ export function understand(venue, text) {
     return result;
   }
 
-  if (trip.startText) {
-    result.start = resolveSide(venue, trip.startText, "start");
-  } else {
-    result.start = { status: "missing", message: "未說明起點。可以補一句你在哪，或在地圖上點選位置和樓層。" };
-  }
+  if (trip.startText) result.start = resolveSide(venue, trip.startText, "start");
+  else result.start = { status: "missing", message: "未說明起點。可以補一句你在哪，或先選樓層再在地圖上點選，也可以用定位後再選樓層。" };
+
   result.dest = resolveSide(venue, trip.destText, "dest");
 
-  const teacherAsk = /老師|教师|教師|先生|教授/.test(text);
-  const classroomAsk = /課室|课室|教室|classroom/i.test(text);
-  if (teacherAsk) {
-    result.notes.push("這個場館沒有教師對辦公室的目錄。請直接輸入辦公室位置，例如「2樓辦公室」。");
+  if (result.dest.place?.source === "demo-overlay" || result.start?.place?.source === "demo-overlay") {
+    result.notes.push("目的地或起點裏有示範紀錄，不是淘大商場的真實商戶、車位或課室。");
   }
-  if (classroomAsk) {
-    result.notes.push("淘大商場不是學校，公開室內圖沒有課室。若你要找的是舖位或辦公室，請改用樓層和單位。");
+  if (result.dest.place?.note) result.notes.push(result.dest.place.note);
+
+  // Ask only one clarifying question, start first.
+  if (result.start?.status === "ambiguous") {
+    result.ok = false;
+    result.clarify = result.start;
+    result.message = result.start.question;
+    return result;
+  }
+  if (result.dest?.status === "ambiguous") {
+    result.ok = false;
+    result.clarify = result.dest;
+    result.message = result.dest.question;
+    return result;
   }
 
   result.ok = result.dest.status === "ok" && (!trip.startText || result.start.status === "ok");
-  if (result.dest.status === "ambiguous" || result.start?.status === "ambiguous") {
-    result.ok = false;
-    result.message = (result.dest.status === "ambiguous" ? result.dest.message : result.start.message);
-  } else if (!result.ok) {
-    result.message = result.dest.message || result.start.message;
-  } else {
-    result.message = `起點：${result.start.place.label}。目的地：${result.dest.place.label}。`;
-  }
+  if (!result.ok) result.message = result.dest.message || result.start.message;
+  else if (result.start?.place) result.message = `起點：${result.start.place.label}。目的地：${result.dest.place.label}。`;
+  else result.message = `目的地：${result.dest.place.label}。${result.start.message}`;
   return result;
 }
