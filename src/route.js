@@ -31,10 +31,30 @@ function edgeCost(edge, mode) {
   return meters;
 }
 
+const ROOM_CATS = new Set([
+  "room",
+  "theater",
+  "foodservice",
+  "office",
+  "restroom.female",
+  "restroom.male",
+  "restroom.wheelchair",
+  "restroom.unisex",
+  "mothersroom",
+]);
+
 function allowed(edge, closed, mode) {
   if (edge.connectorId && closed.has(edge.connectorId)) return false;
   if (edge.kind === "stairs" && mode === "no-stairs") return false;
   return Number.isFinite(edgeCost(edge, mode));
+}
+
+function roomTransitPenalty(index, nodeId, startId, endId) {
+  if (nodeId === startId || nodeId === endId) return 0;
+  if (String(nodeId).startsWith("n-bay-")) return 400;
+  const node = index.nodes.get(nodeId);
+  // Prefer the corridor. A shop may still be crossed when it is the only link.
+  return node && ROOM_CATS.has(node.category) ? 400 : 0;
 }
 
 export function dijkstra(index, startId, endId, closed, mode) {
@@ -56,7 +76,7 @@ export function dijkstra(index, startId, endId, closed, mode) {
       const toNode = index.nodes.get(edge.to);
       // Extra floor changes are worse than a longer walk on the destination floor.
       const floorPenalty = fromNode && toNode && fromNode.floorId !== toNode.floorId ? 70 : 0;
-      const next = cost + edgeCost(edge, mode) + floorPenalty;
+      const next = cost + edgeCost(edge, mode) + floorPenalty + roomTransitPenalty(index, edge.to, startId, endId);
       if (next < (dist.get(edge.to) ?? Infinity)) {
         dist.set(edge.to, next);
         prev.set(edge.to, { from: id, edge });
@@ -146,6 +166,7 @@ export function planRoute(index, startId, endId, closedIds = [], labels = {}) {
     };
   }
 
+  chosen = smoothPath(index, chosen);
   const steps = describeSteps(index, chosen, labels);
   const startFloor = index.nodes.get(startId)?.floorId;
   const endFloor = index.nodes.get(endId)?.floorId;
@@ -217,9 +238,7 @@ function describeSteps(index, path, labels = {}) {
     }
 
     let j = i;
-    let meters = 0;
     while (j < edges.length && (edges[j].kind === "walk" || edges[j].kind === "driveway")) {
-      meters += edges[j].meters;
       j += 1;
     }
     const to = index.nodes.get(nodeIds[j]);
@@ -232,13 +251,8 @@ function describeSteps(index, path, labels = {}) {
         : nextConnector
           ? nextConnector.nameZh
           : to.label;
-    steps.push({
-      kind: "walk",
-      floorId: from.floorId,
-      text: `在 ${floorLabel(index, from.floorId)} 沿通道步行約 ${Math.max(1, Math.round(meters))} 米，前往 ${destName}。${viaDrive ? "這段經過停車場行車通道，請靠行人位置走。" : ""}`,
-      nodeIds: nodeIds.slice(i, j + 1),
-      meters: Math.round(meters),
-    });
+    const walkNodes = nodeIds.slice(i, j + 1).map((id) => index.nodes.get(id));
+    steps.push(...walkTurnSteps(index, walkNodes, edges.slice(i, j), destName, viaDrive));
     i = j;
   }
 
@@ -255,6 +269,222 @@ function describeSteps(index, path, labels = {}) {
   });
   return steps;
 }
+
+function walkTurnSteps(index, nodes, edges, destName, viaDrive) {
+  const turns = findTurns(nodes);
+  const steps = [];
+  let start = 0;
+  const driveNote = viaDrive ? "這段經過停車場行車通道，請靠行人位置走。" : "";
+  if (!turns.length) {
+    const meters = pathMeters(edges, 0, edges.length);
+    steps.push({
+      kind: "walk",
+      floorId: nodes[0].floorId,
+      text: `在 ${floorLabel(index, nodes[0].floorId)} 沿通道直行約 ${Math.max(1, Math.round(meters))} 米，前往 ${destName}。${driveNote}`,
+      nodeIds: nodes.map((node) => node.id),
+      meters: Math.round(meters),
+    });
+    return steps;
+  }
+  for (let t = 0; t < turns.length; t += 1) {
+    const turn = turns[t];
+    const meters = pathMetersBetween(nodes, start, turn.index);
+    const place = turnPlace(index, nodes[turn.index]);
+    const lead = t === 0 ? `在 ${floorLabel(index, nodes[0].floorId)} ` : "";
+    steps.push({
+      kind: "walk",
+      floorId: nodes[0].floorId,
+      text: `${lead}沿通道直行約 ${Math.max(1, Math.round(meters))} 米，到${place}${turn.word}。${t === 0 ? driveNote : ""}`,
+      nodeIds: nodes.slice(start, turn.index + 1).map((node) => node.id),
+      meters: Math.round(meters),
+    });
+    start = turn.index;
+  }
+  const lastMeters = pathMetersBetween(nodes, start, nodes.length - 1);
+  const lastTurn = turns[turns.length - 1];
+  steps.push({
+    kind: "walk",
+    floorId: nodes[0].floorId,
+    text: `${lastTurn.word}後沿通道步行約 ${Math.max(1, Math.round(lastMeters))} 米，前往 ${destName}。`,
+    nodeIds: nodes.slice(start).map((node) => node.id),
+    meters: Math.round(lastMeters),
+  });
+  return steps;
+}
+
+function findTurns(nodes) {
+  const turns = [];
+  for (let i = 1; i < nodes.length - 1; i += 1) {
+    const beforeNode = lookAlong(nodes, i, -1, 3.5);
+    const afterNode = lookAlong(nodes, i, 1, 3.5);
+    if (!beforeNode || !afterNode) continue;
+    const before = heading(beforeNode, nodes[i]);
+    const after = heading(nodes[i], afterNode);
+    if (before == null || after == null) continue;
+    let delta = after - before;
+    while (delta > Math.PI) delta -= Math.PI * 2;
+    while (delta < -Math.PI) delta += Math.PI * 2;
+    const degrees = (delta * 180) / Math.PI;
+    // A visible corridor corner is often a little under 45 degrees after the path is smoothed.
+    if (Math.abs(degrees) < 32) continue;
+    const word = Math.abs(degrees) >= 150 ? "向後轉" : degrees > 0 ? "左轉" : "右轉";
+    const previous = turns[turns.length - 1];
+    if (previous && pathMetersBetween(nodes, previous.index, i) < 6) {
+      // A short corridor jog is one turn, not a new instruction every few metres.
+      if (Math.abs(degrees) > Math.abs(previous.degrees)) turns[turns.length - 1] = { index: i, word, degrees };
+      continue;
+    }
+    turns.push({ index: i, word, degrees });
+  }
+  return turns;
+}
+
+function lookAlong(nodes, index, direction, minMeters) {
+  let walked = 0;
+  let cursor = index;
+  while (cursor + direction >= 0 && cursor + direction < nodes.length) {
+    const next = cursor + direction;
+    walked += Math.hypot(nodes[next].x - nodes[cursor].x, nodes[next].y - nodes[cursor].y);
+    cursor = next;
+    if (walked >= minMeters) return nodes[cursor];
+  }
+  return walked >= 1.2 ? nodes[cursor] : null;
+}
+
+function heading(a, b) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  if (Math.hypot(dx, dy) < 0.4) return null;
+  return Math.atan2(dy, dx);
+}
+
+function pathMeters(edges, from, to) {
+  let meters = 0;
+  for (let i = from; i < to; i += 1) meters += edges[i].meters;
+  return meters;
+}
+
+function pathMetersBetween(nodes, from, to) {
+  let meters = 0;
+  for (let i = from; i < to; i += 1) {
+    meters += Math.hypot(nodes[i + 1].x - nodes[i].x, nodes[i + 1].y - nodes[i].y);
+  }
+  return meters;
+}
+
+function turnPlace(index, node) {
+  let best = null;
+  for (const unit of index.venue.units || []) {
+    if (unit.floorId !== node.floorId || !unit.unitNumber || unit.category !== "room") continue;
+    const dist = distanceToUnit(unit, node.x, node.y);
+    // Name the shop beside the corner. A large shop centroid can sit far from its own frontage.
+    if (dist > 6) continue;
+    if (!best || dist < best.dist) best = { dist, label: `${unit.unitNumber}號舖` };
+  }
+  if (best) return `${best.label}對出`;
+  const corridor = node.label && !/號舖/.test(node.label) ? node.label : `${floorLabel(index, node.floorId)}通道`;
+  return `${corridor}轉角`;
+}
+
+function distanceToUnit(unit, x, y) {
+  let best = Infinity;
+  for (const ring of unit.rings || []) {
+    const exterior = ring.exterior || [];
+    if (pointInRing(exterior, x, y) && !(ring.holes || []).some((hole) => pointInRing(hole, x, y))) return 0;
+    for (let i = 0; i < exterior.length; i += 1) {
+      const a = exterior[i];
+      const b = exterior[(i + 1) % exterior.length];
+      best = Math.min(best, distanceToSegment(x, y, a[0], a[1], b[0], b[1]));
+    }
+  }
+  return best;
+}
+
+function distanceToSegment(px, py, ax, ay, bx, by) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const length = dx * dx + dy * dy;
+  const t = length ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / length)) : 0;
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+function smoothPath(index, path) {
+  const nodes = path.nodeIds.map((id) => index.nodes.get(id));
+  const kept = [nodes[0]];
+  let anchor = 0;
+  for (let i = 2; i < nodes.length; i += 1) {
+    const from = nodes[anchor];
+    const to = nodes[i];
+    if (from.floorId !== to.floorId || !segmentStaysClear(index, from, to, nodes[0], nodes[nodes.length - 1])) {
+      kept.push(nodes[i - 1]);
+      anchor = i - 1;
+    }
+  }
+  kept.push(nodes[nodes.length - 1]);
+  const nodeIds = kept.map((node) => node.id);
+  const edges = [];
+  for (let i = 0; i < kept.length - 1; i += 1) {
+    const from = kept[i];
+    const to = kept[i + 1];
+    const original = path.edges[i];
+    if (from.floorId !== to.floorId) {
+      const vertical = path.edges.find((edge, idx) => path.nodeIds[idx] === from.id && path.nodeIds[idx + 1] === to.id);
+      edges.push(vertical || original);
+      continue;
+    }
+    edges.push({
+      from: from.id,
+      to: to.id,
+      kind: "walk",
+      meters: Math.max(0.5, Math.hypot(to.x - from.x, to.y - from.y)),
+    });
+  }
+  return summarizePath(index, nodeIds, edges, path.cost);
+}
+
+function segmentStaysClear(index, from, to, start, end) {
+  const dist = Math.hypot(to.x - from.x, to.y - from.y);
+  const steps = Math.max(2, Math.ceil(dist / 0.7));
+  for (let i = 0; i <= steps; i += 1) {
+    const t = i / steps;
+    const x = from.x + (to.x - from.x) * t;
+    const y = from.y + (to.y - from.y) * t;
+    if (!pointWalkable(index, from.floorId, x, y, start, end)) return false;
+  }
+  return true;
+}
+
+function pointWalkable(index, floorId, x, y, start, end) {
+  let inCorridor = false;
+  let inEndpoint = false;
+  for (const unit of index.venue.units || []) {
+    if (unit.floorId !== floorId || !unit.rings) continue;
+    if (!pointInUnit(unit, x, y)) continue;
+    if (unit.walkable && WALK_CATS.has(unit.category)) inCorridor = true;
+    if ((unit.id === start.unitId || unit.id === end.unitId) && unit.category === "room") inEndpoint = true;
+    if (unit.category === "room" && unit.id !== start.unitId && unit.id !== end.unitId) return false;
+  }
+  return inCorridor || inEndpoint;
+}
+
+function pointInUnit(unit, x, y) {
+  return (unit.rings || []).some((ring) => pointInRing(ring.exterior, x, y) && !(ring.holes || []).some((hole) => pointInRing(hole, x, y)));
+}
+
+function pointInRing(ring, x, y) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+    const xi = ring[i][0];
+    const yi = ring[i][1];
+    const xj = ring[j][0];
+    const yj = ring[j][1];
+    const intersects = yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi + 0.0) + xi;
+    if (intersects) inside = !inside;
+  }
+  return inside;
+}
+
+const WALK_CATS = new Set(["walkway", "lobby", "elevator", "stairs", "escalator", "ramp", "parking", "road", "steps"]);
 
 function kindName(kind) {
   return { lift: "升降機", escalator: "扶手電梯", stairs: "樓梯", ramp: "斜道" }[kind] || kind;

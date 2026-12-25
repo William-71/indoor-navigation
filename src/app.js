@@ -177,7 +177,8 @@ function renderRoute() {
   }
   const vertical = route.connectorsUsed.map((c) => c.nameZh).join("、") || "沒有上下樓";
   const notes = [...new Set([placeNote(state.start), placeNote(state.dest)].filter(Boolean))].join(" ");
-  els.summary.innerHTML = `<strong>${escapeHtml(state.start.label)}</strong> → <strong>${escapeHtml(state.dest.label)}</strong><br>約 ${route.minutes} 分鐘 · ${route.walkMeters} 米<br>經過：${escapeHtml(vertical)}。<br>${escapeHtml(route.reason)}<br>設施狀態未經現場核實，請跟隨現場指示。${notes ? `<br>${escapeHtml(notes)}` : ""}`;
+  const closureNote = closureSummary();
+  els.summary.innerHTML = `<strong>${escapeHtml(state.start.label)}</strong> → <strong>${escapeHtml(state.dest.label)}</strong><br>約 ${route.minutes} 分鐘 · ${route.walkMeters} 米<br>經過：${escapeHtml(vertical)}。<br>${closureNote ? `${escapeHtml(closureNote)}<br>` : ""}${escapeHtml(route.reason)}<br>設施狀態未經現場核實，請跟隨現場指示。${notes ? `<br>${escapeHtml(notes)}` : ""}`;
   route.steps.forEach((step, idx) => {
     const li = document.createElement("li");
     const kind = document.createElement("span");
@@ -194,7 +195,9 @@ function renderRoute() {
       map.setHighlight(step.nodeIds || []);
       renderFloors();
       showStepFloorChange(step);
-      els.map.scrollIntoView({ block: "nearest" });
+      els.mapMode.textContent = `正在看${floorLabel(state.floorId)}。點選步驟可在平面圖上查看該段。`;
+      if (els.floorChange && !els.floorChange.hidden) els.floorChange.scrollIntoView({ block: "start" });
+      else els.map.scrollIntoView({ block: "nearest" });
       [...els.steps.children].forEach((child) => child.classList.remove("active"));
       li.classList.add("active");
     });
@@ -250,6 +253,31 @@ function showStepFloorChange(step) {
     return;
   }
   setFloorChange(step.text);
+}
+
+function closureSummary() {
+  if (!state.start || !state.dest || !state.closed.size || !state.route?.ok) return "";
+  const openRoute = planRoute(state.index, state.start.nodeId, state.dest.nodeId, [], {
+    start: state.start.label,
+    end: state.dest.label,
+  });
+  const closedNow = [...state.closed]
+    .map((id) => state.index.connectors.get(id))
+    .filter(Boolean);
+  const closedNames = closedNow.map((connector) => connector.nameZh);
+  const blocked = openRoute.ok
+    ? openRoute.connectorsUsed.filter((connector) => state.closed.has(connector.id))
+    : [];
+  if (!blocked.length) {
+    return `已關閉${closedNames.join("、")}。這條路線沒有經過這些設施，所以走法不變。`;
+  }
+  const openIds = new Set(openRoute.connectorsUsed.map((connector) => connector.id));
+  const replacement = state.route.connectorsUsed.filter((connector) => !openIds.has(connector.id));
+  const closedText = blocked.map((connector) => connector.nameZh).join("、");
+  if (!replacement.length) {
+    return `已關閉${closedText}。重算後仍前往${state.dest.label}。`;
+  }
+  return `已關閉${closedText}，改用${replacement.map((connector) => connector.nameZh).join("、")}。`;
 }
 
 function compute() {

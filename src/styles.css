@@ -165,6 +165,7 @@ button.active { background: var(--route-dark); color: white; border-color: var(-
   background: #e8f0fe;
   color: var(--route-dark);
   font-size: 13px;
+  scroll-margin-top: 180px;
 }
 .map-wrap {
   background: #e8eaed;

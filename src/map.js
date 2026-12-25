@@ -108,10 +108,7 @@ export function createMap(svg, venue) {
       viewW = right - left;
       viewH = bottom - top;
     }
-    viewX = Math.max(bounds.minX, viewX);
-    viewY = Math.max(bounds.minY, viewY);
-    viewW = Math.min(bounds.maxX - viewX, viewW);
-    viewH = Math.min(bounds.maxY - viewY, viewH);
+    // Keep the whole label. Clamping back to the venue edge cuts names that sit near the border.
     svg.setAttribute("viewBox", `${viewX} ${viewY} ${Math.max(12, viewW)} ${Math.max(12, viewH)}`);
   }
 
@@ -179,6 +176,7 @@ export function createMap(svg, venue) {
     for (const place of venue.places.filter((p) => p.floorId === floorId && p.kind === "classroom")) {
       const focused = state.endNode?.id === place.nodeId || state.startNode?.id === place.nodeId;
       if (routeActive && state.focusRoute && !focused) continue;
+      if (focused && routeActive) continue;
       parts.push(
         `<g><rect x="${place.x - 1.5}" y="${yFlip(bounds, place.y) - 1.5}" width="3" height="3" fill="#0b8043"/><text x="${place.x + 2.2}" y="${yFlip(bounds, place.y)}" font-size="2.6" fill="#0b8043">示範${escapeXml(place.room)}</text></g>`,
       );
@@ -190,6 +188,7 @@ export function createMap(svg, venue) {
       if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
       const focused = state.endNode?.id === place.nodeId || state.startNode?.id === place.nodeId;
       if (routeActive && state.focusRoute && !focused) continue;
+      if (focused && routeActive) continue;
       parts.push(
         `<g><circle cx="${x}" cy="${yFlip(bounds, y)}" r="1.8" fill="#0b8043"/><text x="${x + 2.4}" y="${yFlip(bounds, y)}" font-size="2.5" fill="#0b8043">示範上車點</text></g>`,
       );
@@ -199,31 +198,8 @@ export function createMap(svg, venue) {
     let labelFont = 3.2;
     const occupied = [];
     const connectorNodes = [];
+    const highlight = state.highlightIds ? new Set(state.highlightIds) : null;
     if (state.route?.ok) {
-      const nodes = state.route.nodeIds
-        .map((id) => venue.nodes.find((n) => n.id === id))
-        .filter(Boolean);
-      const highlight = state.highlightIds ? new Set(state.highlightIds) : null;
-      let segment = [];
-      const flush = () => {
-        if (segment.length < 2) {
-          segment = [];
-          return;
-        }
-        const d = segment.map((n, i) => `${i ? "L" : "M"}${n.x},${yFlip(bounds, n.y)}`).join(" ");
-        const active = !highlight || segment.some((n) => highlight.has(n.id));
-        parts.push(`<path d="${d}" fill="none" stroke="#ffffff" stroke-width="${active ? 5.2 : 3.2}" stroke-linecap="round" stroke-linejoin="round"/>`);
-        parts.push(`<path d="${d}" fill="none" stroke="${active ? "#174ea6" : "#8ab4f8"}" stroke-width="${active ? 3.2 : 1.8}" stroke-linecap="round" stroke-linejoin="round"/>`);
-        segment = [];
-      };
-      for (const node of nodes) {
-        if (node.floorId !== floorId) {
-          flush();
-          continue;
-        }
-        segment.push(node);
-      }
-      flush();
       for (const connector of state.route.connectorsUsed) {
         const node = venue.nodes.find((n) => connector.unitIds.includes(n.unitId) && n.floorId === floorId);
         if (!node) continue;
@@ -231,9 +207,8 @@ export function createMap(svg, venue) {
         const active = highlight && state.route.nodeIds.some((id) => highlight.has(id) && venue.nodes.find((n) => n.id === id)?.unitId === node.unitId);
         connectorNodes.push({ connector, node, color, active });
         occupied.push(pinBox(bounds, node, 4.2));
-        parts.push(
-          `<circle cx="${node.x}" cy="${yFlip(bounds, node.y)}" r="${active ? 3.6 : 2.6}" fill="${color}" stroke="#ffffff" stroke-width="0.6"/>`,
-        );
+        connectorNodes[connectorNodes.length - 1].markup =
+          `<circle cx="${node.x}" cy="${yFlip(bounds, node.y)}" r="${active ? 3.6 : 2.6}" fill="${color}" stroke="#ffffff" stroke-width="0.6"/>`;
       }
     }
 
@@ -275,8 +250,9 @@ export function createMap(svg, venue) {
       const markerFont = fontSize;
       const connectorFont = fontSize * 0.92;
       const scale = Math.max(1, fontSize / 3.2);
-      for (const item of markers) used.push(pinBox(bounds, item.node, 4.6 * scale));
-      for (const item of connectorNodes) used.push(pinBox(bounds, item.node, 4.2 * scale));
+      const markerScale = Math.min(scale, 1.15);
+      for (const item of markers) used.push(pinBox(bounds, item.node, 4.6 * markerScale));
+      for (const item of connectorNodes) used.push(pinBox(bounds, item.node, 4.2 * markerScale));
       for (const item of markers) {
         const caption = item.label ? `${item.text} ${item.label}` : item.text;
         const neighbors = [
@@ -312,9 +288,42 @@ export function createMap(svg, venue) {
       }
     }
     labelBoxes.push(...placed.boxes);
+    if (state.route?.ok) parts.push(...routeLineMarkup(floorId));
+    for (const item of connectorNodes) {
+      if (item.markup) parts.push(item.markup);
+    }
     parts.push(...placed.chunks);
 
     svg.innerHTML = parts.join("");
+  }
+
+  function routeLineMarkup(floorId) {
+    const nodes = state.route.nodeIds
+      .map((id) => venue.nodes.find((n) => n.id === id))
+      .filter(Boolean);
+    const highlight = state.highlightIds ? new Set(state.highlightIds) : null;
+    const markup = [];
+    let segment = [];
+    const flush = () => {
+      if (segment.length < 2) {
+        segment = [];
+        return;
+      }
+      const d = segment.map((n, i) => `${i ? "L" : "M"}${n.x},${yFlip(bounds, n.y)}`).join(" ");
+      const active = !highlight || segment.some((n) => highlight.has(n.id));
+      markup.push(`<path d="${d}" fill="none" stroke="#ffffff" stroke-width="${active ? 5.6 : 3.4}" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`);
+      markup.push(`<path d="${d}" fill="none" stroke="${active ? "#174ea6" : "#8ab4f8"}" stroke-width="${active ? 3.4 : 2}" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`);
+      segment = [];
+    };
+    for (const node of nodes) {
+      if (node.floorId !== floorId) {
+        flush();
+        continue;
+      }
+      segment.push(node);
+    }
+    flush();
+    return markup;
   }
 
   function readableFont(svgEl) {
@@ -452,7 +461,7 @@ function overlapArea(a, b) {
 
 function marker(bounds, node, color, caption, spot, fontSize = 3.2) {
   const y = yFlip(bounds, node.y);
-  const scale = Math.max(1, fontSize / 3.2);
+  const scale = Math.min(Math.max(1, fontSize / 3.2), 1.15);
   return `<g><circle cx="${node.x}" cy="${y}" r="${(4.2 * scale).toFixed(2)}" fill="#ffffff"/><circle cx="${node.x}" cy="${y}" r="${(3.1 * scale).toFixed(2)}" fill="${color}"/><text x="${spot.x}" y="${spot.y}" text-anchor="${spot.anchor}" font-size="${fontSize.toFixed(2)}" font-weight="700" fill="${color}" stroke="#ffffff" stroke-width="${Math.max(0.8, fontSize * 0.22).toFixed(2)}" paint-order="stroke">${escapeXml(caption)}</text></g>`;
 }
 

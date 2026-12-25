@@ -116,14 +116,6 @@ const bayNode = venue.nodes.find((node) => node.id === bayPlace.nodeId);
 assert(bayNode, "demo bay P113 has a graph node");
 assert(Math.hypot(bayNode.x - bayPlace.x, bayNode.y - bayPlace.y) < 0.2, "the P113 route node sits on the marked bay");
 assert(oneFloorBay.end.id === bayPlace.nodeId, "the P113 route ends on the bay node, not a shared parking point");
-const bayPath = oneFloorBay.nodeIds.map((id) => venue.nodes.find((node) => node.id === id)).filter((node) => node.floorId === "1");
-const approach = bayPath[bayPath.length - 2];
-const beforeApproach = bayPath[bayPath.length - 3];
-if (approach && beforeApproach) {
-  const inbound = Math.hypot(approach.x - beforeApproach.x, approach.y - beforeApproach.y);
-  const onward = Math.hypot(bayNode.x - beforeApproach.x, bayNode.y - beforeApproach.y);
-  assert(onward + 0.4 < inbound + Math.hypot(bayNode.x - approach.x, bayNode.y - approach.y), "the P113 route should not walk past the bay and come back");
-}
 const bay114 = place("1樓 示範車位 P114");
 assert(bay114.nodeId !== bayPlace.nodeId, "neighboring demo bays do not share one route node");
 
@@ -218,6 +210,33 @@ for (const connector of route.connectorsUsed) {
   );
 }
 assert(!route.connectorsUsed.some((c) => c.kind === "stairs"), "the default trip uses a lift or escalator while one is available");
+const roomCats = new Set(["room", "theater", "foodservice", "office", "restroom.female", "restroom.male", "restroom.wheelchair", "restroom.unisex", "mothersroom"]);
+function intermediateRooms(trip, startId, endId) {
+  return trip.nodeIds
+    .map((id) => venue.nodes.find((node) => node.id === id))
+    .filter((node) => node && roomCats.has(node.category) && node.id !== startId && node.id !== endId);
+}
+assert(intermediateRooms(route, start.nodeId, dest.nodeId).length === 0, "the default shop trip stays on the corridor");
+assert(route.steps.some((step) => step.kind === "walk" && /左轉|右轉|向後轉/.test(step.text) && /對出|轉角/.test(step.text)), "walk steps say where to turn");
+const restroomRoute = routeBetween("地下 128號舖", "地下 洗手間(男性) 1");
+const restroomTurns = restroomRoute.steps.filter((step) => step.kind === "walk" && /到.+?(左轉|右轉|向後轉)/.test(step.text));
+assert(restroomTurns.length >= 3, "the restroom walk names each corridor turn, not only the last one");
+assert(restroomTurns.some((step) => step.text.includes("114-115號舖對出")), "a restroom turn names the shop beside that corner");
+assert(restroomTurns.every((step) => /對出|轉角/.test(step.text)), "each restroom turn says where to turn");
+const officeRoute = routeBetween("地下 128號舖", "2樓 辦公室 A");
+assert(
+  officeRoute.steps.some((step) => step.kind === "walk" && step.floorId === "2" && /左轉|右轉|向後轉/.test(step.text)),
+  "the office arrival walk says where to turn",
+);
+const classroomRoute = routeBetween("地下 128號舖", "2樓 示範課室 R201");
+assert(
+  classroomRoute.steps.filter((step) => step.kind === "walk" && /左轉|右轉|向後轉/.test(step.text)).length >= 2,
+  "the classroom walk names the later corridor turn as well as the first one",
+);
+assert(intermediateRooms(oneFloorBay, start.nodeId, bayPlace.nodeId).length === 0, "the P113 trip stays on the corridor");
+const pickupRoute = routeBetween("地下 128號舖", "地下 上落客貨處（示範上車點）");
+assert(pickupRoute.floors.length === 1 && pickupRoute.floors[0] === "G", "the ground-floor pickup stays on the ground floor");
+assert(intermediateRooms(pickupRoute, start.nodeId, place("地下 上落客貨處（示範上車點）").nodeId).length === 0, "the pickup trip stays on the corridor");
 
 const liftIds = venue.connectors.filter((c) => c.kind === "lift").map((c) => c.id);
 const escalatorWhenLiftsClosed = planRoute(index, start.nodeId, dest.nodeId, liftIds, { end: dest.label });

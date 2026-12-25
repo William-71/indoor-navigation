@@ -19,7 +19,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, shape
-from shapely.ops import transform, unary_union
+from shapely.ops import nearest_points, transform, unary_union
 from shapely.strtree import STRtree
 from shapely.validation import make_valid
 
@@ -75,8 +75,8 @@ FLOOR_META = {
 }
 
 MATCH_DIST = {"elevator": 3.5, "escalator": 8.0, "stairs": 6.0, "ramp": 8.0}
-CORRIDOR_STEP = 9.0
-LARGE_SPAN = 28.0
+CORRIDOR_STEP = 4.0
+LARGE_SPAN = 6.0
 KIND = {"elevator": "lift", "escalator": "escalator", "stairs": "stairs", "ramp": "ramp"}
 
 
@@ -392,22 +392,74 @@ def main() -> None:
 
     samples = densify_large_units(units, nodes, node_of_unit)
     nodes_by_id = {node["id"]: node for node in nodes}
+    blocked_by_floor = defaultdict(list)
+    walk_by_floor = defaultdict(list)
+    for unit in units:
+        if unit["category"] in BLOCK_CATS or unit["restricted"]:
+            blocked_by_floor[unit["floorId"]].append(unit["geom"])
+        if navigable(unit):
+            walk_by_floor[unit["floorId"]].append(unit["geom"])
+    blocked_union = {floor_id: unary_union(geoms) for floor_id, geoms in blocked_by_floor.items()}
+    walk_union = {floor_id: unary_union(geoms) for floor_id, geoms in walk_by_floor.items()}
+    room_cats = {"room", "theater", "foodservice", "office", "restroom.female", "restroom.male", "restroom.wheelchair", "restroom.unisex", "mothersroom"}
 
-    def connect_units(i, j):
+    def line_stays_walkable(floor_id, ax, ay, bx, by, pad=1.0):
+        union = walk_union.get(floor_id)
+        if union is None:
+            return False
+        line = LineString([(ax, ay), (bx, by)])
+        if not union.buffer(pad).covers(line):
+            return False
+        blocked = blocked_union.get(floor_id)
+        return blocked is None or line.intersection(blocked).length <= 0.6
+
+    def corridor_neighbor(i):
+        return any(
+            j in node_of_unit and units[j]["category"] not in room_cats
+            for j in neighbors[i]
+        )
+
+    def connect_units(i, j, force=False):
+        # A route between two places should stay in the corridor, not cut through other shops.
+        if (
+            not force
+            and units[i]["category"] in room_cats
+            and units[j]["category"] in room_cats
+            and corridor_neighbor(i)
+            and corridor_neighbor(j)
+        ):
+            return
+        allowed = unary_union([units[i]["geom"], units[j]["geom"]]).buffer(0.9)
+        blocked = blocked_union.get(units[i]["floorId"])
         best = None
+        fallback = None
         for a in samples[i]:
             na = nodes_by_id[a]
             for b in samples[j]:
                 nb = nodes_by_id[b]
                 dist = math.hypot(na["x"] - nb["x"], na["y"] - nb["y"])
+                if fallback is None or dist < fallback[0]:
+                    fallback = (dist, a, b)
+                line = LineString([(na["x"], na["y"]), (nb["x"], nb["y"])])
+                if not allowed.covers(line):
+                    continue
+                if not line_stays_walkable(units[i]["floorId"], na["x"], na["y"], nb["x"], nb["y"]):
+                    continue
                 if best is None or dist < best[0]:
                     best = (dist, a, b)
-        if not best:
+        chosen = best
+        if not chosen and fallback:
+            fa = nodes_by_id[fallback[1]]
+            fb = nodes_by_id[fallback[2]]
+            # Keep a short door link only when it still stays on the walkable floor.
+            if fallback[0] <= 8 and line_stays_walkable(units[i]["floorId"], fa["x"], fa["y"], fb["x"], fb["y"], pad=1.4):
+                chosen = fallback
+        if not chosen:
             return
         kind = "walk"
         if units[i]["category"] == "road" or units[j]["category"] == "road":
             kind = "driveway"
-        add_edge(best[1], best[2], kind, best[0])
+        add_edge(chosen[1], chosen[2], kind, chosen[0])
 
     for i, nbrs in neighbors.items():
         if i not in node_of_unit:
@@ -416,6 +468,14 @@ def main() -> None:
             if j not in node_of_unit or j < i:
                 continue
             connect_units(i, j)
+
+    # Shops that only touch another shop still need a way onto the graph.
+    for i, nbrs in neighbors.items():
+        if i not in node_of_unit or units[i]["category"] not in room_cats or corridor_neighbor(i):
+            continue
+        for j in nbrs:
+            if j in node_of_unit:
+                connect_units(i, j, force=True)
 
     for i, ids in samples.items():
         if len(ids) < 2:
@@ -508,6 +568,14 @@ def main() -> None:
 
     places = build_places(units, node_of_unit, display_units)
     attach_parking_bay_nodes(places, nodes, edges, units)
+    stitch_walkable_gaps(nodes, edges, units)
+    join_corridor_gaps(nodes, edges, units)
+    attach_rooms_to_corridor(nodes, edges, units)
+    drop_off_corridor_edges(nodes, edges, units)
+    nudge_shop_clipping_edges(nodes, edges, units)
+    nudge_display_clips(nodes, edges, display_units)
+    pull_corridor_nodes_out_of_shops(nodes, edges, display_units)
+    nudge_display_clips(nodes, edges, display_units)
 
     # Level outlines for floor plate context.
     outlines = []
@@ -863,6 +931,11 @@ def attach_parking_bay_nodes(places, nodes, edges, units):
         if not unit["restricted"] and (unit["category"] in WALK_CATS or unit["category"] in DEST_CATS):
             walk_parts[unit["floorId"]].append(unit["geom"])
     walk_union = {floor_id: unary_union(geoms) for floor_id, geoms in walk_parts.items()}
+    blocked_parts = defaultdict(list)
+    for unit in units:
+        if unit["category"] in BLOCK_CATS or unit["restricted"]:
+            blocked_parts[unit["floorId"]].append(unit["geom"])
+    blocked_union = {floor_id: unary_union(geoms) for floor_id, geoms in blocked_parts.items()}
     nodes_by_floor = defaultdict(list)
     for node in nodes:
         nodes_by_floor[node["floorId"]].append(node)
@@ -894,9 +967,12 @@ def attach_parking_bay_nodes(places, nodes, edges, units):
             meters = math.hypot(node["x"] - place["x"], node["y"] - place["y"])
             if node["id"] != nearest["id"] and meters > 16:
                 continue
-            if walkable is not None and meters > 0.4:
+            if meters > 0.4:
                 line = LineString([(place["x"], place["y"]), (node["x"], node["y"])])
-                if not walkable.buffer(0.6).covers(line):
+                if walkable is not None and not walkable.buffer(0.6).covers(line):
+                    continue
+                blocked = blocked_union.get(place["floorId"])
+                if blocked is not None and line.intersection(blocked).length > 0.6:
                     continue
             edges.append(
                 {
@@ -920,6 +996,700 @@ def attach_parking_bay_nodes(places, nodes, edges, units):
         place["nodeId"] = bay_node_id
 
 
+def floor_unions(units, include_rooms=True):
+    walk_by_floor = defaultdict(list)
+    blocked_by_floor = defaultdict(list)
+    for unit in units:
+        if unit["category"] in BLOCK_CATS or unit["restricted"]:
+            blocked_by_floor[unit["floorId"]].append(unit["geom"])
+        corridor = unit["category"] in WALK_CATS
+        room = unit["category"] in DEST_CATS
+        if not unit["restricted"] and (corridor or (include_rooms and room)):
+            walk_by_floor[unit["floorId"]].append(unit["geom"])
+    walk_union = {floor_id: unary_union(geoms) for floor_id, geoms in walk_by_floor.items()}
+    blocked_union = {floor_id: unary_union(geoms) for floor_id, geoms in blocked_by_floor.items()}
+    return walk_union, blocked_union
+
+
+def line_on_floor(walk_union, blocked_union, floor_id, ax, ay, bx, by, pad=1.0, blocked_limit=0.6):
+    union = walk_union.get(floor_id)
+    if union is None:
+        return False
+    line = LineString([(ax, ay), (bx, by)])
+    if not union.buffer(pad).covers(line):
+        return False
+    blocked = blocked_union.get(floor_id)
+    return blocked is None or line.intersection(blocked).length <= blocked_limit
+
+
+def stitch_walkable_gaps(nodes, edges, units):
+    """Join corridor pieces whose openings were missed, without cutting through shops."""
+    walk_union, blocked_union = floor_unions(units, include_rooms=True)
+    corridor_union, _ = floor_unions(units, include_rooms=False)
+    nodes_by_id = {node["id"]: node for node in nodes}
+    existing = {tuple(sorted((edge["from"], edge["to"]))) for edge in edges}
+
+    def add(a, b, meters):
+        key = tuple(sorted((a, b)))
+        if a == b or key in existing:
+            return False
+        existing.add(key)
+        edges.append({"from": a, "to": b, "kind": "walk", "meters": round(max(meters, 0.5), 2)})
+        return True
+
+    by_floor = defaultdict(list)
+    for node in nodes:
+        by_floor[node["floorId"]].append(node)
+
+    cell = 12.0
+    for floor_id, floor_nodes in by_floor.items():
+        corridor = [
+            node
+            for node in floor_nodes
+            if node["category"] in WALK_CATS and not str(node["id"]).startswith("n-bay-")
+        ]
+        grid = defaultdict(list)
+        for node in corridor:
+            grid[(int(node["x"] // cell), int(node["y"] // cell))].append(node)
+        for node in corridor:
+            gx, gy = int(node["x"] // cell), int(node["y"] // cell)
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    for other in grid[(gx + dx, gy + dy)]:
+                        if other["id"] <= node["id"]:
+                            continue
+                        dist = math.hypot(node["x"] - other["x"], node["y"] - other["y"])
+                        if dist < 0.4 or dist > 8.6:
+                            continue
+                        # Corridor links must stay in the corridor, not cut across a shop.
+                        if not line_on_floor(corridor_union, blocked_union, floor_id, node["x"], node["y"], other["x"], other["y"]):
+                            continue
+                        add(node["id"], other["id"], dist)
+
+    adj = defaultdict(set)
+    for edge in edges:
+        adj[edge["from"]].add(edge["to"])
+        adj[edge["to"]].add(edge["from"])
+
+    def same_floor_degree(node):
+        return sum(1 for nid in adj[node["id"]] if nodes_by_id.get(nid, {}).get("floorId") == node["floorId"])
+
+    for node in nodes:
+        if same_floor_degree(node):
+            continue
+        best = None
+        for other in by_floor[node["floorId"]]:
+            if other["id"] == node["id"]:
+                continue
+            dist = math.hypot(node["x"] - other["x"], node["y"] - other["y"])
+            if dist > 22:
+                continue
+            # A door can clip a thin blocked edge. Keep that only for a short link.
+            blocked_limit = 1.8 if dist <= 8 else 0.6
+            if not line_on_floor(
+                walk_union,
+                blocked_union,
+                node["floorId"],
+                node["x"],
+                node["y"],
+                other["x"],
+                other["y"],
+                pad=1.4,
+                blocked_limit=blocked_limit,
+            ):
+                continue
+            corridor_bonus = 0 if other["category"] in WALK_CATS else 8
+            score = dist + corridor_bonus
+            if best is None or score < best[0]:
+                best = (score, dist, other)
+        if best and add(node["id"], best[2]["id"], best[1]):
+            adj[node["id"]].add(best[2]["id"])
+            adj[best[2]["id"]].add(node["id"])
+
+    # Anything still cut off from the main graph gets the nearest walkable link.
+    seed = next((node["id"] for node in nodes if node["category"] == "room"), nodes[0]["id"])
+    reach = reachable_ids(seed, edges)
+    for node in nodes:
+        if node["id"] in reach:
+            continue
+        best = None
+        for other in by_floor[node["floorId"]]:
+            if other["id"] not in reach or other["id"] == node["id"]:
+                continue
+            dist = math.hypot(node["x"] - other["x"], node["y"] - other["y"])
+            if dist > 28:
+                continue
+            blocked_limit = 1.8 if dist <= 8 else 0.6
+            if not line_on_floor(
+                walk_union,
+                blocked_union,
+                node["floorId"],
+                node["x"],
+                node["y"],
+                other["x"],
+                other["y"],
+                pad=1.6,
+                blocked_limit=blocked_limit,
+            ):
+                continue
+            if best is None or dist < best[0]:
+                best = (dist, other)
+        if not best:
+            continue
+        if add(node["id"], best[1]["id"], best[0]):
+            reach = reachable_ids(seed, edges)
+
+
+def join_corridor_gaps(nodes, edges, units):
+    """Walk a bent corridor instead of cutting through the shop beside it."""
+    corridor_union, _blocked = floor_unions(units, include_rooms=False)
+    by_floor = defaultdict(list)
+    for node in nodes:
+        if node["category"] in WALK_CATS and not str(node["id"]).startswith("n-bay-"):
+            by_floor[node["floorId"]].append(node)
+    existing = {tuple(sorted((edge["from"], edge["to"]))) for edge in edges}
+    nodes_by_id = {node["id"]: node for node in nodes}
+    cell = 2.0
+
+    def add_edge_once(a, b, meters):
+        key = tuple(sorted((a, b)))
+        if a == b or key in existing:
+            return
+        existing.add(key)
+        edges.append({"from": a, "to": b, "kind": "walk", "meters": round(max(meters, 0.5), 2)})
+
+    for floor_id, floor_nodes in by_floor.items():
+        union = corridor_union.get(floor_id)
+        if union is None:
+            continue
+        parts = list(union.geoms) if union.geom_type == "MultiPolygon" else [union]
+        for part in parts:
+            members = [node for node in floor_nodes if part.buffer(0.6).covers(Point(node["x"], node["y"]))]
+            if len(members) < 2:
+                continue
+            member_ids = {node["id"] for node in members}
+            adj = defaultdict(list)
+            for edge in edges:
+                if edge["from"] in member_ids and edge["to"] in member_ids:
+                    adj[edge["from"]].append(edge["to"])
+                    adj[edge["to"]].append(edge["from"])
+            seen = set()
+            comps = []
+            for node in members:
+                if node["id"] in seen:
+                    continue
+                stack = [node["id"]]
+                seen.add(node["id"])
+                group = []
+                while stack:
+                    current = stack.pop()
+                    group.append(current)
+                    for nxt in adj[current]:
+                        if nxt not in seen:
+                            seen.add(nxt)
+                            stack.append(nxt)
+                comps.append(group)
+            if len(comps) < 2:
+                continue
+            comps.sort(key=len, reverse=True)
+            minx, miny, maxx, maxy = part.bounds
+            width = int(math.ceil((maxx - minx) / cell)) + 1
+            height = int(math.ceil((maxy - miny) / cell)) + 1
+
+            def cell_center(ix, iy):
+                return (minx + (ix + 0.5) * cell, miny + (iy + 0.5) * cell)
+
+            open_cells = set()
+            for ix in range(width):
+                for iy in range(height):
+                    x, y = cell_center(ix, iy)
+                    if part.buffer(0.35).covers(Point(x, y)):
+                        open_cells.add((ix, iy))
+
+            def nearest_cell(node):
+                ix = int(math.floor((node["x"] - minx) / cell))
+                iy = int(math.floor((node["y"] - miny) / cell))
+                best = None
+                for dx in range(-2, 3):
+                    for dy in range(-2, 3):
+                        cand = (ix + dx, iy + dy)
+                        if cand not in open_cells:
+                            continue
+                        cx, cy = cell_center(*cand)
+                        dist = math.hypot(cx - node["x"], cy - node["y"])
+                        if best is None or dist < best[0]:
+                            best = (dist, cand)
+                return None if best is None else best[1]
+
+            parent = {}
+            queue = []
+            anchors = {}
+            for node_id in comps[0]:
+                node = nodes_by_id[node_id]
+                start = nearest_cell(node)
+                if start is None or start in anchors:
+                    continue
+                anchors[start] = node_id
+                parent[start] = None
+                queue.append(start)
+            targets = {}
+            for group in comps[1:]:
+                for node_id in group:
+                    node = nodes_by_id[node_id]
+                    start = nearest_cell(node)
+                    if start is None:
+                        continue
+                    if start in anchors:
+                        add_edge_once(
+                            anchors[start],
+                            node_id,
+                            math.hypot(node["x"] - nodes_by_id[anchors[start]]["x"], node["y"] - nodes_by_id[anchors[start]]["y"]),
+                        )
+                        continue
+                    targets.setdefault(start, node_id)
+            head = 0
+            reached = {}
+            while head < len(queue):
+                current = queue[head]
+                head += 1
+                if current in targets and current not in anchors:
+                    reached[targets[current]] = current
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+                    nxt = (current[0] + dx, current[1] + dy)
+                    if nxt not in open_cells or nxt in parent:
+                        continue
+                    ax, ay = cell_center(*current)
+                    bx, by = cell_center(*nxt)
+                    if not part.buffer(0.45).covers(LineString([(ax, ay), (bx, by)])):
+                        continue
+                    parent[nxt] = current
+                    queue.append(nxt)
+            claimed = set(comps[0])
+            for group in comps[1:]:
+                target_id = next((node_id for node_id in group if node_id in reached), None)
+                if not target_id:
+                    continue
+                cell_cursor = reached[target_id]
+                chain = []
+                while cell_cursor is not None:
+                    chain.append(cell_cursor)
+                    cell_cursor = parent[cell_cursor]
+                chain.reverse()
+                start_id = anchors[chain[0]]
+                prev_id = start_id
+                prev_xy = (nodes_by_id[start_id]["x"], nodes_by_id[start_id]["y"])
+                for item in chain[1:]:
+                    cx, cy = cell_center(*item)
+                    reuse = None
+                    for node in members:
+                        if math.hypot(node["x"] - cx, node["y"] - cy) <= 1.3:
+                            reuse = node
+                            break
+                    if reuse:
+                        node_id = reuse["id"]
+                        xy = (reuse["x"], reuse["y"])
+                    else:
+                        node_id = f"n-corr-{floor_id}-{len(nodes)}"
+                        base = nodes_by_id[start_id]
+                        node = {
+                            **base,
+                            "id": node_id,
+                            "x": round(cx, 2),
+                            "y": round(cy, 2),
+                        }
+                        nodes.append(node)
+                        nodes_by_id[node_id] = node
+                        members.append(node)
+                        xy = (node["x"], node["y"])
+                    add_edge_once(prev_id, node_id, math.hypot(xy[0] - prev_xy[0], xy[1] - prev_xy[1]))
+                    prev_id = node_id
+                    prev_xy = xy
+                add_edge_once(prev_id, target_id, math.hypot(nodes_by_id[target_id]["x"] - prev_xy[0], nodes_by_id[target_id]["y"] - prev_xy[1]))
+                claimed.update(group)
+
+
+def attach_rooms_to_corridor(nodes, edges, units):
+    """Give a shop its own corridor door so a route does not enter through the next shop."""
+    corridor_union, blocked_union = floor_unions(units, include_rooms=False)
+    unit_by_id = {unit["id"]: unit for unit in units}
+    existing = {tuple(sorted((edge["from"], edge["to"]))) for edge in edges}
+    linked = defaultdict(set)
+    nodes_by_id = {node["id"]: node for node in nodes}
+    for edge in edges:
+        linked[edge["from"]].add(edge["to"])
+        linked[edge["to"]].add(edge["from"])
+
+    corridor_nodes = defaultdict(list)
+    for node in nodes:
+        if node["category"] in WALK_CATS and not str(node["id"]).startswith("n-bay-"):
+            corridor_nodes[node["floorId"]].append(node)
+
+    for node in nodes:
+        if node["category"] not in DEST_CATS:
+            continue
+        if any(nodes_by_id.get(nid, {}).get("category") in WALK_CATS for nid in linked[node["id"]]):
+            continue
+        unit = unit_by_id.get(node["unitId"])
+        if not unit:
+            continue
+        room = unit["geom"]
+        corridor = corridor_union.get(node["floorId"])
+        if corridor is None or room.distance(corridor) > 1.2:
+            continue
+        allowed = room.buffer(1.0).union(corridor.buffer(1.0))
+        best = None
+        for other in corridor_nodes.get(node["floorId"], []):
+            dist = math.hypot(node["x"] - other["x"], node["y"] - other["y"])
+            if dist > 24:
+                continue
+            line = LineString([(node["x"], node["y"]), (other["x"], other["y"])])
+            if not allowed.covers(line):
+                continue
+            blocked = blocked_union.get(node["floorId"])
+            if blocked is not None and line.intersection(blocked).length > 0.8:
+                continue
+            if best is None or dist < best[0]:
+                best = (dist, other)
+        if not best:
+            # The centroid line can clip a corner even when the shop opens onto the corridor.
+            door, _ = nearest_points(room.boundary, corridor)
+            nearest = None
+            for other in corridor_nodes.get(node["floorId"], []):
+                dist = math.hypot(door.x - other["x"], door.y - other["y"])
+                if nearest is None or dist < nearest[0]:
+                    nearest = (dist, other)
+            if not nearest or nearest[0] > 16:
+                continue
+            door_id = f"{node['id']}-door"
+            if door_id not in nodes_by_id:
+                door_node = {
+                    **node,
+                    "id": door_id,
+                    "x": round(door.x, 2),
+                    "y": round(door.y, 2),
+                    "label": node["label"],
+                }
+                nodes.append(door_node)
+                nodes_by_id[door_id] = door_node
+            for a, b, meters in (
+                (node["id"], door_id, math.hypot(node["x"] - door.x, node["y"] - door.y)),
+                (door_id, nearest[1]["id"], nearest[0]),
+            ):
+                key = tuple(sorted((a, b)))
+                if key in existing or a == b:
+                    continue
+                existing.add(key)
+                edges.append({"from": a, "to": b, "kind": "walk", "meters": round(max(meters, 0.5), 2)})
+            continue
+        key = tuple(sorted((node["id"], best[1]["id"])))
+        if key in existing:
+            continue
+        existing.add(key)
+        edges.append({"from": node["id"], "to": best[1]["id"], "kind": "walk", "meters": round(max(best[0], 0.5), 2)})
+
+
+def reachable_ids(seed, edges):
+    adj = defaultdict(list)
+    for edge in edges:
+        adj[edge["from"]].append(edge["to"])
+        adj[edge["to"]].append(edge["from"])
+    seen = {seed}
+    stack = [seed]
+    while stack:
+        current = stack.pop()
+        for nxt in adj[current]:
+            if nxt not in seen:
+                seen.add(nxt)
+                stack.append(nxt)
+    return seen
+
+
+def drop_off_corridor_edges(nodes, edges, units):
+    """Remove a straight link that leaves the walkable floor when both ends stay connected."""
+    corridor_union, blocked_union = floor_unions(units, include_rooms=False)
+    walk_union, _ = floor_unions(units, include_rooms=True)
+    nodes_by_id = {node["id"]: node for node in nodes}
+    unit_geom = {unit["id"]: unit["geom"] for unit in units}
+    seed = next((node["id"] for node in nodes if node["category"] == "room"), nodes[0]["id"])
+    kept = []
+    dropped = []
+    for edge in edges:
+        if edge["kind"] not in ("walk", "driveway"):
+            kept.append(edge)
+            continue
+        a = nodes_by_id.get(edge["from"])
+        b = nodes_by_id.get(edge["to"])
+        if not a or not b or a["floorId"] != b["floorId"]:
+            kept.append(edge)
+            continue
+        line = LineString([(a["x"], a["y"]), (b["x"], b["y"])])
+        corridor = corridor_union.get(a["floorId"])
+        # A shop or bay may leave the corridor only inside its own unit.
+        allowed = corridor
+        for node in (a, b):
+            if node["category"] in DEST_CATS or str(node["id"]).startswith("n-bay-"):
+                geom = unit_geom.get(node["unitId"])
+                if geom is not None:
+                    allowed = geom if allowed is None else allowed.union(geom)
+        outside = 0 if allowed is None else line.difference(allowed.buffer(1.0)).length
+        blocked = blocked_union.get(a["floorId"])
+        crosses = blocked is not None and line.intersection(blocked).length > 0.6
+        if outside <= 2.0 and not crosses:
+            kept.append(edge)
+        else:
+            dropped.append(edge)
+    if not dropped:
+        return
+    trial = kept[:]
+    reach = reachable_ids(seed, trial)
+    pending = dropped[:]
+    changed = True
+    while pending and changed:
+        changed = False
+        still = []
+        for edge in pending:
+            if edge["from"] in reach and edge["to"] in reach:
+                continue
+            # Keep a leaving link only when it is the remaining way onto the graph.
+            trial.append(edge)
+            reach = reachable_ids(seed, trial)
+            changed = True
+        pending = still
+    edges[:] = trial
+
+
+def nudge_shop_clipping_edges(nodes, edges, units):
+    """Keep a corridor link, but bend it around a shop corner the straight line clips."""
+    nodes_by_id = {node["id"]: node for node in nodes}
+    rooms = defaultdict(list)
+    corridor = defaultdict(list)
+    for unit in units:
+        if unit["restricted"]:
+            continue
+        if unit["category"] in DEST_CATS:
+            rooms[unit["floorId"]].append(unit)
+        if unit["category"] in WALK_CATS:
+            corridor[unit["floorId"]].append(unit["geom"])
+    corridor_union = {floor_id: unary_union(geoms) for floor_id, geoms in corridor.items()}
+    kept = []
+    for edge in edges:
+        if edge["kind"] not in ("walk", "driveway"):
+            kept.append(edge)
+            continue
+        a = nodes_by_id.get(edge["from"])
+        b = nodes_by_id.get(edge["to"])
+        if not a or not b or a["floorId"] != b["floorId"]:
+            kept.append(edge)
+            continue
+        line = LineString([(a["x"], a["y"]), (b["x"], b["y"])])
+        clipped = None
+        for room in rooms.get(a["floorId"], []):
+            if room["id"] in (a.get("unitId"), b.get("unitId")):
+                continue
+            if line.intersection(room["geom"]).length > 0.45:
+                clipped = room
+                break
+        if not clipped:
+            kept.append(edge)
+            continue
+        union = corridor_union.get(a["floorId"])
+        waypoint = None
+        if union is not None:
+            best = None
+            mx, my = (a["x"] + b["x"]) / 2, (a["y"] + b["y"]) / 2
+            candidates = []
+            for node in nodes:
+                if node["floorId"] != a["floorId"] or node["category"] not in WALK_CATS:
+                    continue
+                if math.hypot(node["x"] - mx, node["y"] - my) <= 8:
+                    candidates.append((node["x"], node["y"]))
+            dx, dy = b["x"] - a["x"], b["y"] - a["y"]
+            length = math.hypot(dx, dy) or 1
+            nx, ny = -dy / length, dx / length
+            for dist in (1.2, 2.0, 3.0, 4.2, 5.5):
+                candidates.append((mx + nx * dist, my + ny * dist))
+                candidates.append((mx - nx * dist, my - ny * dist))
+            for candidate in candidates:
+                if not union.buffer(0.35).covers(Point(*candidate)):
+                    continue
+                left = LineString([(a["x"], a["y"]), candidate])
+                right = LineString([candidate, (b["x"], b["y"])])
+                if left.intersection(clipped["geom"]).length > 0.25 or right.intersection(clipped["geom"]).length > 0.25:
+                    continue
+                if not union.buffer(0.9).covers(left) or not union.buffer(0.9).covers(right):
+                    continue
+                extra = left.length + right.length - line.length
+                if best is None or extra < best[0]:
+                    best = (extra, candidate)
+            if best and best[0] < 8:
+                waypoint = best[1]
+        if not waypoint:
+            kept.append(edge)
+            continue
+        node_id = f"n-bend-{a['floorId']}-{len(nodes)}"
+        bend = {
+            **a,
+            "id": node_id,
+            "x": round(waypoint[0], 2),
+            "y": round(waypoint[1], 2),
+            "category": "walkway",
+            "label": a["label"] if a["category"] in WALK_CATS else b["label"],
+        }
+        nodes.append(bend)
+        nodes_by_id[node_id] = bend
+        kept.append({"from": a["id"], "to": node_id, "kind": "walk", "meters": round(max(math.hypot(a["x"] - bend["x"], a["y"] - bend["y"]), 0.5), 2)})
+        kept.append({"from": node_id, "to": b["id"], "kind": "walk", "meters": round(max(math.hypot(b["x"] - bend["x"], b["y"] - bend["y"]), 0.5), 2)})
+    edges[:] = kept
+
+
+def display_geom(unit):
+    polys = []
+    for ring in unit["rings"]:
+        poly = Polygon(ring["exterior"], ring.get("holes") or [])
+        if not poly.is_valid:
+            poly = poly.buffer(0)
+        polys.append(poly)
+    return unary_union(polys) if polys else None
+
+
+def nudge_display_clips(nodes, edges, display_units):
+    """The drawn map uses simplified rings, so bend any remaining line that clips a shop on that map."""
+    rooms = defaultdict(list)
+    corridor = defaultdict(list)
+    for unit in display_units:
+        geom = display_geom(unit)
+        if geom is None:
+            continue
+        if unit["category"] == "room":
+            rooms[unit["floorId"]].append((unit["id"], geom))
+        if unit.get("walkable") and unit["category"] in WALK_CATS:
+            corridor[unit["floorId"]].append(geom)
+    corridor_union = {floor_id: unary_union(geoms) for floor_id, geoms in corridor.items()}
+    nodes_by_id = {node["id"]: node for node in nodes}
+    kept = []
+    for edge in edges:
+        if edge["kind"] not in ("walk", "driveway"):
+            kept.append(edge)
+            continue
+        a = nodes_by_id.get(edge["from"])
+        b = nodes_by_id.get(edge["to"])
+        if not a or not b or a["floorId"] != b["floorId"]:
+            kept.append(edge)
+            continue
+        line = LineString([(a["x"], a["y"]), (b["x"], b["y"])])
+        clipped = None
+        for room_id, geom in rooms.get(a["floorId"], []):
+            if room_id in (a.get("unitId"), b.get("unitId")):
+                continue
+            if line.intersection(geom).length > 0.45:
+                clipped = geom
+                break
+        if clipped is None:
+            kept.append(edge)
+            continue
+        union = corridor_union.get(a["floorId"])
+        waypoint = None
+        if union is not None:
+            mx, my = (a["x"] + b["x"]) / 2, (a["y"] + b["y"]) / 2
+            best = None
+            candidates = [
+                (node["x"], node["y"])
+                for node in nodes
+                if node["floorId"] == a["floorId"]
+                and node["category"] in WALK_CATS
+                and math.hypot(node["x"] - mx, node["y"] - my) <= 8
+            ]
+            dx, dy = b["x"] - a["x"], b["y"] - a["y"]
+            length = math.hypot(dx, dy) or 1
+            nx, ny = -dy / length, dx / length
+            for dist in (1.2, 2.0, 3.0, 4.2, 5.5):
+                candidates.append((mx + nx * dist, my + ny * dist))
+                candidates.append((mx - nx * dist, my - ny * dist))
+            for candidate in candidates:
+                if not union.buffer(0.35).covers(Point(*candidate)):
+                    continue
+                left = LineString([(a["x"], a["y"]), candidate])
+                right = LineString([candidate, (b["x"], b["y"])])
+                if left.intersection(clipped).length > 0.25 or right.intersection(clipped).length > 0.25:
+                    continue
+                extra = left.length + right.length - line.length
+                if best is None or extra < best[0]:
+                    best = (extra, candidate)
+            if best and best[0] < 8:
+                waypoint = best[1]
+        if not waypoint:
+            kept.append(edge)
+            continue
+        node_id = f"n-bend-{a['floorId']}-{len(nodes)}"
+        bend = {
+            **a,
+            "id": node_id,
+            "x": round(waypoint[0], 2),
+            "y": round(waypoint[1], 2),
+            "category": "walkway",
+            "label": a["label"] if a["category"] in WALK_CATS else b["label"],
+        }
+        nodes.append(bend)
+        nodes_by_id[node_id] = bend
+        kept.append({"from": a["id"], "to": node_id, "kind": "walk", "meters": round(max(math.hypot(a["x"] - bend["x"], a["y"] - bend["y"]), 0.5), 2)})
+        kept.append({"from": node_id, "to": b["id"], "kind": "walk", "meters": round(max(math.hypot(b["x"] - bend["x"], b["y"] - bend["y"]), 0.5), 2)})
+    edges[:] = kept
+
+
+def pull_corridor_nodes_out_of_shops(nodes, edges, display_units):
+    """A corridor sample drawn inside a shop makes the route look like it cuts the unit."""
+    rooms = defaultdict(list)
+    corridor = defaultdict(list)
+    for unit in display_units:
+        geom = display_geom(unit)
+        if geom is None:
+            continue
+        if unit["category"] == "room":
+            rooms[unit["floorId"]].append(geom)
+        if unit.get("walkable") and unit["category"] in WALK_CATS:
+            corridor[unit["floorId"]].append(geom)
+    room_union = {floor_id: unary_union(geoms) for floor_id, geoms in rooms.items()}
+    corridor_union = {floor_id: unary_union(geoms) for floor_id, geoms in corridor.items()}
+    moved = {}
+    for node in nodes:
+        if node["category"] not in WALK_CATS or str(node["id"]).startswith("n-bay-"):
+            continue
+        shop = room_union.get(node["floorId"])
+        walk = corridor_union.get(node["floorId"])
+        if shop is None or walk is None or not shop.covers(Point(node["x"], node["y"])):
+            continue
+        best = None
+        for radius in (0.8, 1.6, 2.4, 3.6, 5.0):
+            for step in range(16):
+                angle = step * math.pi / 8
+                px = node["x"] + math.cos(angle) * radius
+                py = node["y"] + math.sin(angle) * radius
+                point = Point(px, py)
+                if not walk.buffer(0.2).covers(point) or shop.covers(point):
+                    continue
+                best = (px, py)
+                break
+            if best:
+                break
+        if not best:
+            continue
+        moved[node["id"]] = best
+        node["x"] = round(best[0], 2)
+        node["y"] = round(best[1], 2)
+    if not moved:
+        return
+    nodes_by_id = {node["id"]: node for node in nodes}
+    for edge in edges:
+        if edge["kind"] not in ("walk", "driveway"):
+            continue
+        if edge["from"] not in moved and edge["to"] not in moved:
+            continue
+        a = nodes_by_id.get(edge["from"])
+        b = nodes_by_id.get(edge["to"])
+        if a and b and a["floorId"] == b["floorId"]:
+            edge["meters"] = round(max(math.hypot(a["x"] - b["x"], a["y"] - b["y"]), 0.5), 2)
+
+
 def densify_large_units(units, nodes, node_of_unit):
     """A single point inside a mall-sized corridor makes routes jump to that point and back."""
     nodes_by_id = {node["id"]: node for node in nodes}
@@ -932,7 +1702,7 @@ def densify_large_units(units, nodes, node_of_unit):
         if unit["category"] not in ("walkway", "lobby", "parking", "road"):
             continue
         minx, miny, maxx, maxy = unit["geom"].bounds
-        if max(maxx - minx, maxy - miny) <= LARGE_SPAN:
+        if max(maxx - minx, maxy - miny) <= LARGE_SPAN and unit["geom"].area < 36:
             continue
         geom = unit["geom"]
         base = nodes_by_id[node_id]
