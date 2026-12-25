@@ -200,9 +200,12 @@ export function createMap(svg, venue) {
     const connectorNodes = [];
     const highlight = state.highlightIds ? new Set(state.highlightIds) : null;
     if (state.route?.ok) {
+      const routeIds = new Set(state.route.nodeIds);
       for (const connector of state.route.connectorsUsed) {
         const node = venue.nodes.find((n) => connector.unitIds.includes(n.unitId) && n.floorId === floorId);
-        if (!node) continue;
+        // A lift can serve a floor the route never enters. Drawing that unused landing
+        // pulls the focused map away from the short walk on this floor.
+        if (!node || !routeIds.has(node.id)) continue;
         const color = connector.kind === "lift" ? "#1967d2" : connector.kind === "escalator" ? "#e37400" : "#8430ce";
         const active = highlight && state.route.nodeIds.some((id) => highlight.has(id) && venue.nodes.find((n) => n.id === id)?.unitId === node.unitId);
         connectorNodes.push({ connector, node, color, active });
@@ -306,9 +309,10 @@ export function createMap(svg, venue) {
       if (state.startNode?.floorId === floorId) points.push(state.startNode);
       if (state.endNode?.floorId === floorId && state.endNode.id !== state.startNode?.id) points.push(state.endNode);
       if (state.route?.ok) {
+        const routeIds = new Set(state.route.nodeIds);
         for (const connector of state.route.connectorsUsed) {
           const node = venue.nodes.find((n) => connector.unitIds.includes(n.unitId) && n.floorId === floorId);
-          if (node) points.push(node);
+          if (node && routeIds.has(node.id)) points.push(node);
         }
       }
       let best = Infinity;
@@ -324,7 +328,7 @@ export function createMap(svg, venue) {
       const gap = nearestMarkerGap(floorId);
       if (!Number.isFinite(gap)) return base;
       // Leave a visible gap between close pins so the route line is not swallowed.
-      return Math.min(base, Math.max(1.45, (gap - 1.8) / 2));
+      return Math.min(base, Math.max(1.25, (gap - 3.2) / 2));
     }
 
     function markerNodeIds(floorId) {
@@ -332,9 +336,10 @@ export function createMap(svg, venue) {
       if (state.startNode?.floorId === floorId) ids.add(state.startNode.id);
       if (state.endNode?.floorId === floorId) ids.add(state.endNode.id);
       if (state.route?.ok) {
+        const routeIds = new Set(state.route.nodeIds);
         for (const connector of state.route.connectorsUsed) {
           const node = venue.nodes.find((n) => connector.unitIds.includes(n.unitId) && n.floorId === floorId);
-          if (node) ids.add(node.id);
+          if (node && routeIds.has(node.id)) ids.add(node.id);
         }
       }
       return ids;
@@ -355,7 +360,7 @@ export function createMap(svg, venue) {
     const highlight = state.highlightIds ? new Set(state.highlightIds) : null;
     const markers = markerNodeIds(floorId);
     const gap = nearestMarkerGap(floorId);
-    const stroke = Number.isFinite(gap) && gap < 14 ? Math.max(2.2, Math.min(3.2, gap * 0.36)) : 3.4;
+    const stroke = Number.isFinite(gap) && gap < 14 ? Math.max(2.6, Math.min(3.4, gap * 0.42)) : 3.4;
     const halo = stroke + 1.8;
     const markup = [];
     let segment = [];

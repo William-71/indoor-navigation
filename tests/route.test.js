@@ -269,11 +269,11 @@ assert(
 );
 assert(routeHasNoRoomClip(route, start.nodeId, dest.nodeId), "the default shop route stays out of other rooms");
 const restroomRoute = routeBetween("地下 128號舖", "地下 洗手間(男性) 1");
-const restroomTurns = restroomRoute.steps.filter((step) => step.kind === "walk" && /到.+?(左轉|右轉|向後轉)/.test(step.text));
+const restroomTurns = restroomRoute.steps.filter((step) => step.kind === "walk" && /在.+?(左轉|右轉|向後轉)/.test(step.text));
 assert(restroomTurns.length >= 3, "the restroom walk names each corridor turn, not only the last one");
 assert(restroomTurns.some((step) => step.text.includes("114-115號舖對出")), "a restroom turn names the shop beside that corner");
 assert(restroomTurns.some((step) => step.text.includes("26號舖對出右轉")), "the restroom walk still names the later turn beside 26號舖");
-assert(restroomTurns.every((step) => /對出|轉角/.test(step.text)), "each restroom turn says where to turn");
+assert(restroomTurns.every((step) => /在.+?(對出|轉角)/.test(step.text)), "each restroom turn says where to turn");
 const officeRoute = routeBetween("地下 128號舖", "2樓 辦公室 A");
 assert(
   officeRoute.steps.some((step) => step.kind === "walk" && step.floorId === "G" && /左轉|右轉/.test(step.text)),
@@ -345,8 +345,8 @@ for (const node of restroomMale2Nodes) {
     assert(gap <= 4.6, "the male restroom 2 route enters from the nearby corridor instead of walking past the door");
   }
 }
-const restroomMale2Turns = restroomMale2.steps.filter((step) => step.kind === "walk" && /到.+?(左轉|右轉|向後轉)/.test(step.text));
-assert(restroomMale2Turns.every((step) => /對出|轉角/.test(step.text)), "each male restroom 2 turn says where to turn");
+const restroomMale2Turns = restroomMale2.steps.filter((step) => step.kind === "walk" && /在.+?(左轉|右轉|向後轉)/.test(step.text));
+assert(restroomMale2Turns.every((step) => /在.+?(對出|轉角)|再到.+?(對出|轉角)/.test(step.text)), "each male restroom 2 turn says where to turn");
 assert(
   restroomMale2Turns.every((step, idx) => idx === 0 || step.text.replace(/^沿通道直行約 \d+ 米，/, "") !== restroomMale2Turns[idx - 1].text.replace(/^沿通道直行約 \d+ 米，/, "")),
   "male restroom 2 does not repeat the same turn instruction at the next corner",

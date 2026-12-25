@@ -304,7 +304,7 @@ function walkTurnSteps(index, nodes, edges, destName, viaDrive) {
     steps.push({
       kind: "walk",
       floorId: nodes[0].floorId,
-      text: `${lead}沿通道直行約 ${Math.max(1, Math.round(meters))} 米，${repeated ? "再" : ""}到${place}${turn.word}。${t === 0 ? driveNote : ""}`,
+      text: `${lead}沿通道直行約 ${Math.max(1, Math.round(meters))} 米，${repeated ? "再到" : "在"}${place}${turn.word}。${t === 0 ? driveNote : ""}`,
       nodeIds: nodes.slice(start, turn.index + 1).map((node) => node.id),
       meters: Math.round(meters),
     });
