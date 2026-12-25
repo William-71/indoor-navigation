@@ -134,6 +134,22 @@ assert(!male.ok && male.clarify, "several male restrooms on one floor must ask w
 assert(male.clarify.candidates.every((p) => p.kind === "amenity" && /男/.test(p.label)), "male restroom choices stay on male lavatories");
 assert(new Set(male.clarify.candidates.map((p) => p.label)).size === male.clarify.candidates.length, "restroom choices need distinct labels");
 routeBetween("地下 128號舖", male.clarify.candidates[0].label);
+const namedRestroom = understand(venue, "我在地下128號舖，去1樓洗手間(女性) 3");
+assert(namedRestroom.ok, namedRestroom.message);
+assert(namedRestroom.dest.place.label === "1樓 洗手間(女性) 3", "a restroom name without a space after the floor still resolves");
+const namedRestroomSpaced = understand(venue, "我在地下128號舖，去1樓 洗手間(女性) 3");
+assert(namedRestroomSpaced.ok && namedRestroomSpaced.dest.place.label === "1樓 洗手間(女性) 3", "the spaced restroom label still resolves");
+const femaleFloor = understand(venue, "我在地下128號舖，去1樓洗手間(女性)");
+assert(!femaleFloor.ok && femaleFloor.clarify, "a floor with several female restrooms still asks which one");
+assert(
+  femaleFloor.clarify.candidates.every((p) => p.label.includes("洗手間(女性)")),
+  "an unnumbered female restroom query stays on female lavatories",
+);
+const wheelchair = understand(venue, "我在地下128號舖，去1樓洗手間(殘疾人士)");
+assert(wheelchair.ok && wheelchair.dest.place.label === "1樓 洗手間(殘疾人士)", "the named wheelchair restroom resolves without a space after the floor");
+const unisex = understand(venue, "我在地下128號舖，去地下洗手間(女性及男性)");
+assert(unisex.ok && unisex.dest.place.label === "地下 洗手間(女性及男性)", "the named unisex restroom does not fall through to the male restrooms");
+routeBetween("地下 128號舖", "1樓 洗手間(女性) 3");
 
 const unnamedLift = understand(venue, "我在地下128號舖，去升降機");
 assert(!unnamedLift.ok && (unnamedLift.message || "").includes("編號"), "an unnamed lift must ask for the connector code");

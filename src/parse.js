@@ -74,14 +74,27 @@ function unitScore(placeUnit, queryUnit) {
   return 0;
 }
 
+function compactLabel(text) {
+  return String(text || "").toLowerCase().replace(/\s+/g, "");
+}
+
 function aliasContained(query, alias) {
-  if (!alias || alias.length < 3 || !query.includes(alias)) return false;
+  if (!alias) return false;
+  const q = String(query).toLowerCase();
+  const a = String(alias).toLowerCase();
+  const compactQuery = compactLabel(q);
+  const compactAlias = compactLabel(a);
+  // Short aliases such as 「男廁」 stay on the gender filter. Spaces in a map label
+  // are optional, so 「1樓洗手間(女性) 3」 still matches 「1樓 洗手間(女性) 3」.
+  if (compactAlias.length < 3) return false;
+  if (!q.includes(a) && !compactQuery.includes(compactAlias)) return false;
   // 「1樓111」 must not match the shorter alias 「1樓11」.
-  const shopAlias = alias.match(/^(.*?)(\d+[a-z]?(?:[-&]\d+[a-z]?)*)$/i);
-  if (shopAlias) {
-    const prefix = shopAlias[1].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const number = shopAlias[2].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    return new RegExp(`${prefix}${number}(?![0-9a-z])`, "i").test(query);
+  // 「洗手間(女性) 3」 must not match 「洗手間(女性) 30」.
+  const numbered = compactAlias.match(/^(.*?)(\d+[a-z]?(?:[-&]\d+[a-z]?)*)$/i);
+  if (numbered) {
+    const prefix = numbered[1].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const number = numbered[2].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`${prefix}${number}(?![0-9a-z])`, "i").test(compactQuery);
   }
   return true;
 }
@@ -157,7 +170,7 @@ export function findPlaces(venue, query, floorId = null) {
       // A typed shop number is exact. Do not let a shorter alias steal 「111」 as 「11」 or 「1」.
       score = Math.max(score, unitScore(place.unitNumber, unit));
     } else {
-      if (aliases.some((a) => a === q)) score = 100;
+      if (aliases.some((a) => a === q || compactLabel(a) === compactLabel(q))) score = 100;
       else if (aliases.some((a) => aliasContained(q, a))) score = 80;
     }
     if (bay && place.bay && bayMatches(place.bay, bay)) score = Math.max(score, 96);
