@@ -1,6 +1,7 @@
 /** Floor-graph routing. Paths are computed on venue edges, never guessed from text. */
 
 const WALK_SPEED = 1.25;
+const FLOOR_ORDINAL = { G: 0, "1": 1, "2": 2, "3": 3, "4": 4 };
 
 export function buildIndex(venue) {
   const nodes = new Map(venue.nodes.map((n) => [n.id, n]));
@@ -51,7 +52,11 @@ export function dijkstra(index, startId, endId, closed, mode) {
     if (id === endId) break;
     for (const edge of index.adj.get(id) || []) {
       if (!allowed(edge, closed, mode)) continue;
-      const next = cost + edgeCost(edge, mode);
+      const fromNode = index.nodes.get(id);
+      const toNode = index.nodes.get(edge.to);
+      // Extra floor changes are worse than a longer walk on the destination floor.
+      const floorPenalty = fromNode && toNode && fromNode.floorId !== toNode.floorId ? 70 : 0;
+      const next = cost + edgeCost(edge, mode) + floorPenalty;
       if (next < (dist.get(edge.to) ?? Infinity)) {
         dist.set(edge.to, next);
         prev.set(edge.to, { from: id, edge });
@@ -129,7 +134,36 @@ export function planRoute(index, startId, endId, closedIds = [], labels = {}) {
     };
   }
 
+  if (startId === endId) {
+    const end = index.nodes.get(endId);
+    const endName = labels.end || end.label;
+    return {
+      ok: true,
+      reason: "起點和目的地是同一個位置。",
+      steps: [{
+        kind: "arrive",
+        floorId: end.floorId,
+        text: `你已經在${endName}。`,
+        nodeIds: [end.id],
+      }],
+      connectorsUsed: [],
+      nodeIds: [endId],
+      edges: [],
+      floors: [end.floorId],
+      walkMeters: 0,
+      minutes: 0,
+      start: end,
+      end,
+    };
+  }
+
   const steps = describeSteps(index, chosen, labels);
+  const startFloor = index.nodes.get(startId)?.floorId;
+  const endFloor = index.nodes.get(endId)?.floorId;
+  const span = Math.abs((FLOOR_ORDINAL[endFloor] ?? 0) - (FLOOR_ORDINAL[startFloor] ?? 0));
+  if (chosen.floorChanges > span) {
+    reason += " 樓層圖上找不到更少樓層轉換的走法，所以步驟裏會出現多過一次上落。";
+  }
   const connectorsUsed = [];
   const seen = new Set();
   for (const edge of chosen.edges) {
@@ -148,7 +182,7 @@ export function planRoute(index, startId, endId, closedIds = [], labels = {}) {
     edges: chosen.edges,
     floors: chosen.floors,
     walkMeters: Math.round(chosen.walkMeters),
-    minutes: Math.max(1, Math.round(chosen.walkMeters / WALK_SPEED / 60)),
+    minutes: chosen.walkMeters < 1 ? 0 : Math.max(1, Math.round(chosen.walkMeters / WALK_SPEED / 60)),
     start: index.nodes.get(startId),
     end: index.nodes.get(endId),
   };
@@ -212,7 +246,7 @@ function describeSteps(index, path, labels = {}) {
     steps.push({
       kind: "walk",
       floorId: from.floorId,
-      text: `在 ${floorLabel(index, from.floorId)} 沿通道步行約 ${Math.max(1, Math.round(meters))} 米，前往${destName}。${viaDrive ? "這段經過停車場行車通道，請靠行人位置走。" : ""}`,
+      text: `在 ${floorLabel(index, from.floorId)} 沿通道步行約 ${Math.max(1, Math.round(meters))} 米，前往 ${destName}。${viaDrive ? "這段經過停車場行車通道，請靠行人位置走。" : ""}`,
       nodeIds: nodeIds.slice(i, j + 1),
       meters: Math.round(meters),
     });
@@ -221,10 +255,13 @@ function describeSteps(index, path, labels = {}) {
 
   const end = index.nodes.get(nodeIds[nodeIds.length - 1]);
   const endName = labels.end || end.label;
+  const connectorDest = /升降機|扶手電梯|樓梯|斜道/.test(endName);
   steps.push({
     kind: "arrive",
     floorId: end.floorId,
-    text: `到達${endName}。目的地是這一層的這個單位，不是其他樓層的相同編號。`,
+    text: connectorDest
+      ? `到達 ${endName}。請確認你在這一層，不是其他樓層的同一部設施。`
+      : `到達 ${endName}。目的地是這一層的這個單位，不是其他樓層的相同編號。`,
     nodeIds: [end.id],
   });
   return steps;

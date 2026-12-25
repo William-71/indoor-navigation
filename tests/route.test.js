@@ -122,6 +122,34 @@ assert(male.clarify.candidates.every((p) => p.kind === "amenity" && /男/.test(p
 assert(new Set(male.clarify.candidates.map((p) => p.label)).size === male.clarify.candidates.length, "restroom choices need distinct labels");
 routeBetween("地下 128號舖", male.clarify.candidates[0].label);
 
+const unnamedLift = understand(venue, "我在地下128號舖，去升降機");
+assert(!unnamedLift.ok && (unnamedLift.message || "").includes("編號"), "an unnamed lift must ask for the connector code");
+const namedLift = understand(venue, "我在地下128號舖，去地下升降機 L45");
+assert(namedLift.ok, namedLift.message);
+assert(namedLift.dest.place.connectorCode === "L45", "named lift resolves to the derived connector");
+routeBetween("地下 128號舖", "地下 升降機 L45");
+const liftFloorAsk = understand(venue, "去升降機 L45");
+assert(!liftFloorAsk.ok && liftFloorAsk.clarify, "a lift named without a floor must ask which floor");
+const unnamedStairs = understand(venue, "我在地下128號舖，去樓梯");
+assert(!unnamedStairs.ok && (unnamedStairs.message || "").includes("編號"), "unnamed stairs must ask for the connector code");
+const namedStairs = understand(venue, "我在地下128號舖，去地下樓梯 S2");
+assert(namedStairs.ok, namedStairs.message);
+const stairRoute = routeBetween("地下 128號舖", "地下 樓梯 S2");
+assert(stairRoute.steps.some((s) => s.kind === "arrive" && s.text.includes("地下 樓梯 S2") && s.text.includes("這一層")), "stair arrival names the floor landing");
+const parkingFloor = understand(venue, "我在地下128號舖，去車位");
+assert(!parkingFloor.ok && parkingFloor.clarify?.needFloor, "parking without a floor or bay must ask which floor");
+assert(!(parkingFloor.clarify.candidates || []).length, "parking floor question should not list every demo bay");
+const alreadyThere = planRoute(index, start.nodeId, start.nodeId, [], { end: start.label });
+assert(alreadyThere.ok && alreadyThere.walkMeters === 0 && alreadyThere.minutes === 0, "the same start and destination is a zero-length trip");
+assert(alreadyThere.steps.length === 1 && alreadyThere.steps[0].text.includes("你已經在"), "same start and destination says the user is already there");
+const liftLanding = routeBetween("地下 128號舖", "1樓 升降機 L31");
+const liftLandingChanges = liftLanding.steps.filter((s) => s.toFloorId && s.toFloorId !== s.floorId);
+assert(liftLandingChanges.length === 1, "a reachable lift landing one floor up should not ride past it and come back");
+assert(liftLanding.end.floorId === "1", "lift landing route ends on floor 1");
+const pocket = routeBetween("地下 128號舖", "1樓 229-231號舖");
+assert(pocket.end.floorId === "1", "a shop whose lifts skip G/F still ends on floor 1");
+assert(pocket.reason.includes("更少樓層轉換"), "an unavoidable transfer route says the graph has no fewer floor changes");
+
 const loose = snapToVenue(venue, ll.lon, ll.lat, 240);
 assert(!loose.near && !loose.accurateEnough, "a coarse geolocation fix must not place the user indoors");
 

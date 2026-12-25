@@ -295,6 +295,7 @@ function applyUnderstanding(result) {
     }
     if (result.clarify.needFloor) {
       showFloorChoices(result.clarify);
+      els.choices.scrollIntoView({ block: "nearest" });
       return;
     }
     showChoices(result.clarify, result.clarify.role);
@@ -307,6 +308,7 @@ function applyUnderstanding(result) {
   else if (result.start?.status && result.start.status !== "missing") state.start = null;
   else if (state.pending?.startText) state.start = null;
   if (result.dest?.status === "ok") state.dest = result.dest.place;
+  else state.dest = null;
   updatePositionStatus();
   // A sentence that named a start we could not place must not reuse the previous start.
   if (result.ok && state.start && state.dest) compute();

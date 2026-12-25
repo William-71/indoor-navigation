@@ -540,6 +540,8 @@ def main() -> None:
         "connectors": connectors,
         "places": places,
     }
+    venue["places"].extend(connector_places(venue))
+    venue["places"].sort(key=lambda p: (p["floorId"], p["kind"], p["label"]))
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(venue, ensure_ascii=False, separators=(",", ":")))
@@ -815,6 +817,45 @@ def build_places(units, node_of_unit, display_units):
 
     # Stable sort for the UI directory.
     places.sort(key=lambda p: (p["floorId"], p["kind"], p["label"]))
+    return places
+
+
+def connector_places(venue):
+    """Named lift, escalator and stair landings, so a user can ask for 升降機 L45."""
+    nodes = {(node["unitId"], node["floorId"]): node for node in venue["nodes"]}
+    floors = {floor["id"]: floor for floor in venue["floors"]}
+    places = []
+    for connector in venue["connectors"]:
+        if connector["kind"] not in ("lift", "escalator", "stairs") or len(connector["floors"]) < 2:
+            continue
+        code = connector["nameZh"].split()[-1]
+        for floor_id in connector["floors"]:
+            node = next((nodes[(unit_id, floor_id)] for unit_id in connector["unitIds"] if (unit_id, floor_id) in nodes), None)
+            if not node:
+                continue
+            floor = floors[floor_id]
+            label = f"{floor['labelZh']} {connector['nameZh']}"
+            places.append(
+                {
+                    "id": f"connector-{connector['id']}-{floor_id}",
+                    "kind": "connector",
+                    "label": label,
+                    "floorId": floor_id,
+                    "nodeId": node["id"],
+                    "unitId": node["unitId"],
+                    "connectorCode": code,
+                    "aliases": [
+                        connector["nameZh"],
+                        code,
+                        f"{connector['nameZh']}",
+                        f"{floor['labelZh']}{code}",
+                        f"{floor['labelZh']} {code}",
+                        label,
+                    ],
+                    "source": "derived-graph",
+                    "note": "編號是按樓層圖位置編的，不是現場指示牌，也沒有即時狀態。",
+                }
+            )
     return places
 
 

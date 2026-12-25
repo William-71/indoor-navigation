@@ -117,6 +117,17 @@ function wantsRestroom(text) {
   return /洗手間|洗手间|廁所|厕所|男廁|女廁|lavatory|toilet|restroom/i.test(text);
 }
 
+function extractConnectorCode(text) {
+  const named = text.match(/(?:升降機|升降机|扶手電梯|扶手电梯|樓梯|楼梯|lift|escalator)\s*([LES]\s*\d{1,3})/i);
+  if (named) return named[1].replace(/\s+/g, "").toUpperCase();
+  const code = text.match(/\b([LES]\d{1,3})\b/i);
+  return code ? code[1].toUpperCase() : null;
+}
+
+function wantsUnnamedConnector(text) {
+  return !extractConnectorCode(text) && /升降機|升降机|扶手電梯|扶手电梯|樓梯|楼梯|lift|escalator|\bstairs?\b/i.test(text);
+}
+
 function restroomGender(text) {
   if (/男廁|男洗手間|男性|\bmale\b/i.test(text)) return "male";
   if (/女廁|女洗手間|女性|\bfemale\b/i.test(text)) return "female";
@@ -127,7 +138,8 @@ export function findPlaces(venue, query, floorId = null) {
   const q = normalize(query).toLowerCase();
   if (!q) return [];
   const bay = extractBay(query);
-  const unit = wantsClassroom(query) ? null : extractUnitNumber(query);
+  const connectorCode = extractConnectorCode(query);
+  const unit = wantsClassroom(query) || connectorCode ? null : extractUnitNumber(query);
   const room = extractRoom(query);
   const scored = [];
 
@@ -150,6 +162,7 @@ export function findPlaces(venue, query, floorId = null) {
     }
     if (bay && place.bay && bayMatches(place.bay, bay)) score = Math.max(score, 96);
     if (room && place.room && place.room.toUpperCase() === room) score = Math.max(score, 96);
+    if (connectorCode && place.connectorCode && place.connectorCode === connectorCode) score = Math.max(score, 98);
     if (wantsOffice(query) && place.kind === "office") score = Math.max(score, 70);
     if (wantsPickup(query) && place.kind === "pickup") score = Math.max(score, 88);
     if (wantsParking(query) && !bay && place.kind === "parking-bay") score = Math.max(score, 60);
@@ -211,6 +224,13 @@ function resolveSide(venue, text, role) {
     );
   }
 
+  if (wantsUnnamedConnector(text)) {
+    return {
+      status: "none",
+      message: "請寫明升降機、扶手電梯或樓梯編號，例如「地下 升降機 L45」或「地下 樓梯 S2」。圖上的編號是按位置編的，不是現場指示牌，也沒有即時狀態。",
+    };
+  }
+
   const matches = findPlaces(venue, text, floorId);
   const floorOnly = floorId && !extractUnitNumber(text) && !extractBay(text) && !extractRoom(text)
     && !wantsOffice(text) && !wantsPickup(text) && !wantsParking(text) && !wantsClassroom(text)
@@ -243,6 +263,12 @@ function resolveSide(venue, text, role) {
   }
 
   const floorsFound = [...new Set(matches.map((p) => p.floorId))];
+  if (!floorId && !extractBay(text) && wantsParking(text) && floorsFound.length > 1) {
+    return clarify(role, "示範車位在多於一層。這些編號不是真實車位。你要去哪一層的停車場？", [], {
+      needFloor: true,
+      floors: floorsFound,
+    });
+  }
   if (!floorId && floorsFound.length > 1 && matches[0].kind === "amenity") {
     return clarify(role, `「${text}」在多於一層都有。你要去哪一層的洗手間或育嬰室？`, [], {
       needFloor: true,
