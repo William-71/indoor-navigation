@@ -43,6 +43,8 @@ const els = {
   understand: document.getElementById("understand"),
   choices: document.getElementById("choices"),
   closures: document.getElementById("closures"),
+  closureFilter: document.getElementById("closure-filter"),
+  floorChange: document.getElementById("floor-change"),
   floors: document.getElementById("floors"),
   mapMode: document.getElementById("map-mode"),
   summary: document.getElementById("route-summary"),
@@ -82,7 +84,10 @@ function showChoices(resolution, role) {
       if (role === "start") state.start = place;
       else state.dest = place;
       els.choices.hidden = true;
-      if (state.start && state.dest) compute();
+      if (state.start && state.dest) {
+        els.input.value = `我在${state.start.label}，去${state.dest.label}`;
+        compute();
+      }
       else setUnderstand(`已選擇${place.label}。還需要起點才能計算路線。`);
     });
     els.choices.appendChild(btn);
@@ -101,6 +106,7 @@ function renderFloors() {
       els.startFloor.value = floor.id;
       map.setFloor(floor.id);
       renderFloors();
+      showStepFloorChange(null);
       els.mapMode.textContent = state.pendingSnap
         ? "定位後請用下面的樓層按鈕確認你在哪一層。地圖樓層只改變畫面。"
         : `正在看${floorLabel(floor.id)}。`;
@@ -115,11 +121,12 @@ function renderClosures() {
     .filter((c) => c.floors.length >= 2)
     .sort((a, b) => a.nameZh.localeCompare(b.nameZh, "zh"));
   const used = new Set((state.route?.connectorsUsed || []).map((c) => c.id));
+  const query = (els.closureFilter?.value || "").trim().toLowerCase();
   const ordered = [
     ...relevant.filter((c) => state.closed.has(c.id)),
     ...relevant.filter((c) => used.has(c.id) && !state.closed.has(c.id)),
     ...relevant.filter((c) => !used.has(c.id) && !state.closed.has(c.id) && (c.kind === "lift" || c.kind === "escalator")),
-  ];
+  ].filter((c) => !query || `${c.nameZh} ${c.floors.join(" ")}`.toLowerCase().includes(query) || c.nameZh.toLowerCase().includes(query));
 
   els.closures.innerHTML = "";
   for (const connector of ordered) {
@@ -152,26 +159,37 @@ function renderRoute() {
   els.steps.innerHTML = "";
   if (!route) {
     els.summary.textContent = "輸入起點和目的地後，這裏會列出每一步，並對應到平面圖。";
+    setFloorChange(null);
     renderStack(els.stack, state.venue, null);
     map.setRoute(null, state.start ? nodeById(state.start.nodeId) : null, state.dest ? nodeById(state.dest.nodeId) : null);
     return;
   }
   if (!route.ok) {
     els.summary.textContent = route.message;
+    setFloorChange(null);
     renderStack(els.stack, state.venue, null);
     return;
   }
   const vertical = route.connectorsUsed.map((c) => c.nameZh).join("、") || "沒有上下樓";
   const notes = [...new Set([placeNote(state.start), placeNote(state.dest)].filter(Boolean))].join(" ");
-  els.summary.innerHTML = `<strong>${state.start.label}</strong> → <strong>${state.dest.label}</strong><br>約 ${route.walkMeters} 米，步行約 ${route.minutes} 分鐘。經過：${vertical}。<br>${route.reason}<br>設施狀態未經現場核實，請跟隨現場指示。${notes ? `<br>${notes}` : ""}`;
+  els.summary.innerHTML = `<strong>${escapeHtml(state.start.label)}</strong> → <strong>${escapeHtml(state.dest.label)}</strong><br>約 ${route.minutes} 分鐘 · ${route.walkMeters} 米<br>經過：${escapeHtml(vertical)}。<br>${escapeHtml(route.reason)}<br>設施狀態未經現場核實，請跟隨現場指示。${notes ? `<br>${escapeHtml(notes)}` : ""}`;
   route.steps.forEach((step, idx) => {
     const li = document.createElement("li");
-    li.textContent = step.text;
+    const kind = document.createElement("span");
+    kind.className = "step-kind";
+    kind.textContent = stepKindLabel(step);
+    const text = document.createElement("span");
+    text.textContent = step.text;
+    li.append(kind, text);
     if (step.kind !== "walk") li.classList.add("vertical", step.kind);
+    if (step.toFloorId && step.toFloorId !== step.floorId) li.classList.add("floor-change");
     li.addEventListener("click", () => {
-      state.floorId = step.toFloorId || step.floorId;
+      state.floorId = step.floorId;
       map.setFloor(state.floorId);
+      map.setHighlight(step.nodeIds || []);
       renderFloors();
+      showStepFloorChange(step);
+      els.map.scrollIntoView({ block: "nearest" });
       [...els.steps.children].forEach((child) => child.classList.remove("active"));
       li.classList.add("active");
     });
@@ -183,8 +201,42 @@ function renderRoute() {
   if (route.floors.length) {
     state.floorId = route.floors[0];
     map.setFloor(state.floorId);
+    map.setHighlight(null);
     renderFloors();
+    showStepFloorChange(route.steps.find((step) => step.floorId === state.floorId && step.toFloorId && step.toFloorId !== step.floorId) || null);
   }
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function stepKindLabel(step) {
+  if (step.kind === "arrive") return "到達";
+  if (step.kind === "walk") return "步行";
+  if (step.kind === "lift") return "升降機";
+  if (step.kind === "escalator") return "扶手電梯";
+  if (step.kind === "stairs") return "樓梯";
+  if (step.kind === "ramp") return "斜道";
+  return "路線";
+}
+
+function setFloorChange(text) {
+  if (!els.floorChange) return;
+  els.floorChange.hidden = !text;
+  els.floorChange.textContent = text || "";
+}
+
+function showStepFloorChange(step) {
+  if (!step || !step.toFloorId || step.toFloorId === step.floorId) {
+    const upcoming = state.route?.steps?.find((item) => item.floorId === state.floorId && item.toFloorId && item.toFloorId !== item.floorId);
+    setFloorChange(upcoming ? upcoming.text : null);
+    return;
+  }
+  setFloorChange(step.text);
 }
 
 function compute() {
@@ -370,6 +422,7 @@ async function main() {
     els.startFloor.appendChild(opt);
   }
   els.startFloor.value = "G";
+  els.closureFilter?.addEventListener("input", () => renderClosures());
   els.startFloor.addEventListener("change", () => {
     state.floorId = els.startFloor.value;
     map.setFloor(state.floorId);

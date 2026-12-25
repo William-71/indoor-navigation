@@ -1,21 +1,21 @@
 const FILL = {
-  room: "#f4d7b0",
-  theater: "#f0c9a0",
-  foodservice: "#f0c9a0",
-  office: "#e7d3b0",
-  walkway: "#efe7d8",
-  lobby: "#e7dcc8",
-  elevator: "#c5d7ee",
-  escalator: "#f6e0b5",
-  stairs: "#ddd4ea",
-  ramp: "#d9e4d2",
-  parking: "#d5e3ea",
-  road: "#e4eef2",
-  steps: "#e7e0d2",
-  nonpublic: "#e4e0d8",
-  opentobelow: "#f7f4ee",
-  vegetation: "#e3ead9",
-  unspecified: "#ece7de",
+  room: "#ffffff",
+  theater: "#f8f9fa",
+  foodservice: "#f8f9fa",
+  office: "#f8f9fa",
+  walkway: "#f1f3f4",
+  lobby: "#f1f3f4",
+  elevator: "#d2e3fc",
+  escalator: "#feefc3",
+  stairs: "#e9d2fd",
+  ramp: "#e6f4ea",
+  parking: "#e8f0fe",
+  road: "#e8f0fe",
+  steps: "#f1f3f4",
+  nonpublic: "#e8eaed",
+  opentobelow: "#f8f9fa",
+  vegetation: "#e6f4ea",
+  unspecified: "#f1f3f4",
 };
 
 function yFlip(bounds, y) {
@@ -45,6 +45,7 @@ export function createMap(svg, venue) {
     startNode: null,
     endNode: null,
     closed: new Set(),
+    highlightIds: null,
     onPick: null,
   };
 
@@ -61,11 +62,11 @@ export function createMap(svg, venue) {
   function render() {
     const floorId = state.floorId;
     const parts = [];
-    parts.push(`<rect x="${bounds.minX}" y="${bounds.minY}" width="${width}" height="${height}" fill="#fbf8f2"/>`);
+        parts.push(`<rect x="${bounds.minX}" y="${bounds.minY}" width="${width}" height="${height}" fill="#e8eaed"/>`);
 
     for (const outline of venue.outlines.filter((o) => o.floorId === floorId)) {
       for (const ring of outline.rings) {
-        parts.push(`<path d="${ringPath(bounds, ring)}" fill="#f3eee4" stroke="#d9d0c1" stroke-width="0.4"/>`);
+        parts.push(`<path d="${ringPath(bounds, ring)}" fill="#f8f9fa" stroke="#dadce0" stroke-width="0.4"/>`);
       }
     }
 
@@ -75,7 +76,7 @@ export function createMap(svg, venue) {
       const opacity = unit.walkable ? 1 : 0.55;
       for (const ring of unit.rings) {
         parts.push(
-          `<path d="${ringPath(bounds, ring)}" fill="${fill}" fill-opacity="${opacity}" stroke="#cbbfae" stroke-width="0.25" data-unit="${unit.id}"/>`,
+          `<path d="${ringPath(bounds, ring)}" fill="${fill}" fill-opacity="${opacity}" stroke="#dadce0" stroke-width="0.25" data-unit="${unit.id}"/>`,
         );
       }
     }
@@ -91,7 +92,7 @@ export function createMap(svg, venue) {
       const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
       if (span < 4.5) continue;
       parts.push(
-        `<text x="${cx}" y="${yFlip(bounds, cy)}" text-anchor="middle" dominant-baseline="middle" font-size="2.4" fill="#5c4a32">${unit.unitNumber}</text>`,
+        `<text x="${cx}" y="${yFlip(bounds, cy)}" text-anchor="middle" dominant-baseline="middle" font-size="2.4" fill="#5f6368">${unit.unitNumber}</text>`,
       );
     }
 
@@ -119,6 +120,7 @@ export function createMap(svg, venue) {
       const nodes = state.route.nodeIds
         .map((id) => venue.nodes.find((n) => n.id === id))
         .filter(Boolean);
+      const highlight = state.highlightIds ? new Set(state.highlightIds) : null;
       let segment = [];
       const flush = () => {
         if (segment.length < 2) {
@@ -126,7 +128,9 @@ export function createMap(svg, venue) {
           return;
         }
         const d = segment.map((n, i) => `${i ? "L" : "M"}${n.x},${yFlip(bounds, n.y)}`).join(" ");
-        parts.push(`<path d="${d}" fill="none" stroke="#c2412d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>`);
+        const active = highlight && segment.some((n) => highlight.has(n.id));
+        parts.push(`<path d="${d}" fill="none" stroke="#ffffff" stroke-width="${active ? 4.6 : 2.2}" stroke-linecap="round" stroke-linejoin="round" opacity="${active ? 1 : 0.7}"/>`);
+        parts.push(`<path d="${d}" fill="none" stroke="${active ? "#174ea6" : "#8ab4f8"}" stroke-width="${active ? 2.8 : 1.2}" stroke-linecap="round" stroke-linejoin="round"/>`);
         segment = [];
       };
       for (const node of nodes) {
@@ -140,18 +144,19 @@ export function createMap(svg, venue) {
       for (const connector of state.route.connectorsUsed) {
         const node = venue.nodes.find((n) => connector.unitIds.includes(n.unitId) && n.floorId === floorId);
         if (!node) continue;
-        const color = connector.kind === "lift" ? "#1d4e89" : connector.kind === "escalator" ? "#b86e00" : "#5c4d7a";
+        const color = connector.kind === "lift" ? "#1967d2" : connector.kind === "escalator" ? "#e37400" : "#8430ce";
+        const active = highlight && state.route.nodeIds.some((id) => highlight.has(id) && venue.nodes.find((n) => n.id === id)?.unitId === node.unitId);
         parts.push(
-          `<circle cx="${node.x}" cy="${yFlip(bounds, node.y)}" r="2.2" fill="${color}"/><text x="${node.x + 2.6}" y="${yFlip(bounds, node.y) - 2.4}" font-size="2.5" fill="${color}">${connector.nameZh}</text>`,
+          `<circle cx="${node.x}" cy="${yFlip(bounds, node.y)}" r="${active ? 3.4 : 2.2}" fill="${color}" stroke="${active ? "#174ea6" : "none"}" stroke-width="0.8"/><text x="${node.x + 2.6}" y="${yFlip(bounds, node.y) - 2.4}" font-size="2.5" fill="${color}">${connector.nameZh}</text>`,
         );
       }
     }
 
     if (state.startNode && state.startNode.floorId === floorId) {
-      parts.push(marker(bounds, state.startNode, "#0f6e6b", "起"));
+      parts.push(marker(bounds, state.startNode, "#188038", "起"));
     }
     if (state.endNode && state.endNode.floorId === floorId) {
-      parts.push(marker(bounds, state.endNode, "#c2412d", "終"));
+      parts.push(marker(bounds, state.endNode, "#d93025", "終"));
     }
 
     svg.innerHTML = parts.join("");
@@ -173,6 +178,11 @@ export function createMap(svg, venue) {
       state.route = route;
       state.startNode = startNode;
       state.endNode = endNode;
+      if (!route) state.highlightIds = null;
+      render();
+    },
+    setHighlight(nodeIds) {
+      state.highlightIds = nodeIds || null;
       render();
     },
     onPick(fn) {
@@ -184,7 +194,7 @@ export function createMap(svg, venue) {
 
 function marker(bounds, node, color, text) {
   const y = yFlip(bounds, node.y);
-  return `<g><circle cx="${node.x}" cy="${y}" r="2.6" fill="${color}"/><text x="${node.x}" y="${y - 3.4}" text-anchor="middle" font-size="3" fill="${color}">${text}</text></g>`;
+  return `<g><circle cx="${node.x}" cy="${y}" r="3.1" fill="#ffffff"/><circle cx="${node.x}" cy="${y}" r="2.3" fill="${color}"/><text x="${node.x}" y="${y - 4}" text-anchor="middle" font-size="3" fill="${color}">${text}</text></g>`;
 }
 
 export function renderStack(el, venue, route) {
