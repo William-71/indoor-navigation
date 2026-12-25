@@ -374,13 +374,16 @@ function applyUnderstanding(result) {
 }
 
 function revealQueryMessage() {
-  const target = !els.floorAsk.hidden ? els.floorAsk : !els.choices.hidden ? els.choices : els.understand;
+  // The default route scrolls the map up on a phone. A later question must come
+  // back under the header, including when the choice list is long.
+  const target = !els.understand.hidden ? els.understand : !els.floorAsk.hidden ? els.floorAsk : els.choices;
   if (!target || target.hidden) return;
   const header = document.querySelector(".topbar");
   const headerBottom = header ? header.getBoundingClientRect().bottom : 0;
   const rect = target.getBoundingClientRect();
   if (rect.top >= headerBottom + 4 && rect.bottom <= window.innerHeight - 8) return;
-  target.scrollIntoView({ block: "start" });
+  const top = Math.max(0, window.scrollY + rect.top - headerBottom - 8);
+  window.scrollTo({ top, behavior: "instant" });
 }
 
 function showFloorChoices(clarify) {

@@ -1734,12 +1734,15 @@ def densify_large_units(units, nodes, node_of_unit):
 
 
 def connector_places(venue):
-    """Named lift, escalator and stair landings, so a user can ask for 升降機 L45."""
+    """Named lift, escalator, stair and ramp landings, so a user can ask for 升降機 L45 or 斜道 R1."""
     nodes = {(node["unitId"], node["floorId"]): node for node in venue["nodes"]}
     floors = {floor["id"]: floor for floor in venue["floors"]}
     places = []
     for connector in venue["connectors"]:
-        if connector["kind"] not in ("lift", "escalator", "stairs") or len(connector["floors"]) < 2:
+        kind = connector["kind"]
+        if kind == "ramp":
+            pass
+        elif kind not in ("lift", "escalator", "stairs") or len(connector["floors"]) < 2:
             continue
         code = connector["nameZh"].split()[-1]
         for floor_id in connector["floors"]:
@@ -1748,6 +1751,16 @@ def connector_places(venue):
                 continue
             floor = floors[floor_id]
             label = f"{floor['labelZh']} {connector['nameZh']}"
+            aliases = [
+                connector["nameZh"],
+                code,
+                f"{connector['nameZh']}",
+                f"{floor['labelZh']}{code}",
+                f"{floor['labelZh']} {code}",
+                label,
+            ]
+            if kind == "ramp":
+                aliases.extend(["斜道", "ramp", f"{floor['labelZh']}斜道", f"{floor['labelZh']} 斜道"])
             places.append(
                 {
                     "id": f"connector-{connector['id']}-{floor_id}",
@@ -1757,14 +1770,7 @@ def connector_places(venue):
                     "nodeId": node["id"],
                     "unitId": node["unitId"],
                     "connectorCode": code,
-                    "aliases": [
-                        connector["nameZh"],
-                        code,
-                        f"{connector['nameZh']}",
-                        f"{floor['labelZh']}{code}",
-                        f"{floor['labelZh']} {code}",
-                        label,
-                    ],
+                    "aliases": aliases,
                     "source": "derived-graph",
                     "note": "編號是按樓層圖位置編的，不是現場指示牌，也沒有即時狀態。",
                 }

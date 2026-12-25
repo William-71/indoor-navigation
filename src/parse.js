@@ -118,10 +118,14 @@ function wantsRestroom(text) {
 }
 
 function extractConnectorCode(text) {
-  const named = text.match(/(?:升降機|升降机|扶手電梯|扶手电梯|樓梯|楼梯|lift|escalator)\s*([LES]\s*\d{1,3})/i);
+  const named = text.match(/(?:升降機|升降机|扶手電梯|扶手电梯|樓梯|楼梯|斜道|lift|escalator|ramp)\s*([LESR]\s*\d{1,3})/i);
   if (named) return named[1].replace(/\s+/g, "").toUpperCase();
   const code = text.match(/\b([LES]\d{1,3})\b/i);
   return code ? code[1].toUpperCase() : null;
+}
+
+function wantsRamp(text) {
+  return /斜道|斜坡|ramp/i.test(text);
 }
 
 function wantsUnnamedConnector(text) {
@@ -148,6 +152,7 @@ export function findPlaces(venue, query, floorId = null) {
     if (wantsClassroom(query) && place.kind !== "classroom") continue;
     if (wantsPickup(query) && place.kind !== "pickup" && !bay && !unit) continue;
     if (wantsRestroom(query) && place.kind !== "amenity") continue;
+    if (wantsRamp(query) && (place.kind !== "connector" || !/^R\d+$/i.test(place.connectorCode || ""))) continue;
     const gender = restroomGender(query);
     if (gender === "male" && place.kind === "amenity" && !/男|男性|\bmale\b/i.test(`${place.label} ${(place.aliases || []).join(" ")}`)) continue;
     if (gender === "female" && place.kind === "amenity" && !/女|女性|\bfemale\b/i.test(`${place.label} ${(place.aliases || []).join(" ")}`)) continue;
@@ -163,6 +168,7 @@ export function findPlaces(venue, query, floorId = null) {
     if (bay && place.bay && bayMatches(place.bay, bay)) score = Math.max(score, 96);
     if (room && place.room && place.room.toUpperCase() === room) score = Math.max(score, 96);
     if (connectorCode && place.connectorCode && place.connectorCode === connectorCode) score = Math.max(score, 98);
+    if (wantsRamp(query) && !connectorCode && place.kind === "connector" && /^R\d+$/i.test(place.connectorCode || "")) score = Math.max(score, 70);
     if (wantsOffice(query) && place.kind === "office") score = Math.max(score, 70);
     if (wantsPickup(query) && place.kind === "pickup") score = Math.max(score, 88);
     if (wantsParking(query) && !bay && place.kind === "parking-bay") score = Math.max(score, 60);
@@ -263,6 +269,19 @@ function resolveSide(venue, text, role) {
   }
 
   const floorsFound = [...new Set(matches.map((p) => p.floorId))];
+  const rampMatches = matches.length > 0 && matches.every((p) => p.kind === "connector" && /^R\d+$/i.test(p.connectorCode || ""));
+  if (rampMatches && matches.length > 1) {
+    const ordered = [...matches].sort(
+      (a, b) =>
+        (FLOOR_ORDER[a.floorId] ?? 9) - (FLOOR_ORDER[b.floorId] ?? 9) ||
+        Number(String(a.connectorCode).slice(1)) - Number(String(b.connectorCode).slice(1)),
+    );
+    return clarify(
+      role,
+      "圖上有多於一條斜道。編號是按樓層圖位置編的，不是現場指示牌，也沒有即時狀態。你指的是哪一條？",
+      ordered,
+    );
+  }
   if (!floorId && !extractBay(text) && wantsParking(text) && floorsFound.length > 1) {
     return clarify(role, "示範車位在多於一層。這些編號不是真實車位。你要去哪一層的停車場？", [], {
       needFloor: true,
@@ -300,7 +319,9 @@ function resolveSide(venue, text, role) {
               ? "這一層有多於一個停車場範圍。你指的是哪一個？"
               : kind === "amenity"
                 ? "這一層有多於一間洗手間或育嬰室。你指的是哪一間？"
-                : `「${text}」對應多個位置，請選一個。`;
+                : kind === "connector" && matches.every((p) => /^R\d+$/i.test(p.connectorCode || ""))
+                  ? "圖上有多於一條斜道。編號是按樓層圖位置編的，不是現場指示牌，也沒有即時狀態。你指的是哪一條？"
+                  : `「${text}」對應多個位置，請選一個。`;
     return clarify(role, question, matches.slice(0, 24));
   }
 
