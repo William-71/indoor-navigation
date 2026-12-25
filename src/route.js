@@ -408,9 +408,19 @@ function collapseJogTurns(index, nodes, turns) {
     const cluster = turns.slice(i, j + 1);
     const reversed = cluster.some((turn, idx) => idx > 0 && Math.sign(turn.degrees) !== 0 && Math.sign(cluster[idx - 1].degrees) !== 0 && Math.sign(turn.degrees) !== Math.sign(cluster[idx - 1].degrees));
     const samePlace = cluster.every((turn) => turn.place === cluster[0].place);
+    const span = pathMetersBetween(nodes, cluster[0].index, cluster[cluster.length - 1].index);
+    const sharpTurns = cluster.filter((turn) => Math.abs(turn.degrees) >= 40).length;
     // A short cluster at different shops can still be two real corners. Collapse it
     // when the route reverses within a few metres, or when the same shop is named twice.
     if (!reversed && !samePlace) {
+      kept.push(...cluster);
+      i = j + 1;
+      continue;
+    }
+    // Leaving a lift can turn onto a short link and then turn again onto the corridor.
+    // Those corners are several metres apart, so the walker still needs both turns.
+    // A left-then-right jog beside the same shops stays within a few metres and still collapses.
+    if (reversed && span > 6 && sharpTurns >= 2) {
       kept.push(...cluster);
       i = j + 1;
       continue;

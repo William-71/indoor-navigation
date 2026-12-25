@@ -382,6 +382,20 @@ assert(
 const closed140 = planRoute(index, start.nodeId, dest.nodeId, ["lift-45"], { start: start.label, end: dest.label });
 assert(closed140.connectorsUsed.some((connector) => connector.nameZh === "升降機 L46"), "closing L45 uses L46");
 assert(routeHasNoRoomClip(closed140, start.nodeId, dest.nodeId), "the reroute after closing L45 stays out of other rooms");
+const closed140Floor1 = closed140.steps.filter((step) => step.kind === "walk" && step.floorId === "1");
+assert(
+  closed140Floor1.some((step) => /左轉|右轉/.test(step.text) && step.meters <= 4),
+  "after closing L45, the 1樓 walk turns soon after leaving 升降機 L46",
+);
+assert(
+  !closed140Floor1.some((step) => step.text.includes("直行約 29 米")),
+  "after closing L45, the 1樓 walk does not call the bent exit from L46 a straight 29 m",
+);
+assert(
+  closed140Floor1.some((step) => step.text.includes("111-112號舖對出右轉")),
+  "after closing L45, the 1樓 walk names the right turn beside 111-112號舖",
+);
+assert(closed140.steps.some((step) => step.kind === "arrive" && step.text.includes("2樓 140號舖")), "closing L45 still arrives at 2樓 140號舖");
 const pickupRoute = routeBetween("地下 128號舖", "地下 上落客貨處（示範上車點）");
 assert(pickupRoute.floors.length === 1 && pickupRoute.floors[0] === "G", "the ground-floor pickup stays on the ground floor");
 assert(intermediateRooms(pickupRoute, start.nodeId, place("地下 上落客貨處（示範上車點）").nodeId).length === 0, "the pickup trip stays on the corridor");
