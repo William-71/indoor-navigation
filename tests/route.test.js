@@ -143,6 +143,35 @@ assert(namedLift.dest.place.connectorCode === "L45", "named lift resolves to the
 routeBetween("地下 128號舖", "地下 升降機 L45");
 const liftFloorAsk = understand(venue, "去升降機 L45");
 assert(!liftFloorAsk.ok && liftFloorAsk.clarify, "a lift named without a floor must ask which floor");
+const unnamedRamp = understand(venue, "我在地下128號舖，去斜道");
+assert(!unnamedRamp.ok && unnamedRamp.clarify, "an unnamed ramp must ask which mapped ramp");
+assert(!(unnamedRamp.message || "").includes("未能在圖上找到"), "a ramp query must not claim the ramp is missing from the map");
+assert(
+  (unnamedRamp.clarify.candidates || []).every((p) => p.kind === "connector" && /^R\d+$/.test(p.connectorCode || "")),
+  "ramp choices stay on derived ramp landings",
+);
+assert((unnamedRamp.clarify.candidates || []).some((p) => p.label === "地下 斜道 R1"), "ground-floor ramp R1 is a choice");
+const unnamedSlope = understand(venue, "我在地下128號舖，去斜坡");
+assert(!unnamedSlope.ok && unnamedSlope.clarify, "斜坡 must ask which mapped ramp, same as 斜道");
+assert(!(unnamedSlope.message || "").includes("未能在圖上找到"), "斜坡 must not claim the ramp is missing from the map");
+assert((unnamedSlope.message || "").includes("即時狀態"), "the ramp question says the codes have no live status");
+assert((unnamedSlope.clarify.candidates || []).some((p) => p.label === "地下 斜道 R1"), "斜坡 choices include ground-floor ramp R1");
+const namedRamp = understand(venue, "我在地下128號舖，去斜道 R1");
+assert(namedRamp.ok, namedRamp.message);
+assert(namedRamp.dest.place.label === "地下 斜道 R1", "named ramp resolves to the derived landing");
+assert(namedRamp.dest.place.connectorCode === "R1", "named ramp keeps the derived code");
+const namedSlope = understand(venue, "我在地下128號舖，去斜坡 R1");
+assert(namedSlope.ok, namedSlope.message);
+assert(namedSlope.dest.place.label === "地下 斜道 R1", "斜坡 R1 resolves to the same derived landing as 斜道 R1");
+assert(namedSlope.dest.place.connectorCode === "R1", "斜坡 R1 keeps the derived code");
+const rampRoute = routeBetween("地下 128號舖", "地下 斜道 R1");
+assert(rampRoute.end.floorId === "G", "ramp R1 route ends on the ground floor");
+assert(
+  rampRoute.steps.some((s) => s.kind === "arrive" && s.text.includes("地下 斜道 R1") && s.text.includes("只在這一層")),
+  "ramp arrival says the ramp stays on this floor",
+);
+const classroomStill = understand(venue, "我在地下128號舖，去2樓示範課室 R201");
+assert(classroomStill.ok && classroomStill.dest.place.kind === "classroom", "R201 stays a demo classroom, not a ramp");
 const unnamedStairs = understand(venue, "我在地下128號舖，去樓梯");
 assert(!unnamedStairs.ok && (unnamedStairs.message || "").includes("編號"), "unnamed stairs must ask for the connector code");
 const namedStairs = understand(venue, "我在地下128號舖，去地下樓梯 S2");

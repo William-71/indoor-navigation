@@ -266,13 +266,16 @@ function describeSteps(index, path, labels = {}) {
 
   const end = index.nodes.get(nodeIds[nodeIds.length - 1]);
   const endName = labels.end || end.label;
-  const connectorDest = /升降機|扶手電梯|樓梯|斜道/.test(endName);
+  const rampDest = /斜道/.test(endName);
+  const connectorDest = /升降機|扶手電梯|樓梯/.test(endName);
   steps.push({
     kind: "arrive",
     floorId: end.floorId,
-    text: connectorDest
-      ? `到達 ${endName}。請確認你在這一層，不是其他樓層的同一部設施。`
-      : `到達 ${endName}。目的地是這一層的這個單位，不是其他樓層的相同編號。`,
+    text: rampDest
+      ? `到達 ${endName}。這條斜道只在這一層。編號是按樓層圖位置編的，不是現場指示牌。`
+      : connectorDest
+        ? `到達 ${endName}。請確認你在這一層，不是其他樓層的同一部設施。`
+        : `到達 ${endName}。目的地是這一層的這個單位，不是其他樓層的相同編號。`,
     nodeIds: [end.id],
   });
   return steps;
