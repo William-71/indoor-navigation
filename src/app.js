@@ -321,10 +321,13 @@ function applyUnderstanding(result) {
 }
 
 function revealQueryMessage() {
-  if (!window.matchMedia("(max-width: 980px)").matches) return;
-  const target = !els.choices.hidden ? els.choices : els.understand;
+  const target = !els.floorAsk.hidden ? els.floorAsk : !els.choices.hidden ? els.choices : els.understand;
   if (!target || target.hidden) return;
-  target.scrollIntoView({ block: "center" });
+  const header = document.querySelector(".topbar");
+  const headerBottom = header ? header.getBoundingClientRect().bottom : 0;
+  const rect = target.getBoundingClientRect();
+  if (rect.top >= headerBottom + 4 && rect.bottom <= window.innerHeight - 8) return;
+  target.scrollIntoView({ block: "start" });
 }
 
 function showFloorChoices(clarify) {
@@ -376,7 +379,7 @@ function askFloorAfterSnap(snap, sourceLabel) {
     els.floorAsk.appendChild(btn);
   }
   els.geoStatus.textContent = question.textContent;
-  els.floorAsk.scrollIntoView({ block: "nearest" });
+  revealQueryMessage();
 }
 
 function applySnapFloor(floorId) {

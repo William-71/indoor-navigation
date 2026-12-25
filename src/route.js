@@ -21,8 +21,8 @@ function edgeCost(edge, mode) {
   if (edge.kind === "walk") return meters;
   if (edge.kind === "driveway") return meters * 1.35;
   if (edge.kind === "ramp") return meters + 6;
-  if (edge.kind === "escalator") return mode === "stairs-ok" ? 10 + meters * 0.4 : 9 + meters * 0.35;
-  if (edge.kind === "lift") return mode === "stairs-ok" ? 16 + meters * 0.3 : 14 + meters * 0.25;
+  // Lifts and escalators share one cost. Stairs stay unavailable until neither can make the floor change.
+  if (edge.kind === "escalator" || edge.kind === "lift") return mode === "stairs-ok" ? 12 + meters * 0.3 : 11 + meters * 0.3;
   if (edge.kind === "stairs") {
     if (mode === "no-stairs") return Infinity;
     if (mode === "stairs-compare") return meters * 1.15;

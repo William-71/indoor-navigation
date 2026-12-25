@@ -111,6 +111,21 @@ assert(
   "a one-floor trip uses a lift or escalator when one can make that floor change",
 );
 assert(!oneFloorBay.connectorsUsed.some((c) => c.kind === "stairs"), "stairs stay unused while a lift or escalator is available");
+const bayPlace = place("1樓 示範車位 P113");
+const bayNode = venue.nodes.find((node) => node.id === bayPlace.nodeId);
+assert(bayNode, "demo bay P113 has a graph node");
+assert(Math.hypot(bayNode.x - bayPlace.x, bayNode.y - bayPlace.y) < 0.2, "the P113 route node sits on the marked bay");
+assert(oneFloorBay.end.id === bayPlace.nodeId, "the P113 route ends on the bay node, not a shared parking point");
+const bayPath = oneFloorBay.nodeIds.map((id) => venue.nodes.find((node) => node.id === id)).filter((node) => node.floorId === "1");
+const approach = bayPath[bayPath.length - 2];
+const beforeApproach = bayPath[bayPath.length - 3];
+if (approach && beforeApproach) {
+  const inbound = Math.hypot(approach.x - beforeApproach.x, approach.y - beforeApproach.y);
+  const onward = Math.hypot(bayNode.x - beforeApproach.x, bayNode.y - beforeApproach.y);
+  assert(onward + 0.4 < inbound + Math.hypot(bayNode.x - approach.x, bayNode.y - approach.y), "the P113 route should not walk past the bay and come back");
+}
+const bay114 = place("1樓 示範車位 P114");
+assert(bay114.nodeId !== bayPlace.nodeId, "neighboring demo bays do not share one route node");
 
 const center = venueCenter(venue);
 const ll = localToLonLat(venue, center.x, center.y);
@@ -194,6 +209,15 @@ assert(
   route.steps.some((s) => s.kind === "walk" && /升降機|扶手電梯|樓梯|斜道/.test(s.text) && /L\d+|E\d+|S\d+|R\d+/.test(s.text)),
   "walk steps name the connector the route actually uses",
 );
+assert(route.end.floorId === "2", "the default trip must end on floor 2");
+assert(route.steps.some((s) => s.kind === "arrive" && s.text.includes("2樓 140號舖")), "arrival names 2樓 140號舖");
+for (const connector of route.connectorsUsed) {
+  assert(
+    route.steps.some((s) => s.text.includes(connector.nameZh)),
+    `steps must name ${connector.nameZh}`,
+  );
+}
+assert(!route.connectorsUsed.some((c) => c.kind === "stairs"), "the default trip uses a lift or escalator while one is available");
 
 const liftIds = venue.connectors.filter((c) => c.kind === "lift").map((c) => c.id);
 const escalatorWhenLiftsClosed = planRoute(index, start.nodeId, dest.nodeId, liftIds, { end: dest.label });

@@ -19,6 +19,7 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
+html { scroll-padding-top: 156px; }
 [hidden] { display: none !important; }
 .sr-only {
   position: absolute;
@@ -69,6 +70,16 @@ body {
   font-size: 13px;
   line-height: 1.45;
 }
+.query-strip { padding: 0; }
+.query-strip:has(#understand:not([hidden])),
+.query-strip:has(#choices:not([hidden])),
+.query-strip:has(#floor-ask:not([hidden])) {
+  padding: 8px 16px 4px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.query-strip .understand,
+.query-strip .choices { margin: 0 0 8px; scroll-margin-top: 156px; }
 
 .shell {
   display: grid;
@@ -142,7 +153,8 @@ button.active { background: var(--route-dark); color: white; border-color: var(-
 }
 .closures .closed { opacity: 0.7; text-decoration: line-through; }
 
-.map-toolbar { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 8px; }
+.map-toolbar { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+#full-floor-btn { white-space: nowrap; flex: 0 0 auto; }
 .floors { display: flex; gap: 6px; flex-wrap: wrap; }
 .floors button { background: white; color: var(--ink); border: 1px solid var(--line); }
 .floors button.active { background: var(--ink); color: white; }
@@ -239,4 +251,5 @@ button.active { background: var(--route-dark); color: white; border-color: var(-
   .directions { order: 1; border-right: 0; border-top: 1px solid var(--line); }
   #map { height: 420px; min-height: 320px; }
   .steps li { font-size: 16px; grid-template-columns: 68px 1fr; }
+  .map-toolbar .hint { flex: 1 1 100%; }
 }

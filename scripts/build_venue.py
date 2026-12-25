@@ -507,6 +507,7 @@ def main() -> None:
         )
 
     places = build_places(units, node_of_unit, display_units)
+    attach_parking_bay_nodes(places, nodes, edges, units)
 
     # Level outlines for floor plate context.
     outlines = []
@@ -848,6 +849,75 @@ def build_places(units, node_of_unit, display_units):
     # Stable sort for the UI directory.
     places.sort(key=lambda p: (p["floorId"], p["kind"], p["label"]))
     return places
+
+
+def attach_parking_bay_nodes(places, nodes, edges, units):
+    """Give each demo bay its own graph node, linked to nearby points in the same car park."""
+    nodes_by_id = {node["id"]: node for node in nodes}
+    nodes_by_unit = defaultdict(list)
+    for node in nodes:
+        nodes_by_unit[node["unitId"]].append(node)
+    unit_by_id = {unit["id"]: unit for unit in units}
+    walk_parts = defaultdict(list)
+    for unit in units:
+        if not unit["restricted"] and (unit["category"] in WALK_CATS or unit["category"] in DEST_CATS):
+            walk_parts[unit["floorId"]].append(unit["geom"])
+    walk_union = {floor_id: unary_union(geoms) for floor_id, geoms in walk_parts.items()}
+    nodes_by_floor = defaultdict(list)
+    for node in nodes:
+        nodes_by_floor[node["floorId"]].append(node)
+    for place in places:
+        if place.get("kind") != "parking-bay":
+            continue
+        host = nodes_by_id.get(place["nodeId"])
+        if not host or not place.get("bay"):
+            continue
+        bay_node_id = f"n-bay-{place['floorId']}-{place['bay']}"
+        bay_node = {
+            "id": bay_node_id,
+            "unitId": place["unitId"],
+            "floorId": place["floorId"],
+            "levelId": host["levelId"],
+            "z": host["z"],
+            "x": place["x"],
+            "y": place["y"],
+            "category": "parking",
+            "label": place["label"],
+        }
+        nodes.append(bay_node)
+        nodes_by_id[bay_node_id] = bay_node
+        same_unit = nodes_by_unit.get(place["unitId"]) or [host]
+        nearest = min(same_unit, key=lambda node: math.hypot(node["x"] - place["x"], node["y"] - place["y"]))
+        walkable = walk_union.get(place["floorId"])
+        linked = set()
+        for node in nodes_by_floor.get(place["floorId"], []):
+            meters = math.hypot(node["x"] - place["x"], node["y"] - place["y"])
+            if node["id"] != nearest["id"] and meters > 16:
+                continue
+            if walkable is not None and meters > 0.4:
+                line = LineString([(place["x"], place["y"]), (node["x"], node["y"])])
+                if not walkable.buffer(0.6).covers(line):
+                    continue
+            edges.append(
+                {
+                    "from": bay_node_id,
+                    "to": node["id"],
+                    "kind": "walk",
+                    "meters": round(max(meters, 0.5), 2),
+                }
+            )
+            linked.add(node["id"])
+        if nearest["id"] not in linked:
+            meters = math.hypot(nearest["x"] - place["x"], nearest["y"] - place["y"])
+            edges.append(
+                {
+                    "from": bay_node_id,
+                    "to": nearest["id"],
+                    "kind": "walk",
+                    "meters": round(max(meters, 0.5), 2),
+                }
+            )
+        place["nodeId"] = bay_node_id
 
 
 def densify_large_units(units, nodes, node_of_unit):
