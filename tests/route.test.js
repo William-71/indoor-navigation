@@ -112,6 +112,16 @@ const inside = snapToVenue(venue, ll.lon, ll.lat);
 assert(inside.inside && inside.near, "venue center snaps inside the mall");
 const far = snapToVenue(venue, 114.17, 22.3);
 assert(!far.near, "a point kilometres away must not snap to the venue");
+const restroomAsk = understand(venue, "我在地下128號舖，去洗手間");
+assert(!restroomAsk.ok && restroomAsk.clarify, "an unspecified restroom must ask which one");
+assert(restroomAsk.clarify.needFloor && (restroomAsk.clarify.floors || []).length >= 2, "an unspecified restroom asks for the floor first");
+assert((restroomAsk.message || "").includes("哪一層"), "restroom floor question asks which floor");
+const male = understand(venue, "我在地下128號舖，去地下男廁");
+assert(!male.ok && male.clarify, "several male restrooms on one floor must ask which one");
+assert(male.clarify.candidates.every((p) => p.kind === "amenity" && /男/.test(p.label)), "male restroom choices stay on male lavatories");
+assert(new Set(male.clarify.candidates.map((p) => p.label)).size === male.clarify.candidates.length, "restroom choices need distinct labels");
+routeBetween("地下 128號舖", male.clarify.candidates[0].label);
+
 const loose = snapToVenue(venue, ll.lon, ll.lat, 240);
 assert(!loose.near && !loose.accurateEnough, "a coarse geolocation fix must not place the user indoors");
 

@@ -113,6 +113,16 @@ function wantsParking(text) {
   return /車位|车位|停車場|停车场|parking|car park/i.test(text) || Boolean(extractBay(text));
 }
 
+function wantsRestroom(text) {
+  return /洗手間|洗手间|廁所|厕所|男廁|女廁|lavatory|toilet|restroom/i.test(text);
+}
+
+function restroomGender(text) {
+  if (/男廁|男洗手間|男性|\bmale\b/i.test(text)) return "male";
+  if (/女廁|女洗手間|女性|\bfemale\b/i.test(text)) return "female";
+  return null;
+}
+
 export function findPlaces(venue, query, floorId = null) {
   const q = normalize(query).toLowerCase();
   if (!q) return [];
@@ -125,6 +135,10 @@ export function findPlaces(venue, query, floorId = null) {
     if (floorId && place.floorId !== floorId) continue;
     if (wantsClassroom(query) && place.kind !== "classroom") continue;
     if (wantsPickup(query) && place.kind !== "pickup" && !bay && !unit) continue;
+    if (wantsRestroom(query) && place.kind !== "amenity") continue;
+    const gender = restroomGender(query);
+    if (gender === "male" && place.kind === "amenity" && !/男|男性|\bmale\b/i.test(`${place.label} ${(place.aliases || []).join(" ")}`)) continue;
+    if (gender === "female" && place.kind === "amenity" && !/女|女性|\bfemale\b/i.test(`${place.label} ${(place.aliases || []).join(" ")}`)) continue;
     let score = 0;
     const aliases = [place.label, ...(place.aliases || [])].map((a) => String(a).toLowerCase());
     if (unit) {
@@ -140,6 +154,7 @@ export function findPlaces(venue, query, floorId = null) {
     if (wantsPickup(query) && place.kind === "pickup") score = Math.max(score, 88);
     if (wantsParking(query) && !bay && place.kind === "parking-bay") score = Math.max(score, 60);
     if (wantsClassroom(query) && !room && place.kind === "classroom") score = Math.max(score, 60);
+    if (wantsRestroom(query) && place.kind === "amenity") score = Math.max(score, gender ? 90 : 72);
     if (score) scored.push({ place, score });
   }
 
@@ -228,6 +243,12 @@ function resolveSide(venue, text, role) {
   }
 
   const floorsFound = [...new Set(matches.map((p) => p.floorId))];
+  if (!floorId && floorsFound.length > 1 && matches[0].kind === "amenity") {
+    return clarify(role, `「${text}」在多於一層都有。你要去哪一層的洗手間或育嬰室？`, [], {
+      needFloor: true,
+      floors: floorsFound,
+    });
+  }
   if (!floorId && floorsFound.length > 1) {
     const kind = matches[0].kind;
     const question =
@@ -251,7 +272,9 @@ function resolveSide(venue, text, role) {
             ? "公開資料沒有課室。請選擇一間示範課室，這些不是淘大商場的真實課室。"
             : kind === "parking-area"
               ? "這一層有多於一個停車場範圍。你指的是哪一個？"
-              : `「${text}」對應多個位置，請選一個。`;
+              : kind === "amenity"
+                ? "這一層有多於一間洗手間或育嬰室。你指的是哪一間？"
+                : `「${text}」對應多個位置，請選一個。`;
     return clarify(role, question, matches.slice(0, 24));
   }
 

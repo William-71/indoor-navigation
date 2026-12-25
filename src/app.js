@@ -52,6 +52,7 @@ const els = {
   stack: document.getElementById("stack"),
   credit: document.getElementById("credit"),
   map: document.getElementById("map"),
+  fullFloor: document.getElementById("full-floor-btn"),
 };
 
 function nodeById(id) {
@@ -161,7 +162,11 @@ function renderRoute() {
     els.summary.textContent = "輸入起點和目的地後，這裏會列出每一步，並對應到平面圖。";
     setFloorChange(null);
     renderStack(els.stack, state.venue, null);
-    map.setRoute(null, state.start ? nodeById(state.start.nodeId) : null, state.dest ? nodeById(state.dest.nodeId) : null);
+    map.setRoute(null, state.start ? nodeById(state.start.nodeId) : null, state.dest ? nodeById(state.dest.nodeId) : null, {
+      start: state.start?.label || "",
+      end: state.dest?.label || "",
+    });
+    if (els.fullFloor) els.fullFloor.hidden = true;
     return;
   }
   if (!route.ok) {
@@ -197,13 +202,21 @@ function renderRoute() {
     els.steps.appendChild(li);
   });
   renderStack(els.stack, state.venue, route);
-  map.setRoute(route, nodeById(state.start.nodeId), nodeById(state.dest.nodeId));
+  map.setRoute(route, nodeById(state.start.nodeId), nodeById(state.dest.nodeId), {
+    start: state.start.label,
+    end: state.dest.label,
+  });
+  if (els.fullFloor) {
+    els.fullFloor.hidden = false;
+    els.fullFloor.textContent = "顯示全層";
+  }
   if (route.floors.length) {
     state.floorId = route.floors[0];
     map.setFloor(state.floorId);
     map.setHighlight(null);
     renderFloors();
     showStepFloorChange(route.steps.find((step) => step.floorId === state.floorId && step.toFloorId && step.toFloorId !== step.floorId) || null);
+    els.mapMode.textContent = `正在看${floorLabel(state.floorId)}。點選步驟可在平面圖上查看該段。`;
   }
 }
 
@@ -376,7 +389,7 @@ function applySnapFloor(floorId) {
   els.geoStatus.textContent = `起點：${state.start.label}。樓層由你選擇。`;
   updatePositionStatus();
   if (state.dest) compute();
-  else map.setRoute(null, node, null);
+  else map.setRoute(null, node, null, { start: state.start?.label || "", end: state.dest?.label || "" });
 }
 
 function updatePositionStatus() {
@@ -423,6 +436,11 @@ async function main() {
   }
   els.startFloor.value = "G";
   els.closureFilter?.addEventListener("input", () => renderClosures());
+  els.fullFloor?.addEventListener("click", () => {
+    const showingFull = els.fullFloor.textContent === "對準路線";
+    map.setFullFloor(!showingFull);
+    els.fullFloor.textContent = showingFull ? "顯示全層" : "對準路線";
+  });
   els.startFloor.addEventListener("change", () => {
     state.floorId = els.startFloor.value;
     map.setFloor(state.floorId);
@@ -502,7 +520,10 @@ async function main() {
     updatePositionStatus();
     if (state.start && state.dest) compute();
     else {
-      map.setRoute(state.route, state.start ? nodeById(state.start.nodeId) : null, state.dest ? nodeById(state.dest.nodeId) : null);
+      map.setRoute(state.route, state.start ? nodeById(state.start.nodeId) : null, state.dest ? nodeById(state.dest.nodeId) : null, {
+        start: state.start?.label || "",
+        end: state.dest?.label || "",
+      });
     }
   });
 

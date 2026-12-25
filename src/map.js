@@ -46,6 +46,9 @@ export function createMap(svg, venue) {
     endNode: null,
     closed: new Set(),
     highlightIds: null,
+    startLabel: "",
+    endLabel: "",
+    focusRoute: true,
     onPick: null,
   };
 
@@ -59,9 +62,62 @@ export function createMap(svg, venue) {
     return { x: local.x, y: yFlip(bounds, local.y) };
   }
 
+  function routePoints(floorId) {
+    if (!state.route?.ok) return [];
+    const ids = new Set(state.route.nodeIds);
+    return venue.nodes.filter((n) => ids.has(n.id) && n.floorId === floorId);
+  }
+
+  function applyView(floorId) {
+    const pts = state.focusRoute ? routePoints(floorId) : [];
+    if (state.startNode?.floorId === floorId && state.route?.ok && state.focusRoute) pts.push(state.startNode);
+    if (state.endNode?.floorId === floorId && state.route?.ok && state.focusRoute) pts.push(state.endNode);
+    if (pts.length < 1) {
+      svg.setAttribute("viewBox", `${bounds.minX} ${bounds.minY} ${width} ${height}`);
+      return;
+    }
+    const xs = pts.map((p) => p.x);
+    const ys = pts.map((p) => p.y);
+    const pad = 18;
+    let minX = Math.min(...xs) - pad;
+    let maxX = Math.max(...xs) + pad;
+    let minY = Math.min(...ys) - pad;
+    let maxY = Math.max(...ys) + pad;
+    const minSpan = 48;
+    if (maxX - minX < minSpan) {
+      const mid = (minX + maxX) / 2;
+      minX = mid - minSpan / 2;
+      maxX = mid + minSpan / 2;
+    }
+    if (maxY - minY < minSpan) {
+      const mid = (minY + maxY) / 2;
+      minY = mid - minSpan / 2;
+      maxY = mid + minSpan / 2;
+    }
+    minX = Math.max(bounds.minX, minX);
+    maxX = Math.min(bounds.maxX, maxX);
+    minY = Math.max(bounds.minY, minY);
+    maxY = Math.min(bounds.maxY, maxY);
+    const viewY = bounds.maxY + bounds.minY - maxY;
+    svg.setAttribute("viewBox", `${minX} ${viewY} ${Math.max(12, maxX - minX)} ${Math.max(12, maxY - minY)}`);
+  }
+
   function render() {
     const floorId = state.floorId;
     const parts = [];
+    const routeActive = Boolean(state.route?.ok);
+    const focusIds = new Set();
+    if (state.startNode) focusIds.add(state.startNode.unitId);
+    if (state.endNode) focusIds.add(state.endNode.unitId);
+    const routeUnitIds = new Set();
+    if (routeActive) {
+      const byId = new Map(venue.nodes.map((n) => [n.id, n]));
+      for (const id of state.route.nodeIds) {
+        const node = byId.get(id);
+        if (node) routeUnitIds.add(node.unitId);
+      }
+    }
+    applyView(floorId);
         parts.push(`<rect x="${bounds.minX}" y="${bounds.minY}" width="${width}" height="${height}" fill="#e8eaed"/>`);
 
     for (const outline of venue.outlines.filter((o) => o.floorId === floorId)) {
@@ -73,7 +129,8 @@ export function createMap(svg, venue) {
     const units = venue.units.filter((u) => u.floorId === floorId);
     for (const unit of units) {
       const fill = FILL[unit.category] || "#ece7de";
-      const opacity = unit.walkable ? 1 : 0.55;
+      const onRoute = routeUnitIds.has(unit.id);
+      const opacity = unit.walkable ? (routeActive && !onRoute && !focusIds.has(unit.id) ? 0.72 : 1) : 0.4;
       for (const ring of unit.rings) {
         parts.push(
           `<path d="${ringPath(bounds, ring)}" fill="${fill}" fill-opacity="${opacity}" stroke="#dadce0" stroke-width="0.25" data-unit="${unit.id}"/>`,
@@ -91,19 +148,25 @@ export function createMap(svg, venue) {
       const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
       const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
       if (span < 4.5) continue;
+      const focused = focusIds.has(unit.id);
+      if (routeActive && state.focusRoute && !focused) continue;
       parts.push(
-        `<text x="${cx}" y="${yFlip(bounds, cy)}" text-anchor="middle" dominant-baseline="middle" font-size="2.4" fill="#5f6368">${unit.unitNumber}</text>`,
+        `<text x="${cx}" y="${yFlip(bounds, cy)}" text-anchor="middle" dominant-baseline="middle" font-size="${focused ? 3.2 : 2.2}" fill="${focused ? "#202124" : "#9aa0a6"}">${escapeXml(unit.unitNumber)}</text>`,
       );
     }
 
     for (const place of venue.places.filter((p) => p.floorId === floorId && p.kind === "parking-bay")) {
+      const focused = state.endNode?.id === place.nodeId || state.startNode?.id === place.nodeId;
+      if (routeActive && state.focusRoute && !focused) continue;
       parts.push(
-        `<g><circle cx="${place.x}" cy="${yFlip(bounds, place.y)}" r="1.6" fill="#1d4e89"/><text x="${place.x + 2.2}" y="${yFlip(bounds, place.y)}" font-size="2.6" fill="#1d4e89">示範${place.bay}</text></g>`,
+        `<g><circle cx="${place.x}" cy="${yFlip(bounds, place.y)}" r="1.6" fill="#1a73e8"/><text x="${place.x + 2.2}" y="${yFlip(bounds, place.y)}" font-size="2.6" fill="#174ea6">示範${escapeXml(place.bay)}</text></g>`,
       );
     }
     for (const place of venue.places.filter((p) => p.floorId === floorId && p.kind === "classroom")) {
+      const focused = state.endNode?.id === place.nodeId || state.startNode?.id === place.nodeId;
+      if (routeActive && state.focusRoute && !focused) continue;
       parts.push(
-        `<g><rect x="${place.x - 1.5}" y="${yFlip(bounds, place.y) - 1.5}" width="3" height="3" fill="#0f6e6b"/><text x="${place.x + 2.2}" y="${yFlip(bounds, place.y)}" font-size="2.6" fill="#0f6e6b">示範${place.room}</text></g>`,
+        `<g><rect x="${place.x - 1.5}" y="${yFlip(bounds, place.y) - 1.5}" width="3" height="3" fill="#0b8043"/><text x="${place.x + 2.2}" y="${yFlip(bounds, place.y)}" font-size="2.6" fill="#0b8043">示範${escapeXml(place.room)}</text></g>`,
       );
     }
     for (const place of venue.places.filter((p) => p.floorId === floorId && p.kind === "pickup")) {
@@ -111,8 +174,10 @@ export function createMap(svg, venue) {
       const x = Number.isFinite(place.x) ? place.x : node?.x;
       const y = Number.isFinite(place.y) ? place.y : node?.y;
       if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+      const focused = state.endNode?.id === place.nodeId || state.startNode?.id === place.nodeId;
+      if (routeActive && state.focusRoute && !focused) continue;
       parts.push(
-        `<g><circle cx="${x}" cy="${yFlip(bounds, y)}" r="1.8" fill="#0f6e6b"/><text x="${x + 2.4}" y="${yFlip(bounds, y)}" font-size="2.5" fill="#0f6e6b">示範上車點</text></g>`,
+        `<g><circle cx="${x}" cy="${yFlip(bounds, y)}" r="1.8" fill="#0b8043"/><text x="${x + 2.4}" y="${yFlip(bounds, y)}" font-size="2.5" fill="#0b8043">示範上車點</text></g>`,
       );
     }
 
@@ -128,9 +193,9 @@ export function createMap(svg, venue) {
           return;
         }
         const d = segment.map((n, i) => `${i ? "L" : "M"}${n.x},${yFlip(bounds, n.y)}`).join(" ");
-        const active = highlight && segment.some((n) => highlight.has(n.id));
-        parts.push(`<path d="${d}" fill="none" stroke="#ffffff" stroke-width="${active ? 4.6 : 2.2}" stroke-linecap="round" stroke-linejoin="round" opacity="${active ? 1 : 0.7}"/>`);
-        parts.push(`<path d="${d}" fill="none" stroke="${active ? "#174ea6" : "#8ab4f8"}" stroke-width="${active ? 2.8 : 1.2}" stroke-linecap="round" stroke-linejoin="round"/>`);
+        const active = !highlight || segment.some((n) => highlight.has(n.id));
+        parts.push(`<path d="${d}" fill="none" stroke="#ffffff" stroke-width="${active ? 5.2 : 3.2}" stroke-linecap="round" stroke-linejoin="round"/>`);
+        parts.push(`<path d="${d}" fill="none" stroke="${active ? "#174ea6" : "#8ab4f8"}" stroke-width="${active ? 3.2 : 1.8}" stroke-linecap="round" stroke-linejoin="round"/>`);
         segment = [];
       };
       for (const node of nodes) {
@@ -147,16 +212,16 @@ export function createMap(svg, venue) {
         const color = connector.kind === "lift" ? "#1967d2" : connector.kind === "escalator" ? "#e37400" : "#8430ce";
         const active = highlight && state.route.nodeIds.some((id) => highlight.has(id) && venue.nodes.find((n) => n.id === id)?.unitId === node.unitId);
         parts.push(
-          `<circle cx="${node.x}" cy="${yFlip(bounds, node.y)}" r="${active ? 3.4 : 2.2}" fill="${color}" stroke="${active ? "#174ea6" : "none"}" stroke-width="0.8"/><text x="${node.x + 2.6}" y="${yFlip(bounds, node.y) - 2.4}" font-size="2.5" fill="${color}">${connector.nameZh}</text>`,
+          `<circle cx="${node.x}" cy="${yFlip(bounds, node.y)}" r="${active ? 3.6 : 2.6}" fill="${color}" stroke="#ffffff" stroke-width="0.6"/><text x="${node.x + 4.2}" y="${yFlip(bounds, node.y) + 4.6}" font-size="2.8" fill="${color}">${escapeXml(connector.nameZh)}</text>`,
         );
       }
     }
 
     if (state.startNode && state.startNode.floorId === floorId) {
-      parts.push(marker(bounds, state.startNode, "#188038", "起"));
+      parts.push(marker(bounds, state.startNode, "#188038", "起", state.startLabel));
     }
     if (state.endNode && state.endNode.floorId === floorId) {
-      parts.push(marker(bounds, state.endNode, "#d93025", "終"));
+      parts.push(marker(bounds, state.endNode, "#d93025", "終", state.endLabel));
     }
 
     svg.innerHTML = parts.join("");
@@ -174,11 +239,18 @@ export function createMap(svg, venue) {
       state.floorId = floorId;
       render();
     },
-    setRoute(route, startNode, endNode) {
+    setRoute(route, startNode, endNode, labels = {}) {
       state.route = route;
       state.startNode = startNode;
       state.endNode = endNode;
+      state.startLabel = labels.start || "";
+      state.endLabel = labels.end || "";
+      state.focusRoute = Boolean(route?.ok);
       if (!route) state.highlightIds = null;
+      render();
+    },
+    setFullFloor(full) {
+      state.focusRoute = !full;
       render();
     },
     setHighlight(nodeIds) {
@@ -192,9 +264,17 @@ export function createMap(svg, venue) {
   };
 }
 
-function marker(bounds, node, color, text) {
+function escapeXml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/"/g, "&quot;");
+}
+
+function marker(bounds, node, color, text, label = "") {
   const y = yFlip(bounds, node.y);
-  return `<g><circle cx="${node.x}" cy="${y}" r="3.1" fill="#ffffff"/><circle cx="${node.x}" cy="${y}" r="2.3" fill="${color}"/><text x="${node.x}" y="${y - 4}" text-anchor="middle" font-size="3" fill="${color}">${text}</text></g>`;
+  const caption = label ? `${text} ${label}` : text;
+  return `<g><circle cx="${node.x}" cy="${y}" r="4.2" fill="#ffffff"/><circle cx="${node.x}" cy="${y}" r="3.1" fill="${color}"/><text x="${node.x}" y="${y - 5.2}" text-anchor="middle" font-size="3.2" font-weight="700" fill="${color}">${escapeXml(caption)}</text></g>`;
 }
 
 export function renderStack(el, venue, route) {

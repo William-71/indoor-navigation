@@ -655,6 +655,26 @@ def build_places(units, node_of_unit, display_units):
                 source="landsd",
                 note="地政總署標示為辦公室的單位，沒有機構或教師名稱。字母只為在圖上區分兩個單位。",
             )
+        elif str(unit["category"]).startswith("restroom.") or unit["category"] == "mothersroom":
+            kind_alias = {
+                "restroom.male": ["男廁", "男洗手間", "洗手間", "toilet", "lavatory"],
+                "restroom.female": ["女廁", "女洗手間", "洗手間", "toilet", "lavatory"],
+                "restroom.unisex": ["洗手間", "toilet", "lavatory"],
+                "restroom.wheelchair": ["暢通易達洗手間", "傷殘洗手間", "洗手間", "toilet"],
+                "mothersroom": ["育嬰室", "哺乳室", "nursing room"],
+            }[unit["category"]]
+            label = f"{floor['labelZh']} {unit['nameZh'] or unit['nameEn'] or '洗手間'}"
+            add_place(
+                id=f"amenity-{unit['id']}",
+                kind="amenity",
+                label=label,
+                floorId=unit["floorId"],
+                nodeId=node_id,
+                unitId=unit["id"],
+                aliases=[*kind_alias, label, unit["nameZh"] or "", unit["nameEn"] or ""],
+                source="landsd",
+                note="地政總署標示的洗手間或育嬰室。同一層可能有多於一間。",
+            )
         elif unit["category"] == "foodservice":
             add_place(
                 id=f"food-{unit['id']}",
@@ -778,6 +798,20 @@ def build_places(units, node_of_unit, display_units):
             )
 
     add_demo_classrooms(places, units, node_of_unit)
+
+    # Same LandsD name can appear more than once on a floor. Number those labels so a choice is distinct.
+    amenity_counts = {}
+    for place in places:
+        if place["kind"] != "amenity":
+            continue
+        amenity_counts[place["label"]] = amenity_counts.get(place["label"], 0) + 1
+    amenity_seen = {}
+    for place in places:
+        if place["kind"] != "amenity" or amenity_counts.get(place["label"], 0) < 2:
+            continue
+        amenity_seen[place["label"]] = amenity_seen.get(place["label"], 0) + 1
+        place["label"] = f"{place['label']} {amenity_seen[place['label']]}"
+        place["aliases"] = list(dict.fromkeys([*(place.get("aliases") or []), place["label"]]))
 
     # Stable sort for the UI directory.
     places.sort(key=lambda p: (p["floorId"], p["kind"], p["label"]))
