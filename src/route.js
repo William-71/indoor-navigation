@@ -391,7 +391,61 @@ function findTurns(index, nodes) {
     }
     turns.push({ index: i, word, degrees, place });
   }
-  return collapseCurveTurns(nodes, turns);
+  return collapseJogTurns(index, nodes, collapseCurveTurns(nodes, turns));
+}
+
+function collapseJogTurns(index, nodes, turns) {
+  const kept = [];
+  let i = 0;
+  while (i < turns.length) {
+    let j = i;
+    while (j + 1 < turns.length && pathMetersBetween(nodes, turns[j].index, turns[j + 1].index) <= 8) j += 1;
+    if (j === i) {
+      kept.push(turns[i]);
+      i += 1;
+      continue;
+    }
+    const cluster = turns.slice(i, j + 1);
+    const reversed = cluster.some((turn, idx) => idx > 0 && Math.sign(turn.degrees) !== 0 && Math.sign(cluster[idx - 1].degrees) !== 0 && Math.sign(turn.degrees) !== Math.sign(cluster[idx - 1].degrees));
+    const samePlace = cluster.every((turn) => turn.place === cluster[0].place);
+    // A short cluster at different shops can still be two real corners. Collapse it
+    // when the route reverses within a few metres, or when the same shop is named twice.
+    if (!reversed && !samePlace) {
+      kept.push(...cluster);
+      i = j + 1;
+      continue;
+    }
+    const first = cluster[0];
+    const last = cluster[cluster.length - 1];
+    const beforeNode = lookAlong(nodes, first.index, -1, 8) || nodes[0];
+    const afterNode = lookAlong(nodes, last.index, 1, 8) || nodes[nodes.length - 1];
+    const before = heading(beforeNode, nodes[first.index]);
+    const after = heading(nodes[last.index], afterNode);
+    let net = 0;
+    if (before != null && after != null) {
+      net = after - before;
+      while (net > Math.PI) net -= Math.PI * 2;
+      while (net < -Math.PI) net += Math.PI * 2;
+      net = (net * 180) / Math.PI;
+    }
+    // Turning back the way you came is a real double-back. A left then a right that
+    // leaves the walker on nearly the same corridor is a jog, not two turns.
+    if (Math.abs(net) >= 135) {
+      kept.push(...cluster);
+      i = j + 1;
+      continue;
+    }
+    const beforeMeters = pathMetersBetween(nodes, 0, first.index);
+    const afterMeters = pathMetersBetween(nodes, last.index, nodes.length - 1);
+    // A lift a few metres past the jog still needs the turn that leaves the corridor.
+    const corridorBend = Math.abs(net) >= 18 && beforeMeters >= 8 && afterMeters >= 4;
+    if (Math.abs(net) >= 28 || corridorBend) {
+      const word = Math.abs(net) >= 150 ? "向後轉" : net > 0 ? "左轉" : "右轉";
+      kept.push({ index: last.index, word, degrees: net, place: turnPlace(index, nodes[last.index]) });
+    }
+    i = j + 1;
+  }
+  return kept;
 }
 
 function collapseCurveTurns(nodes, turns) {
