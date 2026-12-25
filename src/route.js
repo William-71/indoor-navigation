@@ -201,7 +201,14 @@ function describeSteps(index, path, labels = {}) {
     }
     const to = index.nodes.get(nodeIds[j]);
     const viaDrive = edges.slice(i, j).some((e) => e.kind === "driveway");
-    const destName = j === nodeIds.length - 1 && labels.end ? labels.end : to.label;
+    const next = edges[j];
+    const nextConnector = next?.connectorId ? index.connectors.get(next.connectorId) : null;
+    const destName =
+      j === nodeIds.length - 1 && labels.end
+        ? labels.end
+        : nextConnector
+          ? nextConnector.nameZh
+          : to.label;
     steps.push({
       kind: "walk",
       floorId: from.floorId,

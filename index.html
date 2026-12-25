@@ -43,10 +43,11 @@
 
         <div class="manual">
           <label class="field">
-            <span>起點樓層</span>
+            <span>地圖樓層</span>
             <select id="start-floor"></select>
           </label>
-          <p class="hint">選好地圖樓層後，可點平面圖設定起點。目的地也可以點單位。</p>
+          <p class="hint">地圖樓層只改變你正在看的平面圖，不會改寫已經定好的起點樓層。要改起點或目的地，先按下面的按鈕，再點圖。</p>
+          <p class="hint" id="position-status">尚未用地圖重設起點。</p>
           <div class="row">
             <button type="button" class="ghost" id="click-start">點圖設起點</button>
             <button type="button" class="ghost" id="click-dest">點圖設目的地</button>

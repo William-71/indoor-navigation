@@ -112,6 +112,56 @@ const inside = snapToVenue(venue, ll.lon, ll.lat);
 assert(inside.inside && inside.near, "venue center snaps inside the mall");
 const far = snapToVenue(venue, 114.17, 22.3);
 assert(!far.near, "a point kilometres away must not snap to the venue");
+const loose = snapToVenue(venue, ll.lon, ll.lat, 240);
+assert(!loose.near && !loose.accurateEnough, "a coarse geolocation fix must not place the user indoors");
+
+const bayDigits = understand(venue, "我在地下128號舖，去車位301");
+assert(bayDigits.ok, bayDigits.message);
+assert(bayDigits.dest.place.bay === "P301", "車位301 resolves to the demo bay P301");
+assert(bayDigits.dest.place.source === "demo-overlay", "numeric bay stays a demo record");
+
+const english = understand(venue, "G/F 128 to 2/F 140");
+assert(english.ok, english.message);
+assert(english.start.place.floorId === "G" && english.dest.place.unitNumber === "140", "English floor trip resolves");
+
+const shortNumber = understand(venue, "我在地下128號舖，去1樓111");
+assert(shortNumber.dest?.place?.label !== "1樓 11號舖" && shortNumber.dest?.place?.label !== "1樓 1號舖", "111 must not match shop 11 or shop 1");
+if (shortNumber.ok) {
+  assert(String(shortNumber.dest.place.unitNumber).includes("111"), "1樓111 resolves only to a unit numbered 111");
+}
+
+const bare111 = understand(venue, "去111");
+assert(!bare111.ok && bare111.clarify, "111 must ask when an exact shop and a ranged shop both match");
+assert(
+  (bare111.clarify.candidates || []).every((p) => String(p.unitNumber).includes("111")),
+  "111 candidates stay on units numbered 111",
+);
+assert(
+  !(bare111.clarify.candidates || []).some((p) => p.unitNumber === "11" || p.unitNumber === "1"),
+  "111 must not offer shop 11 or shop 1",
+);
+
+const teacherOffice = understand(venue, "找陳老師，去2樓辦公室A");
+assert(teacherOffice.dest?.place?.kind === "office", "typed office stays the destination");
+assert(teacherOffice.start?.status !== "ok", "a teacher name is not treated as a start location");
+assert(!(teacherOffice.message || "").includes("不能猜老師"), "typed office is not blocked by the teacher question");
+
+assert(
+  route.steps.some((s) => s.kind === "walk" && /升降機|扶手電梯|樓梯|斜道/.test(s.text) && /L\d+|E\d+|S\d+|R\d+/.test(s.text)),
+  "walk steps name the connector the route actually uses",
+);
+
+const liftIds = venue.connectors.filter((c) => c.kind === "lift").map((c) => c.id);
+const escalatorWhenLiftsClosed = planRoute(index, start.nodeId, dest.nodeId, liftIds, { end: dest.label });
+assert(escalatorWhenLiftsClosed.ok, "closing every lift still leaves a walkable route");
+assert(
+  escalatorWhenLiftsClosed.connectorsUsed.some((c) => c.kind === "escalator"),
+  "with lifts closed, a multi-floor route should still be able to use an escalator",
+);
+assert(escalatorWhenLiftsClosed.end.floorId === "2", "escalator fallback still ends on floor 2");
+
+const spanningEscalators = venue.connectors.filter((c) => c.kind === "escalator" && c.floors.includes("G") && c.floors.includes("1"));
+assert(spanningEscalators.length >= 10, "escalators whose landings touch across G/F and 1/F should be usable");
 
 console.log("route tests passed");
 console.log("sample", route.steps.map((s) => s.text).join(" | "));

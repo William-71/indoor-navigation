@@ -44,8 +44,46 @@ function extractUnitNumber(text) {
 }
 
 function extractBay(text) {
-  const m = text.match(/\b(P[0-4]\d{2})\b/i) || text.match(/車位\s*([A-Z]?[0-9]{2,4})/i);
+  const m = text.match(/\b(P[0-4]\d{2})\b/i) || text.match(/車位\s*(P?[0-9]{2,4})/i);
   return m ? m[1].toUpperCase() : null;
+}
+
+function bayMatches(placeBay, queryBay) {
+  if (!placeBay || !queryBay) return false;
+  const place = placeBay.toUpperCase();
+  const query = queryBay.toUpperCase();
+  if (place === query) return true;
+  if (/^[0-9]{2,4}$/.test(query) && place.endsWith(query)) return true;
+  return false;
+}
+
+function unitTokens(unitNumber) {
+  return String(unitNumber || "")
+    .toUpperCase()
+    .split(/[-&/]/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+function unitScore(placeUnit, queryUnit) {
+  if (!placeUnit || !queryUnit) return 0;
+  const place = String(placeUnit).toUpperCase();
+  const query = String(queryUnit).toUpperCase();
+  if (place === query) return 90;
+  if (unitTokens(place).includes(query) || unitTokens(query).includes(place)) return 86;
+  return 0;
+}
+
+function aliasContained(query, alias) {
+  if (!alias || alias.length < 3 || !query.includes(alias)) return false;
+  // 「1樓111」 must not match the shorter alias 「1樓11」.
+  const shopAlias = alias.match(/^(.*?)(\d+[a-z]?(?:[-&]\d+[a-z]?)*)$/i);
+  if (shopAlias) {
+    const prefix = shopAlias[1].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const number = shopAlias[2].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`${prefix}${number}(?![0-9a-z])`, "i").test(query);
+  }
+  return true;
 }
 
 function extractRoom(text) {
@@ -89,11 +127,15 @@ export function findPlaces(venue, query, floorId = null) {
     if (wantsPickup(query) && place.kind !== "pickup" && !bay && !unit) continue;
     let score = 0;
     const aliases = [place.label, ...(place.aliases || [])].map((a) => String(a).toLowerCase());
-    if (aliases.some((a) => a === q)) score = 100;
-    else if (aliases.some((a) => a.length >= 3 && q.includes(a))) score = 80;
-    if (bay && place.bay && place.bay.toUpperCase() === bay) score = Math.max(score, 96);
+    if (unit) {
+      // A typed shop number is exact. Do not let a shorter alias steal 「111」 as 「11」 or 「1」.
+      score = Math.max(score, unitScore(place.unitNumber, unit));
+    } else {
+      if (aliases.some((a) => a === q)) score = 100;
+      else if (aliases.some((a) => aliasContained(q, a))) score = 80;
+    }
+    if (bay && place.bay && bayMatches(place.bay, bay)) score = Math.max(score, 96);
     if (room && place.room && place.room.toUpperCase() === room) score = Math.max(score, 96);
-    if (unit && place.unitNumber && place.unitNumber.toUpperCase() === unit) score = Math.max(score, 90);
     if (wantsOffice(query) && place.kind === "office") score = Math.max(score, 70);
     if (wantsPickup(query) && place.kind === "pickup") score = Math.max(score, 88);
     if (wantsParking(query) && !bay && place.kind === "parking-bay") score = Math.max(score, 60);
@@ -116,6 +158,7 @@ function splitTrip(text) {
   const patterns = [
     /^(?:我(?:而家|現在)?(?:在|喺|位于|位於)|從|由)\s*(.+?)\s*(?:去|到|前往|去到)\s*(.+)$/i,
     /^(.+?)\s*(?:去|到|前往)\s*(.+)$/,
+    /^(.+?)\s+to\s+(.+)$/i,
   ];
   for (const re of patterns) {
     const m = raw.match(re);
@@ -209,7 +252,7 @@ function resolveSide(venue, text, role) {
             : kind === "parking-area"
               ? "這一層有多於一個停車場範圍。你指的是哪一個？"
               : `「${text}」對應多個位置，請選一個。`;
-    return clarify(role, question, matches.slice(0, 8));
+    return clarify(role, question, matches.slice(0, 24));
   }
 
   return { status: "ok", place: matches[0], alternatives: matches.slice(1, 6) };
@@ -236,6 +279,14 @@ export function understand(venue, text) {
   else result.start = { status: "missing", message: "未說明起點。可以補一句你在哪，或先選樓層再在地圖上點選，也可以用定位後再選樓層。" };
 
   result.dest = resolveSide(venue, trip.destText, "dest");
+
+  // A teacher name is not a start location. If the user already typed an office, keep that destination.
+  if (trip.startText && wantsTeacher(trip.startText) && !wantsOffice(trip.startText) && result.dest?.status === "ok") {
+    result.start = {
+      status: "missing",
+      message: "已找到你輸入的辦公室。老師姓名不能當作起點，也不能對到某一間辦公室。請再說你現在在哪，或先選樓層再點地圖。",
+    };
+  }
 
   if (result.dest.place?.source === "demo-overlay" || result.start?.place?.source === "demo-overlay") {
     result.notes.push("目的地或起點裏有示範紀錄，不是淘大商場的真實商戶、車位或課室。");

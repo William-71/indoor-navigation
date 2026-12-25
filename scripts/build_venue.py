@@ -322,20 +322,28 @@ def main() -> None:
                 cands = []
                 maxd = MATCH_DIST[cat]
                 for i in A:
+                    if units[i]["floorId"] == "":
+                        continue
                     ci = units[i]["geom"].centroid
                     for j in B:
+                        # Same floor can be split across mapped plates. Those are not a floor change.
+                        if units[i]["floorId"] == units[j]["floorId"]:
+                            continue
                         cj = units[j]["geom"].centroid
-                        d = math.hypot(ci.x - cj.x, ci.y - cj.y)
-                        if d <= maxd:
-                            cands.append((d, i, j))
+                        centroid_d = math.hypot(ci.x - cj.x, ci.y - cj.y)
+                        poly_d = units[i]["geom"].distance(units[j]["geom"])
+                        # Long escalators can touch in plan while their centroids sit farther apart
+                        # than MATCH_DIST. Prefer a real plan overlap, then a close centroid.
+                        if poly_d <= 1.25 or centroid_d <= maxd:
+                            cands.append((poly_d, centroid_d, i, j))
                 cands.sort()
                 used_a, used_b = set(), set()
-                for d, i, j in cands:
+                for poly_d, centroid_d, i, j in cands:
                     if i in used_a or j in used_b:
                         continue
                     used_a.add(i)
                     used_b.add(j)
-                    vertical_pairs.append((i, j, KIND[cat], d))
+                    vertical_pairs.append((i, j, KIND[cat], centroid_d if poly_d > 1.25 else poly_d))
                     uf.union(units[i]["id"], units[j]["id"])
 
     # Nodes: one representative point per navigable unit.
@@ -667,6 +675,8 @@ def build_places(units, node_of_unit, display_units):
                 floorId=unit["floorId"],
                 nodeId=node_id,
                 unitId=unit["id"],
+                x=round(unit["geom"].representative_point().x, 2),
+                y=round(unit["geom"].representative_point().y, 2),
                 aliases=[
                     "上車點",
                     "網約車上車點",

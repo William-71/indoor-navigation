@@ -106,7 +106,7 @@ button.active { background: var(--ink); color: white; border-color: var(--ink); 
   line-height: 1.45;
   margin: 10px 0;
 }
-.choices { display: grid; gap: 6px; }
+.choices { display: grid; gap: 6px; max-height: 280px; overflow: auto; }
 .choices button { text-align: left; background: white; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; }
 .closures { display: grid; gap: 6px; max-height: 280px; overflow: auto; }
 .closures label {

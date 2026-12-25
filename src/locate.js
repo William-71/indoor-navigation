@@ -16,7 +16,7 @@ export function localToLonLat(venue, x, y) {
   };
 }
 
-export function snapToVenue(venue, lon, lat) {
+export function snapToVenue(venue, lon, lat, accuracyM = null) {
   const point = lonLatToLocal(venue, lon, lat);
   const bounds = venue.bounds;
   const dx = point.x < bounds.minX ? bounds.minX - point.x : point.x > bounds.maxX ? point.x - bounds.maxX : 0;
@@ -27,12 +27,16 @@ export function snapToVenue(venue, lon, lat) {
     x: Math.min(bounds.maxX, Math.max(bounds.minX, point.x)),
     y: Math.min(bounds.maxY, Math.max(bounds.minY, point.y)),
   };
+  const accuracy = Number.isFinite(accuracyM) ? accuracyM : null;
+  const accurateEnough = accuracy == null || accuracy <= 120;
   return {
     ...point,
     clamped,
     outsideM,
+    accuracyM: accuracy,
+    accurateEnough,
     inside: outsideM === 0,
-    near: outsideM <= radius,
+    near: outsideM <= radius && accurateEnough,
   };
 }
 

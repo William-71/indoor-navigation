@@ -21,7 +21,7 @@ const state = {
   dest: null,
   closed: new Set(),
   route: null,
-  clickMode: "start",
+  clickMode: null,
   pending: null,
   pendingSnap: null,
 };
@@ -37,6 +37,7 @@ const els = {
   floorAsk: document.getElementById("floor-ask"),
   examples: document.getElementById("examples"),
   startFloor: document.getElementById("start-floor"),
+  positionStatus: document.getElementById("position-status"),
   clickStart: document.getElementById("click-start"),
   clickDest: document.getElementById("click-dest"),
   understand: document.getElementById("understand"),
@@ -73,9 +74,6 @@ function showChoices(resolution, role) {
   }
   els.choices.hidden = false;
   els.choices.innerHTML = "";
-  const question = document.createElement("p");
-  question.textContent = resolution.question || resolution.message;
-  els.choices.appendChild(question);
   for (const place of resolution.candidates || []) {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -103,7 +101,9 @@ function renderFloors() {
       els.startFloor.value = floor.id;
       map.setFloor(floor.id);
       renderFloors();
-      if (state.pendingSnap) applySnapFloor(floor.id);
+      els.mapMode.textContent = state.pendingSnap
+        ? "定位後請用下面的樓層按鈕確認你在哪一層。地圖樓層只改變畫面。"
+        : `正在看${floorLabel(floor.id)}。`;
     });
     els.floors.appendChild(btn);
   }
@@ -119,7 +119,7 @@ function renderClosures() {
     ...relevant.filter((c) => state.closed.has(c.id)),
     ...relevant.filter((c) => used.has(c.id) && !state.closed.has(c.id)),
     ...relevant.filter((c) => !used.has(c.id) && !state.closed.has(c.id) && (c.kind === "lift" || c.kind === "escalator")),
-  ].slice(0, 40);
+  ];
 
   els.closures.innerHTML = "";
   for (const connector of ordered) {
@@ -162,7 +162,7 @@ function renderRoute() {
     return;
   }
   const vertical = route.connectorsUsed.map((c) => c.nameZh).join("、") || "沒有上下樓";
-  const notes = [placeNote(state.start), placeNote(state.dest)].filter(Boolean).join(" ");
+  const notes = [...new Set([placeNote(state.start), placeNote(state.dest)].filter(Boolean))].join(" ");
   els.summary.innerHTML = `<strong>${state.start.label}</strong> → <strong>${state.dest.label}</strong><br>約 ${route.walkMeters} 米，步行約 ${route.minutes} 分鐘。經過：${vertical}。<br>${route.reason}<br>設施狀態未經現場核實，請跟隨現場指示。${notes ? `<br>${notes}` : ""}`;
   route.steps.forEach((step, idx) => {
     const li = document.createElement("li");
@@ -199,6 +199,7 @@ function compute() {
     end: state.dest.label,
   });
   setUnderstand(`起點落在${state.start.label}，目的地落在${state.dest.label}。路線按樓層圖計算。`);
+  updatePositionStatus();
   renderRoute();
   renderClosures();
 }
@@ -214,6 +215,7 @@ function applyUnderstanding(result) {
     if (result.clarify.role === "dest") state.dest = null;
     if (result.clarify.role === "start") state.start = null;
     if (result.start?.status === "ok") state.start = result.start.place;
+    updatePositionStatus();
     renderRoute();
     if (result.clarify.needMap && result.clarify.floorId) {
       state.floorId = result.clarify.floorId;
@@ -221,7 +223,13 @@ function applyUnderstanding(result) {
       map.setFloor(state.floorId);
       renderFloors();
       els.mapMode.textContent = result.clarify.question;
+      els.clickStart.classList.toggle("active", state.clickMode === "start");
+      els.clickDest.classList.toggle("active", state.clickMode === "dest");
       showChoices(null);
+      return;
+    }
+    if (result.clarify.needFloor) {
+      showFloorChoices(result.clarify);
       return;
     }
     showChoices(result.clarify, result.clarify.role);
@@ -231,9 +239,38 @@ function applyUnderstanding(result) {
 
   showChoices(null);
   if (result.start?.status === "ok") state.start = result.start.place;
+  else if (result.start?.status && result.start.status !== "missing") state.start = null;
+  else if (state.pending?.startText) state.start = null;
   if (result.dest?.status === "ok") state.dest = result.dest.place;
-  if (state.start && state.dest) compute();
-  else renderRoute();
+  updatePositionStatus();
+  // A sentence that named a start we could not place must not reuse the previous start.
+  if (result.ok && state.start && state.dest) compute();
+  else {
+    state.route = null;
+    renderRoute();
+    renderClosures();
+  }
+}
+
+function showFloorChoices(clarify) {
+  els.choices.hidden = false;
+  els.choices.innerHTML = "";
+  for (const floorId of clarify.floors || []) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = floorLabel(floorId);
+    btn.addEventListener("click", () => {
+      const floor = state.venue.floors.find((f) => f.id === floorId);
+      const side = clarify.role === "start" ? state.pending.startText : state.pending.destText;
+      const rewritten = `${floor.labelZh} ${side}`.trim();
+      els.input.value = clarify.role === "start"
+        ? `我在${rewritten}，去${state.pending.destText}`
+        : `${state.pending.startText ? `我在${state.pending.startText}，` : ""}去${rewritten}`;
+      els.choices.hidden = true;
+      applyUnderstanding(understand(state.venue, els.input.value));
+    });
+    els.choices.appendChild(btn);
+  }
 }
 
 function placeFromNode(node, floorId, source = "map") {
@@ -285,12 +322,26 @@ function applySnapFloor(floorId) {
   map.setFloor(floorId);
   renderFloors();
   els.geoStatus.textContent = `起點：${state.start.label}。樓層由你選擇。`;
+  updatePositionStatus();
   if (state.dest) compute();
   else map.setRoute(null, node, null);
 }
 
-function handleGeoFix(lon, lat, sourceLabel) {
-  const snap = snapToVenue(state.venue, lon, lat);
+function updatePositionStatus() {
+  if (!els.positionStatus) return;
+  const start = state.start ? `${state.start.label}` : "未設定";
+  const dest = state.dest ? `${state.dest.label}` : "未設定";
+  els.positionStatus.textContent = `目前起點：${start}。目前目的地：${dest}。`;
+}
+
+function handleGeoFix(lon, lat, sourceLabel, accuracyM = null) {
+  const snap = snapToVenue(state.venue, lon, lat, accuracyM);
+  if (!snap.accurateEnough) {
+    state.pendingSnap = null;
+    els.floorAsk.hidden = true;
+    els.geoStatus.textContent = `定位誤差約 ${Math.round(snap.accuracyM)} 米，太大，不能用來決定室內位置。請改用平面圖點選，並選擇樓層。`;
+    return;
+  }
   if (!snap.near) {
     state.pendingSnap = null;
     els.floorAsk.hidden = true;
@@ -323,7 +374,9 @@ async function main() {
     state.floorId = els.startFloor.value;
     map.setFloor(state.floorId);
     renderFloors();
-    if (state.pendingSnap) applySnapFloor(state.floorId);
+    els.mapMode.textContent = state.pendingSnap
+      ? "定位後請用下面的樓層按鈕確認你在哪一層。地圖樓層只改變畫面。"
+      : `正在看${floorLabel(state.floorId)}。`;
   });
 
   for (const example of EXAMPLES) {
@@ -364,7 +417,7 @@ async function main() {
     }
     els.geoStatus.textContent = "正在讀取瀏覽器定位…";
     navigator.geolocation.getCurrentPosition(
-      (pos) => handleGeoFix(pos.coords.longitude, pos.coords.latitude, "瀏覽器定位"),
+      (pos) => handleGeoFix(pos.coords.longitude, pos.coords.latitude, "瀏覽器定位", pos.coords.accuracy),
       () => {
         els.geoStatus.textContent = "未能取得定位。請改用平面圖點選，並選擇樓層。";
       },
@@ -383,9 +436,17 @@ async function main() {
     const node = nearestNode(state.index, floorId, local.x, local.y);
     if (!node) return;
     const place = placeFromNode(node, floorId);
+    if (state.clickMode !== "start" && state.clickMode !== "dest") {
+      els.mapMode.textContent = `你點到${place.label}。要設成起點或目的地，先按「點圖設起點」或「點圖設目的地」。`;
+      return;
+    }
     if (state.clickMode === "dest") state.dest = place;
     else state.start = place;
     els.mapMode.textContent = `${state.clickMode === "dest" ? "目的地" : "起點"}：${place.label}。樓層：${floorLabel(floorId)}。`;
+    state.clickMode = null;
+    els.clickStart.classList.remove("active");
+    els.clickDest.classList.remove("active");
+    updatePositionStatus();
     if (state.start && state.dest) compute();
     else {
       map.setRoute(state.route, state.start ? nodeById(state.start.nodeId) : null, state.dest ? nodeById(state.dest.nodeId) : null);

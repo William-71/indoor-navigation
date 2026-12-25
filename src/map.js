@@ -97,23 +97,46 @@ export function createMap(svg, venue) {
 
     for (const place of venue.places.filter((p) => p.floorId === floorId && p.kind === "parking-bay")) {
       parts.push(
-        `<g><circle cx="${place.x}" cy="${yFlip(bounds, place.y)}" r="1.6" fill="#1d4e89"/><text x="${place.x + 2.2}" y="${yFlip(bounds, place.y)}" font-size="2.6" fill="#1d4e89">${place.bay}</text></g>`,
+        `<g><circle cx="${place.x}" cy="${yFlip(bounds, place.y)}" r="1.6" fill="#1d4e89"/><text x="${place.x + 2.2}" y="${yFlip(bounds, place.y)}" font-size="2.6" fill="#1d4e89">示範${place.bay}</text></g>`,
       );
     }
     for (const place of venue.places.filter((p) => p.floorId === floorId && p.kind === "classroom")) {
       parts.push(
-        `<g><rect x="${place.x - 1.5}" y="${yFlip(bounds, place.y) - 1.5}" width="3" height="3" fill="#0f6e6b"/><text x="${place.x + 2.2}" y="${yFlip(bounds, place.y)}" font-size="2.6" fill="#0f6e6b">${place.room}</text></g>`,
+        `<g><rect x="${place.x - 1.5}" y="${yFlip(bounds, place.y) - 1.5}" width="3" height="3" fill="#0f6e6b"/><text x="${place.x + 2.2}" y="${yFlip(bounds, place.y)}" font-size="2.6" fill="#0f6e6b">示範${place.room}</text></g>`,
+      );
+    }
+    for (const place of venue.places.filter((p) => p.floorId === floorId && p.kind === "pickup")) {
+      const node = venue.nodes.find((n) => n.id === place.nodeId);
+      const x = Number.isFinite(place.x) ? place.x : node?.x;
+      const y = Number.isFinite(place.y) ? place.y : node?.y;
+      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+      parts.push(
+        `<g><circle cx="${x}" cy="${yFlip(bounds, y)}" r="1.8" fill="#0f6e6b"/><text x="${x + 2.4}" y="${yFlip(bounds, y)}" font-size="2.5" fill="#0f6e6b">示範上車點</text></g>`,
       );
     }
 
     if (state.route?.ok) {
       const nodes = state.route.nodeIds
         .map((id) => venue.nodes.find((n) => n.id === id))
-        .filter((n) => n && n.floorId === floorId);
-      if (nodes.length) {
-        const d = nodes.map((n, i) => `${i ? "L" : "M"}${n.x},${yFlip(bounds, n.y)}`).join(" ");
+        .filter(Boolean);
+      let segment = [];
+      const flush = () => {
+        if (segment.length < 2) {
+          segment = [];
+          return;
+        }
+        const d = segment.map((n, i) => `${i ? "L" : "M"}${n.x},${yFlip(bounds, n.y)}`).join(" ");
         parts.push(`<path d="${d}" fill="none" stroke="#c2412d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>`);
+        segment = [];
+      };
+      for (const node of nodes) {
+        if (node.floorId !== floorId) {
+          flush();
+          continue;
+        }
+        segment.push(node);
       }
+      flush();
       for (const connector of state.route.connectorsUsed) {
         const node = venue.nodes.find((n) => connector.unitIds.includes(n.unitId) && n.floorId === floorId);
         if (!node) continue;
