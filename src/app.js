@@ -220,7 +220,32 @@ function renderRoute() {
     renderFloors();
     showStepFloorChange(route.steps.find((step) => step.floorId === state.floorId && step.toFloorId && step.toFloorId !== step.floorId) || null);
     els.mapMode.textContent = `正在看${floorLabel(state.floorId)}。點選步驟可在平面圖上查看該段。`;
+    revealRouteMap();
   }
+}
+
+function revealRouteMap() {
+  if (!state.route?.ok || !els.map) return;
+  const header = document.querySelector(".topbar");
+  const headerBottom = header ? header.getBoundingClientRect().bottom : 0;
+  const topLimit = headerBottom + 8;
+  const bottomLimit = window.innerHeight - 8;
+  const banner = els.floorChange && !els.floorChange.hidden ? els.floorChange : null;
+  const mapRect = els.map.getBoundingClientRect();
+  if (mapRect.top >= topLimit && mapRect.bottom <= bottomLimit) return;
+  if (banner) {
+    const bannerRect = banner.getBoundingClientRect();
+    if (bannerRect.top < topLimit) banner.scrollIntoView({ block: "start", behavior: "instant" });
+    const nextMap = els.map.getBoundingClientRect();
+    const nextBanner = banner.getBoundingClientRect();
+    if (nextMap.bottom > bottomLimit) {
+      const room = Math.max(0, nextBanner.top - topLimit);
+      const overflow = nextMap.bottom - bottomLimit;
+      if (room > 0) window.scrollBy({ top: Math.min(overflow, room), behavior: "instant" });
+    }
+    return;
+  }
+  if (mapRect.bottom > bottomLimit || mapRect.top < topLimit) els.map.scrollIntoView({ block: "nearest", behavior: "instant" });
 }
 
 function escapeHtml(value) {

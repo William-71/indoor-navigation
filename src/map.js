@@ -207,8 +207,7 @@ export function createMap(svg, venue) {
         const active = highlight && state.route.nodeIds.some((id) => highlight.has(id) && venue.nodes.find((n) => n.id === id)?.unitId === node.unitId);
         connectorNodes.push({ connector, node, color, active });
         occupied.push(pinBox(bounds, node, 4.2));
-        connectorNodes[connectorNodes.length - 1].markup =
-          `<circle cx="${node.x}" cy="${yFlip(bounds, node.y)}" r="${active ? 3.6 : 2.6}" fill="${color}" stroke="#ffffff" stroke-width="0.6"/>`;
+        connectorNodes[connectorNodes.length - 1].active = active;
       }
     }
 
@@ -288,20 +287,76 @@ export function createMap(svg, venue) {
       }
     }
     labelBoxes.push(...placed.boxes);
-    if (state.route?.ok) parts.push(...routeLineMarkup(floorId));
+    const markerScale = Math.min(Math.max(1, labelFont / 3.2), 1.15);
+    const pinRadius = fittedMarkerRadius(floorId, 4.2 * markerScale);
+    const connectorRadius = fittedMarkerRadius(floorId, 2.6);
+    if (state.route?.ok) parts.push(...routeLineMarkup(floorId, pinRadius, connectorRadius));
     for (const item of connectorNodes) {
-      if (item.markup) parts.push(item.markup);
+      parts.push(
+        `<circle cx="${item.node.x}" cy="${yFlip(bounds, item.node.y)}" r="${(item.active ? connectorRadius + 0.6 : connectorRadius).toFixed(2)}" fill="${item.color}" stroke="#ffffff" stroke-width="0.6"/>`,
+      );
     }
-    parts.push(...placed.chunks);
+    parts.push(...placed.chunks.map((chunk) => chunk.replaceAll("__PIN__", pinRadius.toFixed(2)).replaceAll("__PIN_CORE__", (pinRadius * 0.74).toFixed(2))));
 
     svg.innerHTML = parts.join("");
   }
 
-  function routeLineMarkup(floorId) {
+    function nearestMarkerGap(floorId) {
+      const points = [];
+      if (state.startNode?.floorId === floorId) points.push(state.startNode);
+      if (state.endNode?.floorId === floorId && state.endNode.id !== state.startNode?.id) points.push(state.endNode);
+      if (state.route?.ok) {
+        for (const connector of state.route.connectorsUsed) {
+          const node = venue.nodes.find((n) => connector.unitIds.includes(n.unitId) && n.floorId === floorId);
+          if (node) points.push(node);
+        }
+      }
+      let best = Infinity;
+      for (let i = 0; i < points.length; i += 1) {
+        for (let j = i + 1; j < points.length; j += 1) {
+          best = Math.min(best, Math.hypot(points[i].x - points[j].x, points[i].y - points[j].y));
+        }
+      }
+      return best;
+    }
+
+    function fittedMarkerRadius(floorId, base) {
+      const gap = nearestMarkerGap(floorId);
+      if (!Number.isFinite(gap)) return base;
+      // Leave a visible gap between close pins so the route line is not swallowed.
+      return Math.min(base, Math.max(1.45, (gap - 1.8) / 2));
+    }
+
+    function markerNodeIds(floorId) {
+      const ids = new Set();
+      if (state.startNode?.floorId === floorId) ids.add(state.startNode.id);
+      if (state.endNode?.floorId === floorId) ids.add(state.endNode.id);
+      if (state.route?.ok) {
+        for (const connector of state.route.connectorsUsed) {
+          const node = venue.nodes.find((n) => connector.unitIds.includes(n.unitId) && n.floorId === floorId);
+          if (node) ids.add(node.id);
+        }
+      }
+      return ids;
+    }
+
+    function insetPoint(from, toward, distance) {
+      const dx = toward.x - from.x;
+      const dy = toward.y - from.y;
+      const length = Math.hypot(dx, dy) || 1;
+      const travel = Math.min(distance, length * 0.42);
+      return { x: from.x + (dx / length) * travel, y: from.y + (dy / length) * travel };
+    }
+
+    function routeLineMarkup(floorId, pinRadius, connectorRadius) {
     const nodes = state.route.nodeIds
       .map((id) => venue.nodes.find((n) => n.id === id))
       .filter(Boolean);
     const highlight = state.highlightIds ? new Set(state.highlightIds) : null;
+    const markers = markerNodeIds(floorId);
+    const gap = nearestMarkerGap(floorId);
+    const stroke = Number.isFinite(gap) && gap < 14 ? Math.max(2.2, Math.min(3.2, gap * 0.36)) : 3.4;
+    const halo = stroke + 1.8;
     const markup = [];
     let segment = [];
     const flush = () => {
@@ -309,10 +364,20 @@ export function createMap(svg, venue) {
         segment = [];
         return;
       }
-      const d = segment.map((n, i) => `${i ? "L" : "M"}${n.x},${yFlip(bounds, n.y)}`).join(" ");
+      const drawn = segment.map((node) => ({ x: node.x, y: node.y }));
+      if (markers.has(segment[0].id)) {
+        const start = insetPoint(segment[0], segment[1], markers.has(segment[0].id) && (segment[0].id === state.startNode?.id || segment[0].id === state.endNode?.id) ? pinRadius : connectorRadius);
+        drawn[0] = start;
+      }
+      const last = segment.length - 1;
+      if (markers.has(segment[last].id)) {
+        const endInset = segment[last].id === state.startNode?.id || segment[last].id === state.endNode?.id ? pinRadius : connectorRadius;
+        drawn[last] = insetPoint(segment[last], segment[last - 1], endInset);
+      }
+      const d = drawn.map((n, i) => `${i ? "L" : "M"}${n.x},${yFlip(bounds, n.y)}`).join(" ");
       const active = !highlight || segment.some((n) => highlight.has(n.id));
-      markup.push(`<path d="${d}" fill="none" stroke="#ffffff" stroke-width="${active ? 5.6 : 3.4}" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`);
-      markup.push(`<path d="${d}" fill="none" stroke="${active ? "#174ea6" : "#8ab4f8"}" stroke-width="${active ? 3.4 : 2}" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`);
+      markup.push(`<path d="${d}" fill="none" stroke="#ffffff" stroke-width="${active ? halo : Math.max(1.2, halo - 1.4)}" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`);
+      markup.push(`<path d="${d}" fill="none" stroke="${active ? "#174ea6" : "#8ab4f8"}" stroke-width="${active ? stroke : Math.max(1.1, stroke - 1)}" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`);
       segment = [];
     };
     for (const node of nodes) {
@@ -462,7 +527,7 @@ function overlapArea(a, b) {
 function marker(bounds, node, color, caption, spot, fontSize = 3.2) {
   const y = yFlip(bounds, node.y);
   const scale = Math.min(Math.max(1, fontSize / 3.2), 1.15);
-  return `<g><circle cx="${node.x}" cy="${y}" r="${(4.2 * scale).toFixed(2)}" fill="#ffffff"/><circle cx="${node.x}" cy="${y}" r="${(3.1 * scale).toFixed(2)}" fill="${color}"/><text x="${spot.x}" y="${spot.y}" text-anchor="${spot.anchor}" font-size="${fontSize.toFixed(2)}" font-weight="700" fill="${color}" stroke="#ffffff" stroke-width="${Math.max(0.8, fontSize * 0.22).toFixed(2)}" paint-order="stroke">${escapeXml(caption)}</text></g>`;
+  return `<g><circle cx="${node.x}" cy="${y}" r="__PIN__" fill="#ffffff"/><circle cx="${node.x}" cy="${y}" r="__PIN_CORE__" fill="${color}"/><text x="${spot.x}" y="${spot.y}" text-anchor="${spot.anchor}" font-size="${fontSize.toFixed(2)}" font-weight="700" fill="${color}" stroke="#ffffff" stroke-width="${Math.max(0.8, fontSize * 0.22).toFixed(2)}" paint-order="stroke">${escapeXml(caption)}</text></g>`;
 }
 
 export function renderStack(el, venue, route) {

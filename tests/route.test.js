@@ -216,17 +216,109 @@ function intermediateRooms(trip, startId, endId) {
     .map((id) => venue.nodes.find((node) => node.id === id))
     .filter((node) => node && roomCats.has(node.category) && node.id !== startId && node.id !== endId);
 }
+function pointInRing(ring, x, y) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+    const xi = ring[i][0];
+    const yi = ring[i][1];
+    const xj = ring[j][0];
+    const yj = ring[j][1];
+    const intersects = yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi + 0.0) + xi;
+    if (intersects) inside = !inside;
+  }
+  return inside;
+}
+function pointInUnit(unit, x, y) {
+  return (unit.rings || []).some((ring) => pointInRing(ring.exterior, x, y) && !(ring.holes || []).some((hole) => pointInRing(hole, x, y)));
+}
+function routeHasNoRoomClip(trip, startId, endId) {
+  const startNode = venue.nodes.find((node) => node.id === startId);
+  const endNode = venue.nodes.find((node) => node.id === endId);
+  for (let i = 0; i < trip.nodeIds.length - 1; i += 1) {
+    const from = venue.nodes.find((node) => node.id === trip.nodeIds[i]);
+    const to = venue.nodes.find((node) => node.id === trip.nodeIds[i + 1]);
+    if (!from || !to || from.floorId !== to.floorId) continue;
+    const dist = Math.hypot(to.x - from.x, to.y - from.y);
+    const steps = Math.max(2, Math.ceil(dist / 0.25));
+    for (let step = 1; step < steps; step += 1) {
+      const t = step / steps;
+      const x = from.x + (to.x - from.x) * t;
+      const y = from.y + (to.y - from.y) * t;
+      for (const unit of venue.units) {
+        if (unit.floorId !== from.floorId || !roomCats.has(unit.category)) continue;
+        if (unit.id === startNode.unitId || unit.id === endNode.unitId) continue;
+        if (pointInUnit(unit, x, y)) return false;
+      }
+    }
+  }
+  return true;
+}
 assert(intermediateRooms(route, start.nodeId, dest.nodeId).length === 0, "the default shop trip stays on the corridor");
 assert(route.steps.some((step) => step.kind === "walk" && /左轉|右轉|向後轉/.test(step.text) && /對出|轉角/.test(step.text)), "walk steps say where to turn");
+assert(
+  route.steps.some((step) => step.kind === "walk" && step.floorId === "1" && step.text.includes("左轉")),
+  "the default 1樓 walk names the turn after leaving 升降機 L45",
+);
+assert(
+  route.steps.some((step) => step.kind === "walk" && step.floorId === "1" && step.text.includes("111-112號舖對出右轉")),
+  "the default 1樓 walk names the right turn beside 111-112號舖",
+);
+assert(
+  route.steps.some((step) => step.kind === "walk" && step.floorId === "1" && step.text.includes("121-122 & 123-125號舖對出")),
+  "the default 1樓 walk names the corridor bend before 扶手電梯 E13",
+);
+assert(routeHasNoRoomClip(route, start.nodeId, dest.nodeId), "the default shop route stays out of other rooms");
 const restroomRoute = routeBetween("地下 128號舖", "地下 洗手間(男性) 1");
 const restroomTurns = restroomRoute.steps.filter((step) => step.kind === "walk" && /到.+?(左轉|右轉|向後轉)/.test(step.text));
 assert(restroomTurns.length >= 3, "the restroom walk names each corridor turn, not only the last one");
 assert(restroomTurns.some((step) => step.text.includes("114-115號舖對出")), "a restroom turn names the shop beside that corner");
+assert(restroomTurns.some((step) => step.text.includes("26號舖對出右轉")), "the restroom walk still names the later turn beside 26號舖");
 assert(restroomTurns.every((step) => /對出|轉角/.test(step.text)), "each restroom turn says where to turn");
 const officeRoute = routeBetween("地下 128號舖", "2樓 辦公室 A");
 assert(
-  officeRoute.steps.some((step) => step.kind === "walk" && step.floorId === "2" && /左轉|右轉|向後轉/.test(step.text)),
-  "the office arrival walk says where to turn",
+  officeRoute.steps.some((step) => step.kind === "walk" && step.floorId === "G" && /左轉|右轉/.test(step.text)),
+  "the office ground-floor walk names the corridor bend before the lift",
+);
+assert(
+  officeRoute.steps.some((step) => step.kind === "walk" && step.floorId === "2" && step.text.includes("2樓 辦公室 A")),
+  "the office arrival walk names the office",
+);
+assert(intermediateRooms(officeRoute, start.nodeId, place("2樓 辦公室 A").nodeId).length === 0, "the office trip stays out of other rooms");
+assert(routeHasNoRoomClip(officeRoute, start.nodeId, place("2樓 辦公室 A").nodeId), "the drawn office route does not cut through another room");
+const shop140Floor1 = routeBetween("地下 128號舖", "1樓 140號舖");
+assert(
+  shop140Floor1.steps.some((step) => step.kind === "walk" && step.floorId === "G" && /對出|轉角/.test(step.text) && /左轉|右轉/.test(step.text)),
+  "the ground-floor walk to 扶手電梯 E2 names the corridor bend",
+);
+assert(
+  shop140Floor1.steps.some((step) => step.kind === "walk" && step.text.includes("134號舖對出左轉")),
+  "the 1樓 140 walk names the corridor bend beside 134號舖",
+);
+assert(
+  shop140Floor1.steps.some((step) => step.kind === "walk" && step.text.includes("140號舖對出右轉")),
+  "the 1樓 140 walk still names the turn at the shop",
+);
+const restroomFloor2 = routeBetween("地下 128號舖", "2樓 洗手間(女性) 3");
+assert(
+  restroomFloor2.steps.some((step) => step.kind === "walk" && step.floorId === "2" && /對出|轉角/.test(step.text) && /左轉|右轉/.test(step.text)),
+  "the 2樓 restroom walk names where to turn",
+);
+assert(
+  restroomFloor2.steps.filter((step) => step.kind === "walk" && step.floorId === "2" && /左轉|右轉/.test(step.text)).length >= 2,
+  "the 2樓 restroom walk names the later turn as well as the first one",
+);
+const bay301 = routeBetween("地下 128號舖", "3樓 示範車位 P301");
+assert(
+  bay301.steps.some((step) => step.kind === "walk" && step.floorId === "3" && step.text.includes("停車場轉角右轉")),
+  "the P301 walk names the first parking bend after the lift",
+);
+assert(
+  bay301.steps.some((step) => step.kind === "walk" && step.floorId === "3" && step.text.includes("再到3樓 停車場轉角右轉")),
+  "the P301 walk distinguishes the second parking turn",
+);
+assert(
+  bay301.steps.some((step) => step.kind === "walk" && step.floorId === "3" && step.text.includes("示範車位 P303對出左轉")),
+  "the P301 walk names the later turn beside the marked demo bay",
 );
 const classroomRoute = routeBetween("地下 128號舖", "2樓 示範課室 R201");
 assert(
@@ -234,6 +326,42 @@ assert(
   "the classroom walk names the later corridor turn as well as the first one",
 );
 assert(intermediateRooms(oneFloorBay, start.nodeId, bayPlace.nodeId).length === 0, "the P113 trip stays on the corridor");
+assert(oneFloorBay.connectorsUsed.some((connector) => connector.nameZh === "升降機 L7"), "P113 uses the lift beside the bay");
+assert(
+  oneFloorBay.steps.some((step) => step.kind === "walk" && step.text.includes("92-95號舖對出右轉")),
+  "the P113 walk names the right turn into 升降機 L7",
+);
+assert(routeHasNoRoomClip(oneFloorBay, start.nodeId, bayPlace.nodeId), "the drawn P113 route stays out of other rooms");
+assert(routeHasNoRoomClip(restroomFloor2, start.nodeId, place("2樓 洗手間(女性) 3").nodeId), "the 2樓 restroom route stays out of other rooms");
+const restroomMale2 = routeBetween("地下 128號舖", "地下 洗手間(男性) 2");
+assert(routeHasNoRoomClip(restroomMale2, start.nodeId, place("地下 洗手間(男性) 2").nodeId), "the male restroom 2 route stays out of other rooms");
+const restroomMale2End = venue.nodes.find((node) => node.id === place("地下 洗手間(男性) 2").nodeId);
+const restroomMale2Nodes = restroomMale2.nodeIds.map((id) => venue.nodes.find((node) => node.id === id)).filter(Boolean);
+let approached = false;
+for (const node of restroomMale2Nodes) {
+  const gap = Math.hypot(node.x - restroomMale2End.x, node.y - restroomMale2End.y);
+  if (gap <= 4.2) approached = true;
+  if (approached && node.id !== restroomMale2End.id) {
+    assert(gap <= 4.6, "the male restroom 2 route enters from the nearby corridor instead of walking past the door");
+  }
+}
+const restroomMale2Turns = restroomMale2.steps.filter((step) => step.kind === "walk" && /到.+?(左轉|右轉|向後轉)/.test(step.text));
+assert(restroomMale2Turns.every((step) => /對出|轉角/.test(step.text)), "each male restroom 2 turn says where to turn");
+assert(
+  restroomMale2Turns.every((step, idx) => idx === 0 || step.text.replace(/^沿通道直行約 \d+ 米，/, "") !== restroomMale2Turns[idx - 1].text.replace(/^沿通道直行約 \d+ 米，/, "")),
+  "male restroom 2 does not repeat the same turn instruction at the next corner",
+);
+assert(
+  restroomMale2Turns.filter((step) => step.text.includes("右轉")).length <= 2,
+  "male restroom 2 names the corridor curve once, not at every shop along it",
+);
+assert(
+  restroomMale2Turns.some((step) => step.text.includes("左轉")),
+  "male restroom 2 names the left turn into the restroom doorway",
+);
+const closed140 = planRoute(index, start.nodeId, dest.nodeId, ["lift-45"], { start: start.label, end: dest.label });
+assert(closed140.connectorsUsed.some((connector) => connector.nameZh === "升降機 L46"), "closing L45 uses L46");
+assert(routeHasNoRoomClip(closed140, start.nodeId, dest.nodeId), "the reroute after closing L45 stays out of other rooms");
 const pickupRoute = routeBetween("地下 128號舖", "地下 上落客貨處（示範上車點）");
 assert(pickupRoute.floors.length === 1 && pickupRoute.floors[0] === "G", "the ground-floor pickup stays on the ground floor");
 assert(intermediateRooms(pickupRoute, start.nodeId, place("地下 上落客貨處（示範上車點）").nodeId).length === 0, "the pickup trip stays on the corridor");
