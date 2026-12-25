@@ -114,7 +114,15 @@ function wantsParking(text) {
 }
 
 function wantsRestroom(text) {
-  return /洗手間|洗手间|廁所|厕所|男廁|女廁|lavatory|toilet|restroom/i.test(text);
+  return /洗手間|洗手间|廁所|厕所|男廁|女廁|lavatory|toilet|restroom/i.test(text) || wantsAccessibleRestroom(text);
+}
+
+function wantsAccessibleRestroom(text) {
+  return /傷殘|伤残|殘疾|残疾|暢通易達|畅通易达|無障礙|无障碍|wheelchair|accessible|disable/i.test(text);
+}
+
+function isAccessibleRestroom(place) {
+  return /殘疾|残疾|傷殘|伤残|暢通易達|畅通易达|無障礙|无障碍|disable|wheelchair/i.test(`${place.label} ${(place.aliases || []).join(" ")}`);
 }
 
 function extractConnectorCode(text) {
@@ -148,6 +156,7 @@ export function findPlaces(venue, query, floorId = null) {
     if (wantsClassroom(query) && place.kind !== "classroom") continue;
     if (wantsPickup(query) && place.kind !== "pickup" && !bay && !unit) continue;
     if (wantsRestroom(query) && place.kind !== "amenity") continue;
+    if (wantsAccessibleRestroom(query) && place.kind === "amenity" && !isAccessibleRestroom(place)) continue;
     const gender = restroomGender(query);
     if (gender === "male" && place.kind === "amenity" && !/男|男性|\bmale\b/i.test(`${place.label} ${(place.aliases || []).join(" ")}`)) continue;
     if (gender === "female" && place.kind === "amenity" && !/女|女性|\bfemale\b/i.test(`${place.label} ${(place.aliases || []).join(" ")}`)) continue;
@@ -270,7 +279,10 @@ function resolveSide(venue, text, role) {
     });
   }
   if (!floorId && floorsFound.length > 1 && matches[0].kind === "amenity") {
-    return clarify(role, `「${text}」在多於一層都有。你要去哪一層的洗手間或育嬰室？`, [], {
+    const question = wantsAccessibleRestroom(text)
+      ? `「${text}」在多於一層都有。你要去哪一層的傷殘人士洗手間？`
+      : `「${text}」在多於一層都有。你要去哪一層的洗手間或育嬰室？`;
+    return clarify(role, question, [], {
       needFloor: true,
       floors: floorsFound,
     });
@@ -299,7 +311,9 @@ function resolveSide(venue, text, role) {
             : kind === "parking-area"
               ? "這一層有多於一個停車場範圍。你指的是哪一個？"
               : kind === "amenity"
-                ? "這一層有多於一間洗手間或育嬰室。你指的是哪一間？"
+                ? (wantsAccessibleRestroom(text)
+                  ? "這一層有多於一間傷殘人士洗手間。你指的是哪一間？"
+                  : "這一層有多於一間洗手間或育嬰室。你指的是哪一間？")
                 : `「${text}」對應多個位置，請選一個。`;
     return clarify(role, question, matches.slice(0, 24));
   }

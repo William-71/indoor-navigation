@@ -135,6 +135,24 @@ assert(male.clarify.candidates.every((p) => p.kind === "amenity" && /男/.test(p
 assert(new Set(male.clarify.candidates.map((p) => p.label)).size === male.clarify.candidates.length, "restroom choices need distinct labels");
 routeBetween("地下 128號舖", male.clarify.candidates[0].label);
 
+const accessibleFloor = understand(venue, "我在地下128號舖，去傷殘洗手間");
+assert(!accessibleFloor.ok && accessibleFloor.clarify?.needFloor, "an accessible restroom without a floor must ask which floor");
+assert((accessibleFloor.clarify.floors || []).join(",") === "G,1,2", "accessible restrooms are only on the mapped floors");
+assert((accessibleFloor.message || "").includes("傷殘人士洗手間"), "the floor question stays on accessible restrooms");
+const accessibleOne = understand(venue, "我在地下128號舖，去1樓傷殘洗手間");
+assert(accessibleOne.ok, accessibleOne.message);
+assert(accessibleOne.dest.place.label === "1樓 洗手間(殘疾人士)", "1樓 has one mapped accessible restroom");
+routeBetween("地下 128號舖", "1樓 洗手間(殘疾人士)");
+const accessibleGround = understand(venue, "我在地下128號舖，去地下傷殘洗手間");
+assert(!accessibleGround.ok && accessibleGround.clarify, "two accessible restrooms on the ground floor must ask which one");
+assert(
+  (accessibleGround.clarify.candidates || []).every((p) => /殘疾|傷殘|暢通易達/.test(`${p.label} ${(p.aliases || []).join(" ")}`)),
+  "accessible choices stay on accessible restrooms",
+);
+assert((accessibleGround.clarify.candidates || []).length === 2, "the ground floor has two mapped accessible restrooms");
+const accessibleAlias = understand(venue, "我在地下128號舖，去1樓暢通易達洗手間");
+assert(accessibleAlias.ok && accessibleAlias.dest.place.label === "1樓 洗手間(殘疾人士)", "暢通易達洗手間 resolves to the mapped accessible restroom");
+
 const unnamedLift = understand(venue, "我在地下128號舖，去升降機");
 assert(!unnamedLift.ok && (unnamedLift.message || "").includes("編號"), "an unnamed lift must ask for the connector code");
 const namedLift = understand(venue, "我在地下128號舖，去地下升降機 L45");
