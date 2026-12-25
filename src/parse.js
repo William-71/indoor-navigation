@@ -118,7 +118,7 @@ function wantsRestroom(text) {
 }
 
 function extractConnectorCode(text) {
-  const named = text.match(/(?:升降機|升降机|扶手電梯|扶手电梯|樓梯|楼梯|斜道|lift|escalator|ramp)\s*([LESR]\s*\d{1,3})/i);
+  const named = text.match(/(?:升降機|升降机|扶手電梯|扶手电梯|樓梯|楼梯|斜道|斜坡|lift|escalator|ramp)\s*([LESR]\s*\d{1,3})/i);
   if (named) return named[1].replace(/\s+/g, "").toUpperCase();
   const code = text.match(/\b([LES]\d{1,3})\b/i);
   return code ? code[1].toUpperCase() : null;

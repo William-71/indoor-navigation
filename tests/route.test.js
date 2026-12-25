@@ -151,10 +151,19 @@ assert(
   "ramp choices stay on derived ramp landings",
 );
 assert((unnamedRamp.clarify.candidates || []).some((p) => p.label === "地下 斜道 R1"), "ground-floor ramp R1 is a choice");
+const unnamedSlope = understand(venue, "我在地下128號舖，去斜坡");
+assert(!unnamedSlope.ok && unnamedSlope.clarify, "斜坡 must ask which mapped ramp, same as 斜道");
+assert(!(unnamedSlope.message || "").includes("未能在圖上找到"), "斜坡 must not claim the ramp is missing from the map");
+assert((unnamedSlope.message || "").includes("即時狀態"), "the ramp question says the codes have no live status");
+assert((unnamedSlope.clarify.candidates || []).some((p) => p.label === "地下 斜道 R1"), "斜坡 choices include ground-floor ramp R1");
 const namedRamp = understand(venue, "我在地下128號舖，去斜道 R1");
 assert(namedRamp.ok, namedRamp.message);
 assert(namedRamp.dest.place.label === "地下 斜道 R1", "named ramp resolves to the derived landing");
 assert(namedRamp.dest.place.connectorCode === "R1", "named ramp keeps the derived code");
+const namedSlope = understand(venue, "我在地下128號舖，去斜坡 R1");
+assert(namedSlope.ok, namedSlope.message);
+assert(namedSlope.dest.place.label === "地下 斜道 R1", "斜坡 R1 resolves to the same derived landing as 斜道 R1");
+assert(namedSlope.dest.place.connectorCode === "R1", "斜坡 R1 keeps the derived code");
 const rampRoute = routeBetween("地下 128號舖", "地下 斜道 R1");
 assert(rampRoute.end.floorId === "G", "ramp R1 route ends on the ground floor");
 assert(
