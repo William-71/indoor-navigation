@@ -1,0 +1,10 @@
+{
+  "name": "indoor-navigation",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 4173",
+    "test": "node tests/route.test.js",
+    "build:venue": "python3 scripts/build_venue.py"
+  }
+}

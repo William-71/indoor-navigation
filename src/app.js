@@ -1,0 +1,302 @@
+import { understand } from "./parse.js";
+import { buildIndex, nearestNode, planRoute } from "./route.js";
+import { createMap, renderStack } from "./map.js";
+
+const EXAMPLES = [
+  "我在地下128號舖，去2樓140號舖",
+  "去140號舖",
+  "我在地下上落客貨處，去3樓 P301",
+  "我在1樓，去2樓辦公室A",
+  "去課室",
+  "找陳老師",
+];
+
+const state = {
+  venue: null,
+  index: null,
+  floorId: "G",
+  start: null,
+  dest: null,
+  closed: new Set(),
+  route: null,
+  clickMode: "start",
+  pending: null,
+};
+
+const els = {
+  banner: document.getElementById("data-banner"),
+  input: document.getElementById("trip-input"),
+  plan: document.getElementById("plan-btn"),
+  locate: document.getElementById("locate-btn"),
+  examples: document.getElementById("examples"),
+  startFloor: document.getElementById("start-floor"),
+  clickStart: document.getElementById("click-start"),
+  clickDest: document.getElementById("click-dest"),
+  understand: document.getElementById("understand"),
+  choices: document.getElementById("choices"),
+  closures: document.getElementById("closures"),
+  floors: document.getElementById("floors"),
+  mapMode: document.getElementById("map-mode"),
+  summary: document.getElementById("route-summary"),
+  steps: document.getElementById("steps"),
+  stack: document.getElementById("stack"),
+  credit: document.getElementById("credit"),
+  map: document.getElementById("map"),
+};
+
+function nodeById(id) {
+  return state.venue.nodes.find((n) => n.id === id);
+}
+
+function floorLabel(id) {
+  const floor = state.venue.floors.find((f) => f.id === id);
+  return floor ? `${floor.labelZh} ${floor.labelEn}` : id;
+}
+
+function setUnderstand(text) {
+  els.understand.hidden = !text;
+  els.understand.textContent = text || "";
+}
+
+function showChoices(resolution, role) {
+  if (!resolution || resolution.status !== "ambiguous") {
+    els.choices.hidden = true;
+    els.choices.innerHTML = "";
+    return;
+  }
+  els.choices.hidden = false;
+  els.choices.innerHTML = "";
+  for (const place of resolution.candidates) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = place.label;
+    btn.addEventListener("click", () => {
+      if (role === "start") state.start = place;
+      else state.dest = place;
+      els.choices.hidden = true;
+      compute();
+    });
+    els.choices.appendChild(btn);
+  }
+}
+
+function renderFloors() {
+  els.floors.innerHTML = "";
+  for (const floor of state.venue.floors) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = `${floor.labelZh}`;
+    btn.className = floor.id === state.floorId ? "active" : "";
+    btn.addEventListener("click", () => {
+      state.floorId = floor.id;
+      map.setFloor(floor.id);
+      renderFloors();
+    });
+    els.floors.appendChild(btn);
+  }
+}
+
+function renderClosures() {
+  const relevant = state.venue.connectors
+    .filter((c) => c.kind === "lift" || c.kind === "escalator" || c.kind === "stairs")
+    .filter((c) => c.floors.length >= 2)
+    .sort((a, b) => a.nameZh.localeCompare(b.nameZh, "zh"));
+  const used = new Set((state.route?.connectorsUsed || []).map((c) => c.id));
+  const ordered = [
+    ...relevant.filter((c) => state.closed.has(c.id)),
+    ...relevant.filter((c) => used.has(c.id) && !state.closed.has(c.id)),
+    ...relevant.filter((c) => !used.has(c.id) && !state.closed.has(c.id) && (c.kind === "lift" || c.kind === "escalator")),
+  ].slice(0, 40);
+
+  els.closures.innerHTML = "";
+  for (const connector of ordered) {
+    const label = document.createElement("label");
+    if (state.closed.has(connector.id)) label.className = "closed";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.checked = state.closed.has(connector.id);
+    input.addEventListener("change", () => {
+      if (input.checked) state.closed.add(connector.id);
+      else state.closed.delete(connector.id);
+      compute();
+    });
+    const span = document.createElement("span");
+    span.textContent = `${connector.nameZh} · ${connector.floors.map(floorLabel).join("、")}`;
+    label.append(input, span);
+    els.closures.appendChild(label);
+  }
+}
+
+function renderRoute() {
+  const route = state.route;
+  els.steps.innerHTML = "";
+  if (!route) {
+    els.summary.textContent = "輸入起點和目的地後，這裏會列出每一步，並對應到平面圖。";
+    renderStack(els.stack, state.venue, null);
+    map.setRoute(null, state.start ? nodeById(state.start.nodeId) : null, state.dest ? nodeById(state.dest.nodeId) : null);
+    return;
+  }
+  if (!route.ok) {
+    els.summary.textContent = route.message;
+    renderStack(els.stack, state.venue, null);
+    return;
+  }
+  const vertical = route.connectorsUsed.map((c) => c.nameZh).join("、") || "沒有上下樓";
+  els.summary.innerHTML = `<strong>${state.start.label}</strong> → <strong>${state.dest.label}</strong><br>約 ${route.walkMeters} 米，步行約 ${route.minutes} 分鐘。經過：${vertical}。<br>${route.reason}<br>設施狀態未經現場核實，請跟隨現場指示。`;
+  route.steps.forEach((step, idx) => {
+    const li = document.createElement("li");
+    li.textContent = step.text;
+    if (step.kind !== "walk") li.classList.add("vertical", step.kind);
+    li.addEventListener("click", () => {
+      state.floorId = step.floorId;
+      map.setFloor(step.floorId);
+      renderFloors();
+      [...els.steps.children].forEach((child) => child.classList.remove("active"));
+      li.classList.add("active");
+    });
+    if (idx === 0) li.classList.add("active");
+    els.steps.appendChild(li);
+  });
+  renderStack(els.stack, state.venue, route);
+  map.setRoute(route, nodeById(state.start.nodeId), nodeById(state.dest.nodeId));
+  if (route.floors.length) {
+    state.floorId = route.floors[0];
+    map.setFloor(state.floorId);
+    renderFloors();
+  }
+}
+
+function compute() {
+  if (!state.start || !state.dest) {
+    state.route = null;
+    renderRoute();
+    renderClosures();
+    return;
+  }
+  state.route = planRoute(state.index, state.start.nodeId, state.dest.nodeId, [...state.closed], {
+    start: state.start.label,
+    end: state.dest.label,
+  });
+  setUnderstand(`起點落在${state.start.label}，目的地落在${state.dest.label}。路線按樓層圖計算。`);
+  renderRoute();
+  renderClosures();
+}
+
+function applyUnderstanding(result) {
+  state.pending = result;
+  const notes = [result.message, ...(result.notes || [])].filter(Boolean).join(" ");
+  setUnderstand(notes);
+  if (result.start?.status === "ambiguous") {
+    state.route = null;
+    renderRoute();
+    showChoices(result.start, "start");
+    els.choices.scrollIntoView({ block: "nearest" });
+    return;
+  }
+  if (result.dest?.status === "ambiguous") {
+    if (result.start?.status === "ok") state.start = result.start.place;
+    state.dest = null;
+    state.route = null;
+    renderRoute();
+    showChoices(result.dest, "dest");
+    els.choices.scrollIntoView({ block: "nearest" });
+    return;
+  }
+  showChoices(null);
+  if (result.start?.status === "ok") state.start = result.start.place;
+  if (result.dest?.status === "ok") state.dest = result.dest.place;
+  if (state.start && state.dest) compute();
+  else renderRoute();
+}
+
+function placeFromNode(node, floorId) {
+  const named = state.venue.places.find((p) => p.nodeId === node.id);
+  if (named) return named;
+  return {
+    id: `node-${node.id}`,
+    kind: "map-point",
+    label: `${floorLabel(floorId)}地圖位置`,
+    floorId,
+    nodeId: node.id,
+    source: "map",
+  };
+}
+
+let map;
+
+async function main() {
+  const venue = await fetch("./public/data/amoy-plaza.json").then((r) => r.json());
+  state.venue = venue;
+  state.index = buildIndex(venue);
+  map = createMap(els.map, venue);
+
+  els.banner.textContent =
+    "示範場館用地政總署淘大商場三維室內地圖。公開資料沒有商戶名稱、真實車位編號、課室或即時維修。圖上的示範車位編號不是真實車位，也不是即時資料；上車點只是把上落客貨處當作示範目的地。路線預設升降機和扶手電梯可用，請以現場指示為準。";
+  els.credit.textContent = `${venue.venue.attribution} ${venue.venue.graphNote}`;
+
+  for (const floor of venue.floors) {
+    const opt = document.createElement("option");
+    opt.value = floor.id;
+    opt.textContent = `${floor.labelZh} ${floor.labelEn}`;
+    els.startFloor.appendChild(opt);
+  }
+  els.startFloor.value = "G";
+  els.startFloor.addEventListener("change", () => {
+    state.floorId = els.startFloor.value;
+    map.setFloor(state.floorId);
+    renderFloors();
+  });
+
+  for (const example of EXAMPLES) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = example;
+    btn.addEventListener("click", () => {
+      els.input.value = example;
+      applyUnderstanding(understand(venue, example));
+    });
+    els.examples.appendChild(btn);
+  }
+
+  els.plan.addEventListener("click", () => applyUnderstanding(understand(venue, els.input.value)));
+  els.locate.addEventListener("click", () => {
+    state.clickMode = "start";
+    els.mapMode.textContent = "在目前樓層點一下，作為起點。";
+    els.clickStart.classList.add("active");
+    els.clickDest.classList.remove("active");
+  });
+  els.clickStart.addEventListener("click", () => {
+    state.clickMode = "start";
+    els.clickStart.classList.add("active");
+    els.clickDest.classList.remove("active");
+    els.mapMode.textContent = "點平面圖設定起點。樓層以目前選擇為準。";
+  });
+  els.clickDest.addEventListener("click", () => {
+    state.clickMode = "dest";
+    els.clickDest.classList.add("active");
+    els.clickStart.classList.remove("active");
+    els.mapMode.textContent = "點平面圖設定目的地。樓層以目前選擇為準。";
+  });
+
+  map.onPick((local, floorId) => {
+    const node = nearestNode(state.index, floorId, local.x, local.y);
+    if (!node) return;
+    const place = placeFromNode(node, floorId);
+    if (state.clickMode === "dest") state.dest = place;
+    else state.start = place;
+    els.mapMode.textContent = `${state.clickMode === "dest" ? "目的地" : "起點"}：${place.label}`;
+    if (state.start && state.dest) compute();
+    else {
+      map.setRoute(state.route, state.start ? nodeById(state.start.nodeId) : null, state.dest ? nodeById(state.dest.nodeId) : null);
+    }
+  });
+
+  renderFloors();
+  map.setFloor("G");
+  renderClosures();
+  applyUnderstanding(understand(venue, els.input.value));
+}
+
+main().catch((err) => {
+  els.banner.textContent = "場館圖載入失敗：" + err.message;
+});
