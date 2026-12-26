@@ -96,8 +96,13 @@ function showChoices(resolution, role) {
       if (state.start && state.dest) {
         els.input.value = `我在${state.start.label}，去${state.dest.label}`;
         compute();
-      } else if (!state.start) setUnderstand(`已選擇${place.label}。還需要起點才能計算路線。`);
-      else setUnderstand(`已選擇${place.label}。還需要目的地才能計算路線。`);
+      } else if (!state.start) {
+        els.input.value = `去${place.label}`;
+        setUnderstand(`已選擇${place.label}。還需要起點才能計算路線。`);
+      } else {
+        els.input.value = `我在${place.label}`;
+        setUnderstand(`已選擇${place.label}。還需要目的地才能計算路線。`);
+      }
       showMapFloor(place.floorId);
       if (place.nodeId) map.setHighlight([place.nodeId]);
       els.mapMode.textContent = `正在看${floorLabel(place.floorId)}。${place.label}`;
@@ -428,7 +433,7 @@ function showFloorChoices(clarify) {
       const side = clarify.role === "start" ? state.pending.startText : state.pending.destText;
       const rewritten = String(side || "").includes(floor.labelZh) ? String(side || "").trim() : `${floor.labelZh} ${side}`.trim();
       els.input.value = clarify.role === "start"
-        ? `我在${rewritten}，去${state.pending.destText}`
+        ? (state.pending.destText ? `我在${rewritten}，去${state.pending.destText}` : `我在${rewritten}`)
         : `${state.pending.startText ? `我在${state.pending.startText}，` : ""}去${rewritten}`;
       els.choices.hidden = true;
       showMapFloor(floorId);

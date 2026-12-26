@@ -239,6 +239,9 @@ function splitTrip(text) {
   }
   const destOnly = raw.match(/^(?:去|到|前往)\s*(.+)$/);
   if (destOnly) return { startText: "", destText: destOnly[1].trim() };
+  // 「我在洗手間附近」 names where the person is. It is not a destination.
+  const startOnly = raw.match(/^(?:我(?:而家|現在)?(?:在|喺|位于|位於)|從|由)\s*(.+)$/i);
+  if (startOnly) return { startText: startOnly[1].trim(), destText: "" };
   return { startText: "", destText: raw };
 }
 
@@ -442,6 +445,20 @@ export function understand(venue, text) {
   };
 
   if (!trip.destText) {
+    if (trip.startText) {
+      result.start = resolveSide(venue, trip.startText, "start");
+      result.dest = { status: "missing", message: "請說出目的地。可以說圖上的位置，例如「去萬寧」或「去洗手間」。" };
+      result.ok = false;
+      if (result.start.status === "ambiguous") {
+        result.clarify = result.start;
+        result.message = result.start.question;
+        return result;
+      }
+      result.message = result.start.status === "ok"
+        ? `起點：${result.start.place.label}。還需要目的地才能計算路線。`
+        : result.start.message;
+      return result;
+    }
     result.ok = false;
     result.message = "請說出目的地。可以說圖上的位置，例如「去萬寧」或「去洗手間」。";
     return result;

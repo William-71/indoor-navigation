@@ -143,6 +143,29 @@ for (const [venue, name, dest] of [
 const amoyGroundRestroom = understand(amoy, "我在地下洗手間附近，去1樓 升降機 L1");
 assert(!amoyGroundRestroom.ok && (amoyGroundRestroom.clarify?.candidates || []).length > 1, "a ground-floor restroom phrase asks which restroom");
 
+const bareRestroomStart = understand(amoy, "我在洗手間附近");
+assert(!bareRestroomStart.ok, "a bare restroom start does not invent one restroom");
+assert(bareRestroomStart.startText === "洗手間附近" && !bareRestroomStart.destText, "我在洗手間附近 is a start, not a destination");
+assert(bareRestroomStart.clarify?.role === "start" && bareRestroomStart.clarify?.needFloor, "a bare restroom start asks which floor");
+const groundRestroomStart = understand(amoy, "我在地下 洗手間附近");
+assert(groundRestroomStart.startText === "地下 洗手間附近" && !groundRestroomStart.destText, "the floor choice keeps the restroom phrase as the start");
+assert(groundRestroomStart.clarify?.role === "start" && (groundRestroomStart.clarify?.candidates || []).length > 1, "after the floor is chosen, the page asks which ground-floor restroom");
+assert((groundRestroomStart.clarify?.candidates || []).every((place) => place.floorId === "G" && /洗手間/.test(place.label)), "ground-floor restroom choices stay on that floor");
+const bareEscalatorStart = understand(amoy, "我在扶手電梯附近");
+assert(bareEscalatorStart.startText === "扶手電梯附近" && !bareEscalatorStart.destText, "我在扶手電梯附近 is a start, not a destination");
+assert(bareEscalatorStart.clarify?.role === "start" && bareEscalatorStart.clarify?.needFloor, "a bare escalator start asks which floor");
+const bareBabyStart = understand(amoy, "我在嬰兒護理室附近");
+assert(bareBabyStart.start?.status === "ok" && bareBabyStart.start.place.label === "1樓 嬰兒護理室", "the only mapped baby-care room becomes the start");
+assert(!bareBabyStart.destText && bareBabyStart.dest?.status === "missing", "a baby-care start does not become the destination");
+const restroomDest = understand(amoy, "去洗手間");
+assert(!restroomDest.ok && restroomDest.clarify?.role === "dest" && restroomDest.clarify?.needFloor, "去洗手間 still asks which restroom destination");
+const missingStartExit = understand(amoy, "我在出口附近");
+assert(!missingStartExit.ok && missingStartExit.start?.status === "none", "a bare exit start does not invent an exit");
+assert((missingStartExit.message || "").includes("出口") && ((missingStartExit.message || "").includes("找不到") || (missingStartExit.message || "").includes("沒有")), "Amoy says a bare exit start is not on the map");
+const festivalBareRestroom = understand(festival, "我在洗手間附近");
+assert(!festivalBareRestroom.ok && festivalBareRestroom.start?.status === "none", "Festival Walk does not invent a restroom start");
+assert((festivalBareRestroom.message || "").includes("洗手間"), "Festival Walk says a bare restroom start is not on the map");
+
 const nearby = understand(amoy, "我在地下128號舖附近，去2樓140號舖");
 assert(nearby.ok, nearby.message);
 assert(nearby.start.place.label === "地下 128號舖", "a nearby shop phrase locates the mapped shop");
