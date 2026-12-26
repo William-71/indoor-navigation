@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildIndex, planRoute } from "../src/route.js";
 import { detectFloor, groupRestroomChoices, prepareVenueLabels, readablePlaceLabel, understand } from "../src/parse.js";
-import { nearbyEscalatorName, unitMapLabel } from "../src/map.js";
+import { floorViewBox, nearbyEscalatorName, unitMapLabel } from "../src/map.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ocean = JSON.parse(fs.readFileSync(path.join(root, "public/data/ocean-walk.json"), "utf8"));
@@ -413,6 +413,26 @@ for (const file of ["elements.json", "olympian-city.json", "cityplaza.json", "fe
 }
 const olympianPlain = understand(olympian, "我在 Moshi Ron 附近，去 The Korner");
 assert(olympianPlain.ok && !(olympianPlain.notes || []).some((note) => /節點\s*\d+/.test(note)), "Olympian City notes say OpenStreetMap without a node number");
+
+const elementsStart = elements.places.find((place) => place.label === "圓方地下");
+const elementsStartNode = elements.nodes.find((node) => node.id === elementsStart.nodeId);
+const groundFit = floorViewBox(elements, "G", [elementsStartNode]);
+const venueWidth = elements.bounds.maxX - elements.bounds.minX;
+const venueHeight = elements.bounds.maxY - elements.bounds.minY;
+assert(groundFit.width < venueWidth && groundFit.height < venueHeight, "the Elements ground view fits the ground floor instead of the whole venue box");
+const groundOutline = elements.outlines.find((outline) => outline.floorId === "G");
+const groundXs = groundOutline.rings[0].exterior.map((point) => point[0]);
+const groundYs = groundOutline.rings[0].exterior.map((point) => point[1]);
+const groundTop = elements.bounds.maxY + elements.bounds.minY - Math.max(...groundYs);
+const groundBottom = elements.bounds.maxY + elements.bounds.minY - Math.min(...groundYs);
+assert(Math.min(...groundXs) >= groundFit.x && Math.max(...groundXs) <= groundFit.x + groundFit.width, "the ground floor plan stays inside the fitted view");
+assert(groundTop >= groundFit.y && groundBottom <= groundFit.y + groundFit.height, "the ground floor plan height stays inside the fitted view");
+const startViewY = elements.bounds.maxY + elements.bounds.minY - elementsStartNode.y;
+assert(elementsStartNode.x >= groundFit.x && elementsStartNode.x <= groundFit.x + groundFit.width, "the resolved 圓方地下 start stays inside the fitted view");
+assert(startViewY >= groundFit.y && startViewY <= groundFit.y + groundFit.height, "the resolved start height stays inside the fitted view");
+const floorOne = elements.nodes.filter((node) => node.floorId === "1");
+assert(Math.max(...floorOne.map((node) => node.y)) > Math.max(...groundYs), "1樓 extends beyond the ground floor");
+assert(groundFit.y > elements.bounds.minY, "the ground view drops the empty band that belongs to another floor");
 
 const simplifiedTerminus = understand(elements, "我在圆方地下附近，去九龙站总站");
 assert(simplifiedTerminus.start?.place?.label === "圓方地下", "圆方地下 matches the mapped 圓方地下");

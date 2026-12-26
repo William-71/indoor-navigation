@@ -91,6 +91,50 @@ export function nearbyEscalatorName(venue, place, maxM = 8) {
   return best?.name || "";
 }
 
+function addRingPoints(points, ring) {
+  for (const [x, y] of ring?.exterior || []) {
+    if (Number.isFinite(x) && Number.isFinite(y)) points.push({ x, y });
+  }
+}
+
+export function floorViewBox(venue, floorId, extraPoints = []) {
+  const bounds = venue.bounds;
+  const points = [];
+  for (const outline of venue.outlines || []) {
+    if (outline.floorId !== floorId) continue;
+    for (const ring of outline.rings || []) addRingPoints(points, ring);
+  }
+  for (const unit of venue.units || []) {
+    if (unit.floorId !== floorId) continue;
+    for (const ring of unit.rings || []) addRingPoints(points, ring);
+  }
+  for (const node of venue.nodes || []) {
+    if (node.floorId === floorId && Number.isFinite(node.x) && Number.isFinite(node.y)) points.push({ x: node.x, y: node.y });
+  }
+  for (const point of extraPoints) {
+    if (point && Number.isFinite(point.x) && Number.isFinite(point.y)) points.push({ x: point.x, y: point.y });
+  }
+  if (!points.length) {
+    return {
+      x: bounds.minX,
+      y: bounds.minY,
+      width: bounds.maxX - bounds.minX,
+      height: bounds.maxY - bounds.minY,
+    };
+  }
+  const pad = 14;
+  const minX = Math.min(...points.map((point) => point.x)) - pad;
+  const maxX = Math.max(...points.map((point) => point.x)) + pad;
+  const minY = Math.min(...points.map((point) => point.y)) - pad;
+  const maxY = Math.max(...points.map((point) => point.y)) + pad;
+  return {
+    x: minX,
+    y: bounds.maxY + bounds.minY - maxY,
+    width: Math.max(12, maxX - minX),
+    height: Math.max(12, maxY - minY),
+  };
+}
+
 export function createMap(svg, venue) {
   const bounds = venue.bounds;
   const width = bounds.maxX - bounds.minX;
@@ -132,7 +176,25 @@ export function createMap(svg, venue) {
     if (state.startNode?.floorId === floorId && state.route?.ok && state.focusRoute) pts.push(state.startNode);
     if (state.endNode?.floorId === floorId && state.route?.ok && state.focusRoute) pts.push(state.endNode);
     if (pts.length < 1) {
-      svg.setAttribute("viewBox", `${bounds.minX} ${bounds.minY} ${width} ${height}`);
+      const extras = [];
+      if (state.startNode?.floorId === floorId) extras.push(state.startNode);
+      if (state.endNode?.floorId === floorId) extras.push(state.endNode);
+      const fit = floorViewBox(venue, floorId, extras);
+      let viewX = fit.x;
+      let viewY = fit.y;
+      let viewW = fit.width;
+      let viewH = fit.height;
+      for (const box of labelBoxes) {
+        const left = Math.min(viewX, box.left - 2);
+        const top = Math.min(viewY, box.top - 2);
+        const right = Math.max(viewX + viewW, box.right + 2);
+        const bottom = Math.max(viewY + viewH, box.bottom + 2);
+        viewX = left;
+        viewY = top;
+        viewW = right - left;
+        viewH = bottom - top;
+      }
+      svg.setAttribute("viewBox", `${viewX} ${viewY} ${Math.max(12, viewW)} ${Math.max(12, viewH)}`);
       return;
     }
     const xs = pts.map((p) => p.x);
@@ -174,6 +236,7 @@ export function createMap(svg, venue) {
   function render() {
     const floorId = state.floorId;
     const parts = [];
+    const floorLabelBoxes = [];
     const routeActive = Boolean(state.route?.ok);
     const focusIds = new Set();
     if (state.startNode) focusIds.add(state.startNode.unitId);
@@ -253,6 +316,7 @@ export function createMap(svg, venue) {
       const caption = realPlaceName(place, unit) || place.unitNumber || plainName(place.label) || String(place.label || "").replace(/^\S+\s/, "");
       if (unit && (unit.category === "room" || unit.category === "foodservice") && unitMapLabel(unit, venue.places || [])) continue;
       if (!caption) continue;
+      floorLabelBoxes.push(labelBox(x + 2.3, yFlip(bounds, y), caption, 2.5, "start"));
       parts.push(
         `<g><circle cx="${x}" cy="${yFlip(bounds, y)}" r="1.7" fill="#9334e6"/><text x="${x + 2.3}" y="${yFlip(bounds, y)}" font-size="2.5" fill="#681da8">${escapeXml(caption)}</text></g>`,
       );
@@ -355,14 +419,15 @@ export function createMap(svg, venue) {
     };
 
     let placed = placeRouteLabels(labelFont);
-    applyView(floorId, placed.boxes);
+    const viewLabels = () => (routeActive && state.focusRoute ? placed.boxes : [...placed.boxes, ...floorLabelBoxes]);
+    applyView(floorId, viewLabels());
     if (routeActive && state.focusRoute) {
       for (let pass = 0; pass < 3; pass += 1) {
         const nextFont = readableFont(svg);
         if (Math.abs(nextFont - labelFont) < 0.15) break;
         labelFont = nextFont;
         placed = placeRouteLabels(labelFont);
-        applyView(floorId, placed.boxes);
+        applyView(floorId, viewLabels());
       }
     }
     labelBoxes.push(...placed.boxes);
