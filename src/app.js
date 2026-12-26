@@ -5,13 +5,10 @@ import { createMap, renderStack } from "./map.js";
 import { buildVenueFromFeatures, fetchIndoorFeatures } from "./live-venue.js";
 
 const EXAMPLES = [
-  "我在地下128號舖，去2樓140號舖",
-  "去140號舖",
-  "我在地下上落客貨處，去3樓 P301",
-  "我在地下128號舖，去2樓示範課室 R201",
-  "我在地下128號舖，去2樓辦公室A",
-  "去課室",
-  "找陳老師",
+  "我在1樓嬰兒護理室附近，去1樓 升降機 L1",
+  "我在地下上落客貨處附近，去1樓 嬰兒護理室",
+  "去洗手間",
+  "去升降機",
 ];
 
 const state = {
@@ -566,8 +563,8 @@ function examplesFor(venue) {
   if (venue?.venue?.nameZh === "時代廣場") return ["我在地庫一層 扶手電梯 E1附近，去地庫一層 樓梯 S1"];
   if (venue?.venue?.nameZh === "新城市廣場") {
     return [
-      "我在2樓 扶手電梯 E1附近，去2樓 扶手電梯 E2",
       "我在3樓 一期路徑 1 這端附近，去3樓 一期路徑 1 那端",
+      "我在2樓 扶手電梯 E1附近，去2樓 扶手電梯 E2",
       "我在2樓 一期樓梯 S1附近，去3樓 一期樓梯 S4",
     ];
   }
@@ -579,8 +576,14 @@ function examplesFor(venue) {
   return ["去洗手間", "我在入口附近", "去升降機"];
 }
 
+function updateTripHint(venue) {
+  const example = examplesFor(venue)[0] || "我在洗手間附近";
+  els.input.placeholder = `例如：${example}`;
+}
+
 function renderExamples() {
   els.examples.innerHTML = "";
+  updateTripHint(state.venue);
   for (const example of examplesFor(state.venue)) {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -701,6 +704,7 @@ function showOutdoor(place, message) {
   els.mapMode.textContent = "這個地點沒有可顯示的室內平面圖。";
   els.closures.innerHTML = "";
   els.examples.innerHTML = "";
+  els.input.placeholder = "例如：我在洗手間附近";
   setUnderstand(message);
   updatePositionStatus();
 }
@@ -726,7 +730,7 @@ async function loadNamedPlace(name) {
     const name = venue.venue.nameZh;
     const banner =
       name === "淘大商場"
-        ? "淘大商場用地政總署三維室內地圖。公開資料沒有商戶名稱、真實車位編號、課室、教師目錄或即時維修。示範車位、示範上車點和示範課室都已標明。可以說舖號，也可以說附近的洗手間或升降機。路線預設升降機和扶手電梯可用，請以現場指示為準。"
+        ? "淘大商場用地政總署三維室內地圖。公開資料沒有商戶名稱、真實車位編號、課室、教師目錄或即時維修。示範車位、示範上車點和示範課室都已標明。可以說附近的育嬰室、洗手間或升降機。路線預設升降機和扶手電梯可用，請以現場指示為準。"
         : name === "海港城"
           ? "海港城用地政總署三維行人道路網。圖上畫的是已測路徑，不是商舖輪廓。室內路徑目前只有地下至3樓。地下也畫了商場附近的廣東道和海防道。OpenStreetMap 點只有在標了一個樓層、而且距離路徑 12 米內，才會放到圖上，例如地下 Van Cleef & Arpels、地下 Piaget 和3樓北京樓。路徑別名裏的星光行、港威商場和奧麗香港酒店行人道也可以用來定位。Gucci、Chanel 等 OpenStreetMap 點離路徑太遠，所以沒有放上圖。沒有樓層的商戶點也不能定位。商場內的地下路徑並未全部相連。如果來源資料裏的室外行人道比較短，路線會走那段街，不會改走沒有畫出來的室內通道。沒有即時狀態。"
           : name === "海趣坊"

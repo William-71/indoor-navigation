@@ -379,7 +379,7 @@ function resolveSide(venue, text, role) {
       message:
         role === "dest"
           ? isAmoy(venue)
-            ? `未能在圖上找到「${text}」。淘大商場公開資料沒有商戶名、真實車位編號、課室和教師辦公室目錄。請改用舖號、圖上有的位置，或先選樓層再點地圖。`
+            ? `未能在圖上找到「${text}」。淘大商場公開資料沒有商戶名、真實車位編號、課室和教師辦公室目錄。請改用圖上有的位置，例如育嬰室、洗手間或升降機，或先選樓層再點地圖。`
             : `未能在${venueName(venue)}圖上找到「${text}」。可以改用圖上的商戶名、洗手間或入口，或先選樓層再點地圖。`
           : `未能確定起點「${text}」。可以說樓層，再加上附近的舖、洗手間或入口，或先選樓層再在地圖上點選。不需要知道舖號。`,
     };
@@ -443,7 +443,7 @@ export function understand(venue, text) {
 
   if (!trip.destText) {
     result.ok = false;
-    result.message = "請說出目的地。可以說舖號，也可以說圖上的位置，例如「去萬寧」或「去2樓140號舖」。";
+    result.message = "請說出目的地。可以說圖上的位置，例如「去萬寧」或「去洗手間」。";
     return result;
   }
 

@@ -158,6 +158,8 @@ for (const [file, query] of [
 const newTown = JSON.parse(fs.readFileSync(path.join(root, "public/data/new-town-plaza.json"), "utf8"));
 assert(newTown.places.some((place) => place.label === "3樓 一期路徑 1 這端" && place.source === "openstreetmap"), "Phase 1 path ends come from OpenStreetMap");
 assert(newTown.venue.graphNote.includes("一期和第三期"), "the page says the Phase 1 and Phase 3 paths are separate");
+assert(newTown.venue.graphNote.includes("12 米內"), "the page says no Phase 1 shop sits within 12 m of a drawn path");
+assert(!newTown.places.some((place) => /麥當勞|Apple Store|萬寧/.test(place.label)), "Phase 1 shops without a usable floor and path snap are not placed");
 const splitTown = understand(newTown, "我在2樓 扶手電梯 E1附近，去3樓 一期路徑 1 這端");
 assert(splitTown.ok, splitTown.message);
 const splitRoute = planRoute(buildIndex(newTown), splitTown.start.place.nodeId, splitTown.dest.place.nodeId, [], {
