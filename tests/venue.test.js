@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildIndex, planRoute } from "../src/route.js";
 import { detectFloor, understand } from "../src/parse.js";
+import { nearbyEscalatorName, unitMapLabel } from "../src/map.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ocean = JSON.parse(fs.readFileSync(path.join(root, "public/data/ocean-walk.json"), "utf8"));
@@ -97,6 +98,18 @@ for (const [venue, name, dest] of [
   assert(!escalator.ok, `${name} escalator phrase must ask which one`);
   assert(escalator.clarify?.needFloor || (escalator.clarify?.candidates || []).length > 1, `${name} asks which escalator or which floor`);
 }
+
+const shop134 = amoy.units.find((unit) => unit.unitNumber === "134" && unit.floorId === "1");
+assert(shop134, "Amoy map still has unit 134");
+assert(unitMapLabel(shop134, amoy.places) === "134", "an unnamed Amoy shop keeps its unit number on the map");
+const cinema = amoy.places.find((place) => place.label === "1樓 電影院");
+assert(cinema && !/號舖/.test(cinema.label), "the cinema keeps its source name");
+const escalatorE4 = amoy.places.find((place) => place.label === "1樓 扶手電梯 E4");
+assert(nearbyEscalatorName(amoy, escalatorE4).includes("洗手間"), "escalator E4 can be told apart by the nearby restroom");
+const escalatorE5 = amoy.places.find((place) => place.label === "1樓 扶手電梯 E5");
+assert(nearbyEscalatorName(amoy, escalatorE5) === "", "an escalator with no named place within 8 m keeps its own label");
+const festivalEscalator = festival.places.find((place) => place.label === "低層地下一樓 又一城扶手電梯 E11");
+assert(nearbyEscalatorName(festival, festivalEscalator) === "", "又一城 does not guess a shop beside an escalator that is not nearby");
 
 const nearby = understand(amoy, "我在地下128號舖附近，去2樓140號舖");
 assert(nearby.ok, nearby.message);

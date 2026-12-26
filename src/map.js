@@ -32,6 +32,60 @@ function ringPath(bounds, ring) {
   return d;
 }
 
+const GENERIC_NAME = /^(商店|shop|shops|store|零售店|retail|單位|走廊|corridor|通道)$/i;
+
+function plainName(label) {
+  const text = String(label || "")
+    .trim()
+    .replace(/^(地下|閣樓|低層地下[一二]樓|高層地下|港鐵層|地庫[一二]層|\d+樓)\s+/, "");
+  if (!text || /號舖/.test(text) || GENERIC_NAME.test(text)) return "";
+  return text;
+}
+
+export function realPlaceName(place, unit = null) {
+  for (const value of [place?.spokenLabel, place?.label, unit?.label, unit?.nameZh, unit?.nameEn]) {
+    const name = plainName(value);
+    if (name && name !== unit?.unitNumber && name !== place?.unitNumber) return name;
+  }
+  return "";
+}
+
+export function unitMapLabel(unit, places = []) {
+  const named = places.find((place) => place.unitId && place.unitId === unit.id && realPlaceName(place, unit));
+  return realPlaceName(named, unit) || realPlaceName(null, unit) || unit.unitNumber || "";
+}
+
+function pointOf(venue, place) {
+  const node = venue.nodes.find((item) => item.id === place.nodeId);
+  const x = Number.isFinite(place.x) ? place.x : node?.x;
+  const y = Number.isFinite(place.y) ? place.y : node?.y;
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  return { x, y };
+}
+
+export function nearbyEscalatorName(venue, place, maxM = 8) {
+  if (!/扶手電梯/.test(place?.label || "")) return "";
+  const origin = pointOf(venue, place);
+  if (!origin) return "";
+  let best = null;
+  for (const other of venue.places || []) {
+    if (other.id === place.id || other.floorId !== place.floorId) continue;
+    if (/扶手電梯/.test(other.label || "")) continue;
+    const unit = other.unitId ? (venue.units || []).find((item) => item.id === other.unitId) : null;
+    const name = realPlaceName(other, unit);
+    if (!name) continue;
+    const floor = (venue.floors || []).find((item) => item.id === other.floorId);
+    if (name === floor?.labelZh || name === venue.venue?.nameZh) continue;
+    const point = pointOf(venue, other);
+    if (!point) continue;
+    const dist = Math.hypot(origin.x - point.x, origin.y - point.y);
+    if (dist > maxM) continue;
+    const rank = other.kind === "connector" ? 1 : 0;
+    if (!best || rank < best.rank || (rank === best.rank && dist < best.dist)) best = { rank, dist, name };
+  }
+  return best?.name || "";
+}
+
 export function createMap(svg, venue) {
   const bounds = venue.bounds;
   const width = bounds.maxX - bounds.minX;
@@ -160,8 +214,10 @@ export function createMap(svg, venue) {
       const focused = focusIds.has(unit.id);
       if (focused && routeActive) continue;
       if (routeActive && state.focusRoute && !focused) continue;
+      const caption = unitMapLabel(unit, venue.places || []);
+      if (!caption) continue;
       parts.push(
-        `<text x="${cx}" y="${yFlip(bounds, cy)}" text-anchor="middle" dominant-baseline="middle" font-size="${focused ? 3.2 : 2.2}" fill="${focused ? "#202124" : "#9aa0a6"}">${escapeXml(unit.unitNumber || unit.label)}</text>`,
+        `<text x="${cx}" y="${yFlip(bounds, cy)}" text-anchor="middle" dominant-baseline="middle" font-size="${focused ? 3.2 : 2.2}" fill="${focused ? "#202124" : "#9aa0a6"}">${escapeXml(caption)}</text>`,
       );
     }
 
@@ -188,8 +244,12 @@ export function createMap(svg, venue) {
       const x = Number.isFinite(place.x) ? place.x : venue.nodes.find((n) => n.id === place.nodeId)?.x;
       const y = Number.isFinite(place.y) ? place.y : venue.nodes.find((n) => n.id === place.nodeId)?.y;
       if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+      const unit = place.unitId ? units.find((item) => item.id === place.unitId) : null;
+      const caption = realPlaceName(place, unit) || place.unitNumber || plainName(place.label) || String(place.label || "").replace(/^\S+\s/, "");
+      if (unit && (unit.category === "room" || unit.category === "foodservice") && unitMapLabel(unit, venue.places || [])) continue;
+      if (!caption) continue;
       parts.push(
-        `<g><circle cx="${x}" cy="${yFlip(bounds, y)}" r="1.7" fill="#9334e6"/><text x="${x + 2.3}" y="${yFlip(bounds, y)}" font-size="2.5" fill="#681da8">${escapeXml(place.label.replace(/^\S+\s/, ""))}</text></g>`,
+        `<g><circle cx="${x}" cy="${yFlip(bounds, y)}" r="1.7" fill="#9334e6"/><text x="${x + 2.3}" y="${yFlip(bounds, y)}" font-size="2.5" fill="#681da8">${escapeXml(caption)}</text></g>`,
       );
     }
     for (const place of venue.places.filter((p) => p.floorId === floorId && p.kind === "pickup")) {

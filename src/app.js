@@ -1,7 +1,7 @@
 import { understand } from "./parse.js";
 import { snapToVenue, venueCenter } from "./locate.js";
 import { buildIndex, nearestNode, planRoute } from "./route.js";
-import { createMap, renderStack } from "./map.js";
+import { createMap, nearbyEscalatorName, renderStack } from "./map.js";
 import { buildVenueFromFeatures, fetchIndoorFeatures } from "./live-venue.js";
 
 const EXAMPLES = [
@@ -85,7 +85,9 @@ function showChoices(resolution, role) {
   for (const place of resolution.candidates || []) {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.textContent = place.source === "demo-overlay" ? `${place.label}（示範）` : place.label;
+    const base = place.source === "demo-overlay" ? `${place.label}（示範）` : place.label;
+    const near = nearbyEscalatorName(state.venue, place);
+    btn.textContent = near ? `${base}，近${near}` : base;
     btn.addEventListener("click", () => {
       if (role === "start") state.start = place;
       else state.dest = place;
