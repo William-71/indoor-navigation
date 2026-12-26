@@ -24,7 +24,9 @@ assert(!catalog.indoorVenues.some((venue) => /海港城|Harbour City/i.test(`${v
 assert(harbour.venue.nameZh === "海港城", "Harbour City graph keeps the mall name");
 assert(harbour.floors.map((floor) => floor.labelZh).join(",") === "地下,1樓,2樓,3樓", "Harbour City paths only name the floors present in the pedestrian network");
 assert(harbour.places.some((place) => place.label === "地下 Van Cleef & Arpels" && place.source === "openstreetmap"), "a nearby OpenStreetMap shop is placed on the path map");
-assert(!harbour.places.some((place) => /Gucci/.test(place.label)), "Gucci is not placed because its OpenStreetMap point is far from the mapped path");
+assert(harbour.places.some((place) => place.label.includes("北京樓") && place.floorId === "3" && place.source === "openstreetmap"), "Peking Garden is placed because its floor-3 point sits near a mapped path");
+assert(harbour.places.some((place) => place.kind === "landmark" && /星光行/.test(place.label)), "a named pedestrian path can be used as a Harbour City place");
+assert(!harbour.places.some((place) => /Gucci|Chanel|Uniqlo/.test(place.label)), "shops far from the mapped path, or without a usable floor, are not placed");
 assert(!harbour.units.some((unit) => unit.unitNumber), "Harbour City paths do not invent shop numbers");
 
 const nearby = understand(amoy, "我在地下128號舖附近，去2樓140號舖");
@@ -64,6 +66,30 @@ const harbourRoute = planRoute(buildIndex(harbour), harbourTrip.start.place.node
 });
 assert(harbourRoute.ok, harbourRoute.message || "Harbour City route should follow the mapped paths");
 assert(harbourRoute.steps.some((step) => step.kind === "arrive" && step.text.includes("地下 Piaget")), "Harbour City arrival names the mapped shop");
+
+const harbourNearby = understand(harbour, "我在地下 Hermès 附近，去地下 Van Cleef & Arpels");
+assert(harbourNearby.ok, harbourNearby.message);
+assert(harbourNearby.start.place.label === "地下 Hermès", "a nearby Harbour City phrase locates the mapped shop without a shop number");
+const harbourNearbyRoute = planRoute(buildIndex(harbour), harbourNearby.start.place.nodeId, harbourNearby.dest.place.nodeId, [], {
+  start: harbourNearby.start.place.label,
+  end: harbourNearby.dest.place.label,
+});
+assert(harbourNearbyRoute.ok, harbourNearbyRoute.message || "nearby Harbour City route should follow the mapped paths");
+const harbourNodeIds = new Set(harbour.nodes.map((node) => node.id));
+assert(harbourNearbyRoute.nodeIds.length > 1, "the nearby Harbour City route has path nodes");
+assert(harbourNearbyRoute.nodeIds.every((id) => harbourNodeIds.has(id)), "the nearby Harbour City route only uses mapped path nodes");
+assert(harbourNearbyRoute.edges.every((edge) => harbourNodeIds.has(edge.from) && harbourNodeIds.has(edge.to)), "each drawn Harbour City route segment joins mapped path nodes");
+assert(harbourNearbyRoute.floors.length > 1, "Hermès and Van Cleef are on disconnected ground paths, so the route uses another floor");
+assert(harbourNearbyRoute.connectorsUsed.length > 0, "a Harbour City floor change names the mapped lift or escalator");
+
+const peking = understand(harbour, "我在3樓北京樓附近，去3樓 星光行扶手電梯 E22");
+assert(peking.ok, peking.message);
+assert(peking.start.place.label.includes("北京樓"), "nearby Peking Garden locates the floor-3 point");
+const pekingRoute = planRoute(buildIndex(harbour), peking.start.place.nodeId, peking.dest.place.nodeId, [], {
+  start: peking.start.place.label,
+  end: peking.dest.place.label,
+});
+assert(pekingRoute.ok, pekingRoute.message || "Peking Garden route should follow the mapped paths");
 
 const harbourMissing = understand(harbour, "去 Gucci");
 assert(!harbourMissing.ok, "a shop far from the mapped path is not invented");

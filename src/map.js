@@ -181,7 +181,7 @@ export function createMap(svg, venue) {
         `<g><rect x="${place.x - 1.5}" y="${yFlip(bounds, place.y) - 1.5}" width="3" height="3" fill="#0b8043"/><text x="${place.x + 2.2}" y="${yFlip(bounds, place.y)}" font-size="2.6" fill="#0b8043">示範${escapeXml(place.room)}</text></g>`,
       );
     }
-    for (const place of venue.places.filter((p) => p.floorId === floorId && p.kind === "shop")) {
+    for (const place of venue.places.filter((p) => p.floorId === floorId && (p.kind === "shop" || p.kind === "landmark"))) {
       const focused = state.endNode?.id === place.nodeId || state.startNode?.id === place.nodeId;
       if (routeActive && state.focusRoute && !focused) continue;
       if (focused && routeActive) continue;

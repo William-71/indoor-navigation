@@ -1120,7 +1120,7 @@ function pointInRing(ring, x, y) {
   return inside;
 }
 
-const WALK_CATS = new Set(["walkway", "lobby", "elevator", "stairs", "escalator", "ramp", "parking", "road", "steps"]);
+const WALK_CATS = new Set(["walkway", "lobby", "elevator", "lift", "stairs", "escalator", "ramp", "parking", "road", "steps"]);
 
 function kindName(kind) {
   return { lift: "升降機", escalator: "扶手電梯", stairs: "樓梯", ramp: "斜道" }[kind] || kind;

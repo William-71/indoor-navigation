@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Build a Harbour City walk graph from the Lands 3D Pedestrian Network.
 
-Shop points come from OpenStreetMap only when the point is on a mapped floor
-and within 12 m of a mapped path. The official floor-plan PDF is a drawing,
-not a coordinate path network, and is not traced into this graph.
+Shop points come from OpenStreetMap only when the point names one mapped floor
+and sits within 12 m of a mapped path. Named path aliases from the pedestrian
+network are kept as places. The official floor-plan PDF is a drawing, not a
+coordinate path network, and is not traced into this graph.
 """
 
 import json
@@ -37,6 +38,7 @@ FLOOR_BY_ZH = {"地下": "G", "一樓": "1", "1樓": "1", "二樓": "2", "2樓":
 KIND = {1: "walk", 8: "escalator", 10: "lift", 11: "ramp", 12: "stairs", 15: "walk", 16: "escalator", 18: "lift", 19: "ramp", 20: "stairs"}
 KIND_ZH = {"walk": "通道", "escalator": "扶手電梯", "lift": "升降機", "stairs": "樓梯", "ramp": "斜道"}
 KIND_PREFIX = {"lift": "L", "escalator": "E", "stairs": "S", "ramp": "R"}
+GENERIC_PATH_ALIAS = {"", "行人道", "扶手電梯", "樓梯", "斜道", "升降機", "地下", "一樓", "1樓", "二樓", "2樓", "三樓", "3樓", "G/F", "1/F", "2/F", "3/F", "Footway", "Escalator", "Staircase", "Ramp", "Lift"}
 
 
 def get_json(url, headers=None):
@@ -175,6 +177,23 @@ def convex_hull(points):
     return lower[:-1] + upper[:-1]
 
 
+def osm_floor(tags):
+    ref = (tags.get("level:ref") or "").strip().upper()
+    level = (tags.get("level") or "").strip().upper()
+    raw = ref or level
+    if not raw or any(sep in raw for sep in (";", "-", ",")):
+        return None
+    if raw in ("G", "GF", "G/F", "0"):
+        return "G"
+    if raw in ("1", "1/F", "L1"):
+        return "1"
+    if raw in ("2", "2/F", "L2"):
+        return "2"
+    if raw in ("3", "3/F", "L3"):
+        return "3"
+    return None
+
+
 def osm_shops(poly_hk):
     bbox = "114.164,22.294,114.170,22.300"
     req = urllib.request.Request(
@@ -188,18 +207,11 @@ def osm_shops(poly_hk):
         if el.tag != "node":
             continue
         tags = {t.get("k"): t.get("v") for t in el.findall("tag")}
-        if not tags.get("name") or not (tags.get("shop") or tags.get("amenity")):
+        if not tags.get("name"):
             continue
-        floor_id = None
-        ref = (tags.get("level:ref") or "").upper()
-        if ref in ("G", "GF", "G/F"):
-            floor_id = "G"
-        elif ref in ("1", "1/F", "L1"):
-            floor_id = "1"
-        elif ref in ("2", "2/F", "L2"):
-            floor_id = "2"
-        elif ref in ("3", "3/F", "L3"):
-            floor_id = "3"
+        if not (tags.get("shop") or tags.get("amenity") or tags.get("level") or tags.get("level:ref")):
+            continue
+        floor_id = osm_floor(tags)
         if not floor_id:
             continue
         lon, lat = float(el.get("lon")), float(el.get("lat"))
@@ -313,7 +325,10 @@ def main():
                 b = node
                 meters = round(math.hypot(a["x"] - b["x"], a["y"] - b["y"]), 2)
                 kind = "walk" if a["floorId"] == b["floorId"] else item["kind"]
-                edges.append({"from": prev, "to": nid, "kind": kind, "meters": max(meters, 0.4)})
+                edge = {"from": prev, "to": nid, "kind": kind, "meters": max(meters, 0.4)}
+                if kind != "walk":
+                    edge["routeId"] = item["id"]
+                edges.append(edge)
             prev = nid
             if floor_id not in floors_touched:
                 floors_touched.append(floor_id)
@@ -348,6 +363,37 @@ def main():
                         node["category"] = units[-1]["category"]
                         node["label"] = item["alias"] or KIND_ZH.get(item["kind"], "通道")
 
+        alias = item["alias"]
+        if item["kind"] == "walk" and alias and alias not in GENERIC_PATH_ALIAS:
+            for fid in floors_touched:
+                unit_ids = [f"u-{item['id']}-{fid}"]
+                landing = next((n for n in nodes if n["floorId"] == fid and n["unitId"] in unit_ids), None)
+                if not landing:
+                    landing = next((n for n in nodes if n["floorId"] == fid and any(math.hypot(n["x"] - px, n["y"] - py) < 0.4 for px, py in by_floor.get(fid, []))), None)
+                if not landing:
+                    continue
+                floor_label = next(f["labelZh"] for f in FLOORS if f["id"] == fid)
+                label = alias if floor_label in alias or alias.endswith("樓") else f"{floor_label} {alias}"
+                place_id = f"path-{item['id']}-{fid}"
+                if any(place["id"] == place_id for place in connector_places):
+                    continue
+                connector_places.append(
+                    {
+                        "id": place_id,
+                        "kind": "landmark",
+                        "label": label,
+                        "floorId": fid,
+                        "nodeId": landing["id"],
+                        "unitId": landing.get("unitId"),
+                        "connectorCode": None,
+                        "x": landing["x"],
+                        "y": landing["y"],
+                        "aliases": [a for a in [alias, item["aliasEn"], label, alias.replace("行人道", "").strip(), alias.replace("二樓", "").replace("三樓", "").replace("一樓", "").strip()] if a],
+                        "source": "landsd-pedestrian",
+                        "note": "名稱來自地政總署行人道路網的路徑別名，不是現場指示牌，也沒有即時狀態。",
+                    }
+                )
+
         if item["kind"] != "walk" and len(floors_touched) >= 1:
             prefix = KIND_PREFIX[item["kind"]]
             code_counts[prefix] += 1
@@ -358,6 +404,7 @@ def main():
             unit_ids = [f"u-{item['id']}-{fid}" for fid in floors_touched]
             connectors.append(
                 {
+                    "routeId": item["id"],
                     "id": f"{item['kind']}-{code}",
                     "kind": item["kind"],
                     "nameZh": f"{name} {code}",
@@ -402,7 +449,21 @@ def main():
                 if 0 < gap <= JOIN_M:
                     edges.append({"from": a["id"], "to": b["id"], "kind": "walk", "meters": round(gap, 2)})
 
-    places = list(connector_places)
+    deduped = []
+    seen_landmarks = set()
+    for place in connector_places:
+        if place["kind"] == "landmark":
+            key = (place["floorId"], place["label"])
+            if key in seen_landmarks:
+                continue
+            seen_landmarks.add(key)
+        deduped.append(place)
+    connector_by_route = {connector.pop("routeId"): connector["id"] for connector in connectors if connector.get("routeId")}
+    for edge in edges:
+        route_id = edge.pop("routeId", None)
+        if route_id and route_id in connector_by_route:
+            edge["connectorId"] = connector_by_route[route_id]
+    places = deduped
     shop_notes = []
     for shop in osm_shops(poly):
         floor_nodes = [n for n in nodes if n["floorId"] == shop["floorId"]]
@@ -416,6 +477,13 @@ def main():
         floor_label = next(f["labelZh"] for f in FLOORS if f["id"] == shop["floorId"])
         label = f"{floor_label} {shop['name']}"
         aliases = [shop["name"], shop["nameEn"], shop["nameZh"], label]
+        chinese = "".join(ch for ch in shop["name"] if "\u4e00" <= ch <= "\u9fff")
+        english = " ".join(part for part in shop["name"].replace("　", " ").split() if not any("\u4e00" <= ch <= "\u9fff" for ch in part))
+        for extra in (chinese, english):
+            if extra and extra not in aliases:
+                aliases.append(extra)
+        if "Hermès" in shop["name"] and "Hermes" not in aliases:
+            aliases.append("Hermes")
         places.append(
             {
                 "id": f"osm-{shop['osmId']}",
