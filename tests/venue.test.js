@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildIndex, planRoute } from "../src/route.js";
-import { detectFloor, groupRestroomChoices, readablePlaceLabel, understand } from "../src/parse.js";
+import { detectFloor, groupRestroomChoices, prepareVenueLabels, readablePlaceLabel, understand } from "../src/parse.js";
 import { nearbyEscalatorName, unitMapLabel } from "../src/map.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -299,8 +299,7 @@ for (const [file, query] of [
   ["new-town-plaza.json", "我在2樓 一期樓梯 S1附近，去3樓 一期樓梯 S4"],
   ["festival-walk.json", "我在低層地下一樓 Apple Store附近，去低層地下一樓 麥當勞 McDonald's"],
   ["festival-walk.json", "我在Apple Store附近，去麥當勞"],
-  ["elements.json", "我在圓方地下附近，去地下 九龍站總站 Kowloon Station Terminus · OSM 10797096818"],
-  ["elements.json", "我在圓方地下附近，去地下 九龍站總站 Kowloon Station Terminus · OSM 10797096815"],
+  ["elements.json", "我在圓方地下附近，去地下 九龍站總站（九龍站西北側）"],
   ["olympian-city.json", "我在高層地下 Moshi Ron附近，去高層地下 The Korner"],
   ["olympian-city.json", "我在地下 麥當勞 McDonald's附近，去平台 奧海城三期"],
   ["whampoa.json", "我在1樓 茶木 TeaWood附近，去1樓 升降機 L1"],
@@ -384,5 +383,35 @@ assert(festivalSimplified.clarify?.role === "dest" && festivalSimplified.clarify
 const olympian = JSON.parse(fs.readFileSync(path.join(root, "public/data/olympian-city.json"), "utf8"));
 const olympianSimplified = understand(olympian, "我在高层地下 Moshi Ron附近，去高层地下 The Korner");
 assert(olympianSimplified.ok && olympianSimplified.start.place.label === "高層地下 Moshi Ron" && olympianSimplified.dest.place.label === "高層地下 The Korner", "高层地下 names the same mapped floor as 高層地下");
+
+const elements = JSON.parse(fs.readFileSync(path.join(root, "public/data/elements.json"), "utf8"));
+const terminusAsk = understand(elements, "我在圓方地下附近，去九龍站總站");
+assert(!terminusAsk.ok && terminusAsk.clarify?.role === "dest", "九龍站總站 asks which mapped terminus point");
+const terminusLabels = (terminusAsk.clarify.candidates || []).map((place) => readablePlaceLabel(elements, place));
+assert(terminusLabels.length === 8, "Elements lists the eight mapped terminus points");
+assert(new Set(terminusLabels).size === terminusLabels.length, "each terminus choice has its own readable name");
+assert(terminusLabels.every((label) => label.startsWith("地下 九龍站總站") && !/OSM|\d{6,}/.test(label)), "terminus choices keep the readable name and do not show an OSM id");
+assert(terminusLabels.some((label) => /九龍站|漾日居|圓方地下/.test(label)), "duplicate terminus points are told apart by a nearby mapped landmark");
+const terminusPick = terminusAsk.clarify.candidates.find((place) => place.id === "osm-10797096818");
+const terminusShown = readablePlaceLabel(elements, terminusPick);
+const terminusTrip = understand(elements, `我在圓方地下附近，去${terminusShown}`);
+assert(terminusTrip.ok && terminusTrip.dest.place.id === "osm-10797096818", "the landmark name selects that one mapped terminus point");
+assert(readablePlaceLabel(elements, terminusTrip.dest.place) === terminusShown, "the destination keeps the landmark name");
+assert(!(terminusTrip.notes || []).some((note) => /OSM\s*\d+|節點\s*\d+/.test(note)), "the Elements note does not print an OpenStreetMap node number");
+const terminusRoute = planRoute(buildIndex(elements), terminusTrip.start.place.nodeId, terminusTrip.dest.place.nodeId, [], {
+  start: readablePlaceLabel(elements, terminusTrip.start.place),
+  end: terminusShown,
+});
+assert(terminusRoute.ok, terminusRoute.message || "the named terminus point should route");
+assert(terminusRoute.steps.some((step) => step.kind === "arrive" && step.text.includes(terminusShown) && !/OSM|\d{6,}/.test(step.text)), "arrival names the terminus without an OSM id");
+
+for (const file of ["elements.json", "olympian-city.json", "cityplaza.json", "festival-walk.json", "new-town-plaza.json", "whampoa.json"]) {
+  const graph = JSON.parse(fs.readFileSync(path.join(root, "public/data", file), "utf8"));
+  prepareVenueLabels(graph);
+  assert(graph.places.every((place) => !/OSM\s*\d+/.test(place.label) && !/OSM\s*\d+/.test(place.spokenLabel || "")), `${file} labels do not show OSM ids`);
+  assert(graph.places.every((place) => !/節點\s*\d+/.test(place.note || "")), `${file} notes do not print OpenStreetMap node numbers`);
+}
+const olympianPlain = understand(olympian, "我在 Moshi Ron 附近，去 The Korner");
+assert(olympianPlain.ok && !(olympianPlain.notes || []).some((note) => /節點\s*\d+/.test(note)), "Olympian City notes say OpenStreetMap without a node number");
 
 console.log("venue tests passed");

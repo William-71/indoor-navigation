@@ -118,20 +118,177 @@ function chineseCore(label, floorName) {
   return chinese && chinese !== plain ? chinese : "";
 }
 
-export function readablePlaceLabel(venue, place) {
-  const label = String(place?.label || "");
+const OSM_MARK = /\s*[·•]\s*OSM\s*\d+\b/gi;
+
+export function stripOsmMark(text) {
+  return String(text || "")
+    .replace(OSM_MARK, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+export function publicPlaceNote(note) {
+  return String(note || "")
+    .replace(/OpenStreetMap\s*節點\s*\d+/g, "OpenStreetMap")
+    .replace(/節點\s*\d+/g, "OpenStreetMap")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+function osmIdOf(place) {
+  const fromLabel = String(place?.label || "").match(/OSM\s*(\d+)/i);
+  if (fromLabel) return fromLabel[1];
+  const fromId = String(place?.id || "").match(/^osm-(\d+)$/i);
+  return fromId ? fromId[1] : "";
+}
+
+function floorNameOf(venue, place) {
+  return (venue?.floors || []).find((item) => item.id === place?.floorId)?.labelZh || "";
+}
+
+function basePlaceName(venue, place) {
+  const label = stripOsmMark(place?.label || "");
   if (!label) return "";
-  const floor = (venue?.floors || []).find((item) => item.id === place.floorId);
-  const floorName = floor?.labelZh || "";
+  const floorName = floorNameOf(venue, place);
+  const chinese = chineseCore(label, floorName);
+  if (chinese) return floorName ? `${floorName} ${chinese}` : chinese;
+  return label;
+}
+
+function shortLandmarkName(venue, place) {
+  const base = basePlaceName(venue, place);
+  const floorName = floorNameOf(venue, place);
+  if (floorName && base.startsWith(`${floorName} `)) return base.slice(floorName.length + 1);
+  return base;
+}
+
+function placePoint(venue, place) {
+  if (Number.isFinite(place?.x) && Number.isFinite(place?.y)) return { x: place.x, y: place.y };
+  const node = (venue?.nodes || []).find((item) => item.id === place?.nodeId);
+  if (node && Number.isFinite(node.x) && Number.isFinite(node.y)) return { x: node.x, y: node.y };
+  return null;
+}
+
+function compassSide(dx, dy) {
+  const angle = (Math.atan2(dx, dy) * 180) / Math.PI;
+  const dirs = ["北", "東北", "東", "東南", "南", "西南", "西", "西北"];
+  return `${dirs[Math.round(((angle + 360) % 360) / 45) % 8]}側`;
+}
+
+function nearbyLandmarks(venue, place, peerIds) {
+  const origin = placePoint(venue, place);
+  if (!origin) return [];
+  const byName = new Map();
+  for (const other of venue?.places || []) {
+    if (!other || other.id === place.id || peerIds.has(other.id) || other.floorId !== place.floorId) continue;
+    const name = shortLandmarkName(venue, other);
+    if (!name) continue;
+    const point = placePoint(venue, other);
+    if (!point) continue;
+    const dist = Math.hypot(point.x - origin.x, point.y - origin.y);
+    const prev = byName.get(name);
+    if (prev && prev.dist <= dist) continue;
+    byName.set(name, {
+      name,
+      dist,
+      side: compassSide(origin.x - point.x, origin.y - point.y),
+      point,
+    });
+  }
+  return [...byName.values()].sort((a, b) => a.dist - b.dist || a.name.localeCompare(b.name, "zh"));
+}
+
+function landmarkPhrase(venue, place, peers, depth) {
+  const peerIds = new Set(peers.map((item) => item.id));
+  const nearby = nearbyLandmarks(venue, place, peerIds);
+  if (!nearby.length) return "";
+  const parts = nearby.slice(0, depth).map((item) => `${item.name}${item.side}`);
+  if (depth === 1) {
+    const nearest = nearby[0];
+    const ranked = peers
+      .map((peer) => {
+        const point = placePoint(venue, peer);
+        return point ? { id: peer.id, dist: Math.hypot(point.x - nearest.point.x, point.y - nearest.point.y) } : null;
+      })
+      .filter(Boolean)
+      .sort((a, b) => a.dist - b.dist);
+    if (ranked[0]?.id === place.id && ranked[1] && ranked[1].dist - ranked[0].dist > 0.5) {
+      return `${nearest.name}${nearest.side}，最近`;
+    }
+  }
+  return parts.join("，");
+}
+
+function distinguishedPlaceName(venue, place, base, peers) {
+  for (const depth of [1, 2, 3]) {
+    const labels = peers.map((peer) => {
+      const phrase = landmarkPhrase(venue, peer, peers, depth);
+      return phrase ? `${base}（${phrase}）` : "";
+    });
+    if (labels.every(Boolean) && new Set(labels).size === labels.length) {
+      const phrase = landmarkPhrase(venue, place, peers, depth);
+      return `${base}（${phrase}）`;
+    }
+  }
+  const osm = osmIdOf(place);
+  return osm ? `${base}（OSM ${osm}）` : base;
+}
+
+function preferredPlaceName(venue, place) {
+  const label = stripOsmMark(place?.label || "");
+  if (!label) return "";
+  const floorName = floorNameOf(venue, place);
   const chinese = chineseCore(label, floorName);
   if (!chinese) return label;
   const short = floorName ? `${floorName} ${chinese}` : chinese;
   const clash = (venue?.places || []).some((other) => {
     if (!other || other.id === place.id) return false;
-    const otherFloor = (venue.floors || []).find((item) => item.id === other.floorId);
-    return chineseCore(other.label, otherFloor?.labelZh || "") === chinese || other.label === short;
+    const otherLabel = stripOsmMark(other.label || "");
+    const otherFloor = floorNameOf(venue, other);
+    return chineseCore(otherLabel, otherFloor) === chinese || otherLabel === short;
   });
   return clash ? label : short;
+}
+
+export function readablePlaceLabel(venue, place) {
+  if (place?.spokenLabel && venue?.labelsPrepared) return place.spokenLabel;
+  const preferred = preferredPlaceName(venue, place);
+  if (!preferred) return "";
+  const peers = (venue?.places || []).filter((other) => other && preferredPlaceName(venue, other) === preferred);
+  if (peers.length < 2) return preferred;
+  return distinguishedPlaceName(venue, place, basePlaceName(venue, place) || preferred, peers);
+}
+
+export function prepareVenueLabels(venue) {
+  if (!venue?.places) return venue;
+  if (venue.labelsPrepared) return venue;
+  for (const place of venue.places) {
+    const osm = osmIdOf(place);
+    const original = place.label;
+    place.label = stripOsmMark(place.label);
+    place.aliases = [...new Set((place.aliases || []).map((alias) => stripOsmMark(alias)).filter(Boolean))];
+    if (original && original !== place.label && !place.aliases.includes(original)) place.aliases.push(original);
+    if (osm && !place.aliases.includes(osm)) place.aliases.push(osm);
+    if (place.note) place.note = publicPlaceNote(place.note);
+  }
+  const preferred = new Map();
+  const groups = new Map();
+  for (const place of venue.places) {
+    const name = preferredPlaceName(venue, place);
+    preferred.set(place.id, name);
+    if (!groups.has(name)) groups.set(name, []);
+    groups.get(name).push(place);
+  }
+  for (const place of venue.places) {
+    const name = preferred.get(place.id) || "";
+    const peers = groups.get(name) || [];
+    const shown = peers.length > 1 ? distinguishedPlaceName(venue, place, basePlaceName(venue, place) || name, peers) : name;
+    place.spokenLabel = shown;
+    if (shown && !place.aliases.includes(shown)) place.aliases.push(shown);
+    if (name && !place.aliases.includes(name)) place.aliases.push(name);
+  }
+  venue.labelsPrepared = true;
+  return venue;
 }
 
 function stripFloorWords(text, venue = null) {
@@ -192,6 +349,12 @@ function unitScore(placeUnit, queryUnit) {
 function aliasContained(query, alias) {
   if (!alias || alias.length < 2 || !query.includes(alias)) return false;
   if (alias.length === 2 && query !== alias && !query.endsWith(alias) && !query.startsWith(alias)) return false;
+  // 「九龍站總站」 must not match the shorter alias 「九龍站」.
+  const at = query.indexOf(alias);
+  const after = query.slice(at + alias.length);
+  if (/[\u4e00-\u9fff]$/.test(alias) && /^[\u4e00-\u9fff]/.test(after)) return false;
+  // 「Kowloon Station」 must not match 「Kowloon Station Terminus」.
+  if (/[a-z0-9]$/i.test(alias) && /^\s+[a-z0-9]/i.test(after)) return false;
   // 「1樓111」 must not match the shorter alias 「1樓11」.
   const shopAlias = alias.match(/^(.*?)(\d+[a-z]?(?:[-&]\d+[a-z]?)*)$/i);
   if (shopAlias) {
@@ -292,7 +455,7 @@ export function findPlaces(venue, query, floorId = null) {
     if (gender === "female" && place.kind === "amenity" && restroomKind(place) !== "female") continue;
     let score = 0;
     const foldedQuery = foldName(q);
-    const aliases = [place.label, ...(place.aliases || [])].map((a) => foldName(a));
+    const aliases = [place.label, place.spokenLabel, readablePlaceLabel(venue, place), ...(place.aliases || [])].map((a) => foldName(a));
     if (unit) {
       // A typed shop number is exact. Do not let a shorter alias steal 「111」 as 「11」 or 「1」.
       score = Math.max(score, unitScore(place.unitNumber, unit));
@@ -356,7 +519,7 @@ function rangeLandmark(text) {
   const raw = normalize(text);
   const patterns = [
     /^(?:我(?:而家|現在)?)?(?:在|喺)?\s*(.+?)\s*(?:附近|旁邊|隔離|對出|一帶|範圍)$/,
-    /(?:靠近|接近|近)\s*(.+)$/,
+    /^(?:靠近|接近|近)\s*(.+)$/,
   ];
   for (const re of patterns) {
     const match = raw.match(re);
@@ -419,7 +582,7 @@ function resolveNearby(venue, text, role, floorId) {
   const useFloor = floorId || (landmarkFloor.length === 1 ? landmarkFloor[0] : null);
   if (/升降機|升降机|電梯|电梯|扶手電梯|扶手电梯|樓梯|楼梯|lift|escalator/i.test(landmark) && !extractConnectorCode(landmark)) {
     const asked = resolveUnnamedConnector(venue, landmark, role, useFloor, text, true);
-    if (asked.status === "ok") return nearbyHit(asked.place, text);
+    if (asked.status === "ok") return nearbyHit(venue, asked.place, text);
     return asked;
   }
   const query = stripFloorWords(landmark, venue) || landmark;
@@ -438,15 +601,15 @@ function resolveNearby(venue, text, role, floorId) {
   if (matches.length > 1 && nodes.size > 1) {
     return clarify(role, `「${text}」只說了附近範圍，圖上有多於一個相符位置。你靠近哪一個？`, matches.slice(0, 24));
   }
-  return nearbyHit(matches[0], text);
+  return nearbyHit(venue, matches[0], text);
 }
 
-function nearbyHit(place, text) {
+function nearbyHit(venue, place, text) {
   return {
     status: "ok",
     place: {
       ...place,
-      note: `起點或目的地按「${text}」對到圖上的${place.label}。這是附近範圍的對位，不是實地測量的精確位置。`,
+      note: `起點或目的地按「${text}」對到圖上的${readablePlaceLabel(venue, place)}。這是附近範圍的對位，不是實地測量的精確位置。`,
     },
   };
 }
@@ -554,6 +717,7 @@ function resolveSide(venue, text, role) {
 }
 
 export function understand(venue, text) {
+  prepareVenueLabels(venue);
   const trip = splitTrip(text);
   const result = {
     input: text,
@@ -605,7 +769,7 @@ export function understand(venue, text) {
     const shown = readablePlaceLabel(venue, side.place);
     if (shown && shown !== side.place.label) side.place = { ...side.place, note: side.place.note.split(side.place.label).join(shown) };
   }
-  if (result.dest.place?.note) result.notes.push(result.dest.place.note);
+  if (result.dest.place?.note) result.notes.push(publicPlaceNote(result.dest.place.note));
 
   // Ask only one clarifying question, start first.
   if (result.start?.status === "ambiguous") {

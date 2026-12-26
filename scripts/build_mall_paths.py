@@ -675,16 +675,10 @@ def build_mall(mall):
             skipped_far += 1
             continue
         snapped.append((shop, best, gap, sx, sy))
-    name_counts = {}
-    for shop, _best, _gap, _sx, _sy in snapped:
-        key = (shop["floorId"], shop["name"])
-        name_counts[key] = name_counts.get(key, 0) + 1
     for shop, best, gap, sx, sy in snapped:
         floor_label = floors_by_id[shop["floorId"]]["labelZh"]
         label = f"{floor_label} {shop['name']}"
-        if name_counts[(shop["floorId"], shop["name"])] > 1:
-            label = f"{label} · OSM {shop['osmId']}"
-        aliases = [shop["name"], shop["nameEn"], shop["nameZh"], label]
+        aliases = [shop["name"], shop["nameEn"], shop["nameZh"], label, str(shop["osmId"])]
         places.append(
             {
                 "id": f"osm-{shop['osmId']}",
@@ -697,7 +691,7 @@ def build_mall(mall):
                 "y": sy,
                 "aliases": [a for a in aliases if a],
                 "source": "openstreetmap",
-                "note": f"位置來自 OpenStreetMap 節點 {shop['osmId']}，並接到 {gap:.1f} 米內最近的地政總署行人路徑。這不是現場即時商戶狀態。",
+                "note": f"位置來自 OpenStreetMap，並接到 {gap:.1f} 米內最近的地政總署行人路徑。這不是現場即時商戶狀態。",
             }
         )
         shop_notes.append(label)

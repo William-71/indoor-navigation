@@ -122,7 +122,7 @@ def add_path_ends(venue, node_index):
                     "y": node["y"],
                     "aliases": [label, f"一期路徑 {index} {end_name}", f"一期路徑{index}{end_name}"],
                     "source": "openstreetmap",
-                    "note": f"這端來自 OpenStreetMap 節點 {osm_ref}。路徑編號是按連通路徑編的，不是現場指示牌。",
+                    "note": "這端來自 OpenStreetMap。路徑編號是按連通路徑編的，不是現場指示牌。",
                 }
             )
 

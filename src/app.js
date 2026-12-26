@@ -1,4 +1,4 @@
-import { groupRestroomChoices, readablePlaceLabel, understand } from "./parse.js";
+import { groupRestroomChoices, prepareVenueLabels, publicPlaceNote, readablePlaceLabel, understand } from "./parse.js";
 import { snapToVenue, venueCenter } from "./locate.js";
 import { buildIndex, nearestNode, planRoute } from "./route.js";
 import { createMap, nearbyEscalatorName, renderStack } from "./map.js";
@@ -105,30 +105,30 @@ function choiceButton(place, role, shortLabel = "") {
     const pendingStart = state.pending?.startText || "";
     // The sentence already named the other end. Keep asking for it instead of dropping it.
     if (role === "start" && pendingDest && state.dest?.label !== pendingDest) {
-      els.input.value = `我在${place.label}，去${pendingDest}`;
+      els.input.value = `我在${shownName(place)}，去${pendingDest}`;
       applyUnderstanding(understand(state.venue, els.input.value));
       // A finished route already shows the destination floor. Do not pull the map back to the start.
       if (!state.route?.ok) showChosenPlace(place);
       return;
     }
     if (role === "dest" && pendingStart && state.start?.label !== pendingStart) {
-      els.input.value = `我在${pendingStart}，去${place.label}`;
+      els.input.value = `我在${pendingStart}，去${shownName(place)}`;
       applyUnderstanding(understand(state.venue, els.input.value));
       if (!state.route?.ok) showChosenPlace(place);
       return;
     }
     updatePositionStatus();
     if (state.start && state.dest) {
-      els.input.value = `我在${state.start.label}，去${state.dest.label}`;
+      els.input.value = `我在${shownName(state.start)}，去${shownName(state.dest)}`;
       compute();
       return;
     }
     if (!state.start) {
-      els.input.value = `去${place.label}`;
+      els.input.value = `去${shownName(place)}`;
       setUnderstand(`已選擇${shownName(place)}。還需要起點才能計算路線。`);
     } else {
       state.dest = null;
-      els.input.value = `我在${place.label}`;
+      els.input.value = `我在${shownName(place)}`;
       setUnderstand(`已選擇${shownName(place)}。還需要目的地才能計算路線。`);
     }
     // Put the chosen start or destination on the map. Floor alone does not draw the pin.
@@ -242,7 +242,7 @@ function renderClosures() {
 function placeNote(place) {
   if (!place) return "";
   if (place.source === "demo-overlay") return place.note || "這是示範紀錄，不是現場真實資料。";
-  if (place.note) return place.note;
+  if (place.note) return publicPlaceNote(place.note);
   return "";
 }
 
@@ -320,7 +320,7 @@ function renderRoute() {
     renderFloors();
     if (arriveIndex >= 0 && els.steps.children[arriveIndex]) els.steps.children[arriveIndex].classList.add("active");
     showStepFloorChange(null);
-    els.mapMode.textContent = `正在看${floorLabel(state.floorId)}。${state.dest?.label || ""}`.trim();
+    els.mapMode.textContent = `正在看${floorLabel(state.floorId)}。${shownName(state.dest)}`.trim();
     revealRouteMap();
   }
 }
@@ -584,7 +584,7 @@ function applySnapFloor(floorId) {
   els.geoStatus.textContent = `起點：${shownName(state.start)}。樓層由你選擇。`;
   updatePositionStatus();
   if (state.dest) compute();
-  else map.setRoute(null, node, null, { start: state.start?.label || "", end: state.dest?.label || "" });
+  else map.setRoute(null, node, null, { start: shownName(state.start), end: shownName(state.dest) });
 }
 
 function updatePositionStatus() {
@@ -679,7 +679,7 @@ function examplesFor(venue) {
     ];
   }
   if (venue?.venue?.nameZh === "又一城") return ["我在低層地下一樓 Apple Store附近，去低層地下一樓 麥當勞 McDonald's"];
-  if (venue?.venue?.nameZh === "圓方") return ["我在圓方地下附近，去地下 九龍站總站 Kowloon Station Terminus · OSM 10797096818"];
+  if (venue?.venue?.nameZh === "圓方") return ["我在圓方地下附近，去九龍站總站"];
   if (venue?.venue?.nameZh === "奧海城") return ["我在高層地下 Moshi Ron附近，去高層地下 The Korner"];
   if (venue?.venue?.nameZh === "黃埔") return ["我在1樓 茶木 TeaWood附近，去1樓 升降機 L1"];
   if (venue?.venue?.nameZh === "淘大商場") return EXAMPLES;
@@ -742,8 +742,8 @@ function mountMap(venue) {
     if (state.start && state.dest) compute();
     else {
       map.setRoute(state.route, state.start ? nodeById(state.start.nodeId) : null, state.dest ? nodeById(state.dest.nodeId) : null, {
-        start: state.start?.label || "",
-        end: state.dest?.label || "",
+        start: shownName(state.start),
+        end: shownName(state.dest),
       });
     }
   });
@@ -759,6 +759,7 @@ function clearTripIfPlaceChanged(nextName) {
 }
 
 function showIndoor(venue, banner) {
+  prepareVenueLabels(venue);
   clearTripIfPlaceChanged(venue.venue.nameZh);
   state.outdoor = null;
   state.venue = venue;

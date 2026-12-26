@@ -37,6 +37,7 @@ const GENERIC_NAME = /^(商店|shop|shops|store|零售店|retail|單位|走廊|c
 function plainName(label) {
   const text = String(label || "")
     .trim()
+    .replace(/\s*[·•]\s*OSM\s*\d+\b/gi, "")
     .replace(/^(地下|閣樓|低層地下[一二]樓|高層地下|港鐵層|地庫[一二]層|\d+樓)\s+/, "");
   if (!text || /號舖/.test(text) || GENERIC_NAME.test(text)) return "";
   return text;
