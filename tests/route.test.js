@@ -421,6 +421,19 @@ assert(escalatorWhenLiftsClosed.end.floorId === "2", "escalator fallback still e
 const spanningEscalators = venue.connectors.filter((c) => c.kind === "escalator" && c.floors.includes("G") && c.floors.includes("1"));
 assert(spanningEscalators.length >= 10, "escalators whose landings touch across G/F and 1/F should be usable");
 
+const femaleToLift = routeBetween("地下 洗手間(女性) 1", "1樓 升降機 L1");
+const liftL1 = place("1樓 升降機 L1");
+const liftL46 = place("1樓 升降機 L46");
+assert(femaleToLift.end.id === liftL1.nodeId, "the female-restroom route ends on the 1樓 升降機 L1 node");
+assert(femaleToLift.end.id !== liftL46.nodeId, "the female-restroom route does not end on the 1樓 升降機 L46 node");
+assert(femaleToLift.steps.at(-1).kind === "arrive" && femaleToLift.steps.at(-1).text.includes("1樓 升降機 L1"), "the last step arrives at 1樓 升降機 L1");
+assert(!femaleToLift.steps.at(-1).text.includes("L46"), "the last step does not rename the L1 destination as L46");
+assert(femaleToLift.walkMeters === 85, "the female-restroom route to L1 stays about 85 m");
+if (femaleToLift.connectorsUsed.some((connector) => connector.nameZh === "升降機 L46")) {
+  assert(femaleToLift.steps.some((step) => step.text.includes("升降機 L46")), "a ride on L46 still names L46");
+  assert(femaleToLift.steps.some((step) => step.text.includes("前往 1樓 升降機 L1")), "after L46 the walk still goes to 1樓 升降機 L1");
+}
+
 console.log("route tests passed");
 console.log("sample", route.steps.map((s) => s.text).join(" | "));
 console.log("closed", used.nameZh, "->", reroute.connectorsUsed.map((c) => c.nameZh).join(", ") || "none");

@@ -102,20 +102,23 @@ function choiceButton(place, role, shortLabel = "") {
     if (role === "start" && pendingDest && state.dest?.label !== pendingDest) {
       els.input.value = `我在${place.label}，去${pendingDest}`;
       applyUnderstanding(understand(state.venue, els.input.value));
-      showMapFloor(place.floorId);
+      // A finished route already shows the destination floor. Do not pull the map back to the start.
+      if (!state.route?.ok) showChosenPlace(place);
       return;
     }
     if (role === "dest" && pendingStart && state.start?.label !== pendingStart) {
       els.input.value = `我在${pendingStart}，去${place.label}`;
       applyUnderstanding(understand(state.venue, els.input.value));
-      showMapFloor(place.floorId);
+      if (!state.route?.ok) showChosenPlace(place);
       return;
     }
     updatePositionStatus();
     if (state.start && state.dest) {
       els.input.value = `我在${state.start.label}，去${state.dest.label}`;
       compute();
-    } else if (!state.start) {
+      return;
+    }
+    if (!state.start) {
       els.input.value = `去${place.label}`;
       setUnderstand(`已選擇${place.label}。還需要起點才能計算路線。`);
     } else {
@@ -123,9 +126,7 @@ function choiceButton(place, role, shortLabel = "") {
       els.input.value = `我在${place.label}`;
       setUnderstand(`已選擇${place.label}。還需要目的地才能計算路線。`);
     }
-    showMapFloor(place.floorId);
-    if (place.nodeId) map.setHighlight([place.nodeId]);
-    els.mapMode.textContent = `正在看${floorLabel(place.floorId)}。${place.label}`;
+    showChosenPlace(place);
   });
   return btn;
 }
@@ -287,7 +288,6 @@ function renderRoute() {
       [...els.steps.children].forEach((child) => child.classList.remove("active"));
       li.classList.add("active");
     });
-    if (idx === 0) li.classList.add("active");
     els.steps.appendChild(li);
   });
   renderStack(els.stack, state.venue, route);
@@ -300,13 +300,18 @@ function renderRoute() {
     els.fullFloor.textContent = "顯示全層";
   }
   if (route.floors.length) {
-    state.floorId = route.floors[0];
+    // Show the floor where the route ends, so the end pin is the named destination.
+    const endFloor = state.dest?.floorId || route.end?.floorId || route.floors[route.floors.length - 1];
+    const arrive = route.steps.find((step) => step.kind === "arrive") || route.steps[route.steps.length - 1];
+    const arriveIndex = route.steps.indexOf(arrive);
+    state.floorId = endFloor;
     els.startFloor.value = state.floorId;
     map.setFloor(state.floorId);
-    map.setHighlight(null);
+    map.setHighlight(arrive?.nodeIds || null);
     renderFloors();
-    showStepFloorChange(route.steps.find((step) => step.floorId === state.floorId && step.toFloorId && step.toFloorId !== step.floorId) || null);
-    els.mapMode.textContent = `正在看${floorLabel(state.floorId)}。點選步驟可在平面圖上查看該段。`;
+    if (arriveIndex >= 0 && els.steps.children[arriveIndex]) els.steps.children[arriveIndex].classList.add("active");
+    showStepFloorChange(null);
+    els.mapMode.textContent = `正在看${floorLabel(state.floorId)}。${state.dest?.label || ""}`.trim();
     revealRouteMap();
   }
 }
@@ -459,8 +464,17 @@ function applyUnderstanding(result) {
     state.route = null;
     renderRoute();
     renderClosures();
+    const shown = state.start || state.dest;
+    if (shown) showChosenPlace(shown);
     revealQueryMessage();
   }
+}
+
+function showChosenPlace(place) {
+  if (!place?.floorId) return;
+  showMapFloor(place.floorId);
+  if (place.nodeId) map.setHighlight([place.nodeId]);
+  els.mapMode.textContent = `正在看${floorLabel(place.floorId)}。${place.label}`;
 }
 
 function revealQueryMessage() {

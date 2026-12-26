@@ -166,6 +166,7 @@ assert(bareBabyStart.start?.status === "ok" && bareBabyStart.start.place.label =
 assert(!bareBabyStart.destText && bareBabyStart.dest?.status === "missing", "a baby-care start does not become the destination");
 const nurseryStart = understand(amoy, "我在育嬰室附近");
 assert(nurseryStart.start?.status === "ok" && nurseryStart.start.place.label === "1樓 嬰兒護理室", "育嬰室 matches the mapped 嬰兒護理室");
+assert(nurseryStart.start.place.floorId === "1", "the baby-care start is on 1樓, so the map should open that floor");
 const femaleToLift = understand(amoy, "我在女廁附近，去1樓 升降機 L1");
 assert(femaleToLift.clarify?.role === "start" && femaleToLift.clarify?.needFloor, "a female-restroom start asks which floor");
 assert(femaleToLift.dest?.place?.label === "1樓 升降機 L1", "the lift destination stays in the same sentence");
