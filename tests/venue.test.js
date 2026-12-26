@@ -367,4 +367,22 @@ assert(!harbourMissingShort.ok, "a short fragment does not invent a Harbour City
 const cha = cityplaza.places.find((place) => place.label === "1樓 潮庭 Chiuchow Garden");
 assert(readablePlaceLabel(cityplaza, cha) === "1樓 潮庭", "潮庭 is shown in Chinese when that name is unique");
 
+const simplifiedRestroom = understand(amoy, "我在洗手间附近");
+assert(simplifiedRestroom.clarify?.needFloor, "洗手间 asks which floor, the same as 洗手間");
+assert((simplifiedRestroom.clarify.floors || []).join(",") === "G,1,2" || ["G", "1", "2"].every((floor) => (simplifiedRestroom.clarify.floors || []).includes(floor)), "simplified restroom floors stay the mapped restroom floors");
+const simplifiedBaby = understand(amoy, "我在婴儿护理室附近");
+assert(simplifiedBaby.start?.place?.label === "1樓 嬰兒護理室", "婴儿护理室 matches the mapped 嬰兒護理室");
+const simplifiedLift = understand(amoy, "我在电梯附近");
+assert(simplifiedLift.clarify?.needFloor && simplifiedLift.clarify.role === "start", "电梯 asks which floor, the same as the mapped lifts");
+assert(!(simplifiedLift.message || "").includes("找不到"), "电梯 is not treated as a missing place");
+const simplifiedFemale = understand(amoy, "我在1樓女洗手间附近");
+assert((simplifiedFemale.clarify?.candidates || []).length > 0, "1樓女洗手间 lists mapped female restrooms");
+assert((simplifiedFemale.clarify?.candidates || []).every((place) => /洗手間\(女性\)/.test(place.label)), "女洗手间 does not mix in male or accessible restrooms");
+const festivalSimplified = understand(festival, "我在 Apple Store 附近，去扶手电梯");
+assert(festivalSimplified.start?.place?.label === "低層地下一樓 Apple Store", "Apple Store stays the start for the simplified escalator query");
+assert(festivalSimplified.clarify?.role === "dest" && festivalSimplified.clarify.needFloor, "扶手电梯 asks which floor");
+const olympian = JSON.parse(fs.readFileSync(path.join(root, "public/data/olympian-city.json"), "utf8"));
+const olympianSimplified = understand(olympian, "我在高层地下 Moshi Ron附近，去高层地下 The Korner");
+assert(olympianSimplified.ok && olympianSimplified.start.place.label === "高層地下 Moshi Ron" && olympianSimplified.dest.place.label === "高層地下 The Korner", "高层地下 names the same mapped floor as 高層地下");
+
 console.log("venue tests passed");

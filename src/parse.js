@@ -15,28 +15,29 @@ function floorList(venue) {
 }
 
 function floorMentioned(text, floor, floors) {
-  const label = floor.labelZh || "";
-  if (label && text.includes(label)) {
-    const longer = floors.some((other) => other.id !== floor.id && other.labelZh && other.labelZh.includes(label) && text.includes(other.labelZh));
+  const label = foldName(floor.labelZh || "");
+  const spoken = foldName(text);
+  if (label && spoken.includes(label)) {
+    const longer = floors.some((other) => other.id !== floor.id && other.labelZh && foldName(other.labelZh).includes(label) && spoken.includes(foldName(other.labelZh)));
     if (longer) return false;
     return true;
   }
-  if (label === "地下" && /(地面|g\s*\/?\s*f|\bgf\b|0\s*樓)/i.test(text)) return true;
-  if (label === "閣樓" && /mezzanine|\bm\/?f\b/i.test(text)) return true;
+  if (label === "地下" && /(地面|g\s*\/?\s*f|\bgf\b|0\s*樓)/i.test(spoken)) return true;
+  if (label === "閣樓" && /mezzanine|\bm\/?f\b/i.test(spoken)) return true;
   const numbered = label.match(/^(\d+)樓$/);
   if (numbered) {
     const n = numbered[1];
     const zh = { 1: "一", 2: "二", 3: "三", 4: "四", 5: "五", 6: "六", 7: "七", 8: "八", 9: "九" }[n];
-    const upper = floors.some((other) => other.labelZh === `${n}樓上層` && text.includes(other.labelZh));
+    const upper = floors.some((other) => foldName(other.labelZh || "") === `${n}樓上層` && spoken.includes(foldName(other.labelZh)));
     if (upper) return false;
-    if (new RegExp(`(?<!\\d)${n}\\s*樓`).test(text)) return true;
-    if (zh && new RegExp(`${zh}\\s*樓`).test(text)) return true;
-    if (n === "2" && /兩\s*樓/.test(text)) return true;
-    if (new RegExp(`${n}\\s*\\/\\s*f|\\b${n}f\\b`, "i").test(text)) return true;
+    if (new RegExp(`(?<!\\d)${n}\\s*樓`).test(spoken)) return true;
+    if (zh && new RegExp(`${zh}\\s*樓`).test(spoken)) return true;
+    if (n === "2" && /兩\s*樓/.test(spoken)) return true;
+    if (new RegExp(`${n}\\s*\\/\\s*f|\\b${n}f\\b`, "i").test(spoken)) return true;
   }
   if (floor.labelEn) {
     const escaped = String(floor.labelEn).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    if (escaped && new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, "i").test(text)) return true;
+    if (escaped && new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, "i").test(spoken)) return true;
   }
   return false;
 }
@@ -134,7 +135,7 @@ export function readablePlaceLabel(venue, place) {
 }
 
 function stripFloorWords(text, venue = null) {
-  let cleaned = text;
+  let cleaned = foldName(text);
   const labels = floorList(venue)
     .map((floor) => floor.labelZh)
     .filter(Boolean)
@@ -233,19 +234,20 @@ function wantsRestroom(text) {
 }
 
 function extractConnectorCode(text) {
-  const named = text.match(/(?:升降機|升降机|扶手電梯|扶手电梯|樓梯|楼梯|lift|escalator)\s*([LES]\s*\d{1,3})/i);
+  const named = text.match(/(?:升降機|升降机|電梯|电梯|扶手電梯|扶手电梯|樓梯|楼梯|lift|escalator)\s*([LES]\s*\d{1,3})/i);
   if (named) return named[1].replace(/\s+/g, "").toUpperCase();
   const code = text.match(/\b([LES]\d{1,3})\b/i);
   return code ? code[1].toUpperCase() : null;
 }
 
 function wantsUnnamedConnector(text) {
-  return !extractConnectorCode(text) && /升降機|升降机|扶手電梯|扶手电梯|樓梯|楼梯|lift|escalator|\bstairs?\b/i.test(text);
+  return !extractConnectorCode(text) && /升降機|升降机|電梯|电梯|扶手電梯|扶手电梯|樓梯|楼梯|lift|escalator|\bstairs?\b/i.test(text);
 }
 
 function restroomGender(text) {
-  if (/男廁|男洗手間|男性|\bmale\b/i.test(text)) return "male";
-  if (/女廁|女洗手間|女性|\bfemale\b/i.test(text)) return "female";
+  const spoken = foldName(text);
+  if (/男廁|男洗手間|男性|\bmale\b/i.test(spoken)) return "male";
+  if (/女廁|女洗手間|女性|\bfemale\b/i.test(spoken)) return "female";
   return null;
 }
 
@@ -415,7 +417,7 @@ function resolveNearby(venue, text, role, floorId) {
   if (!landmark) return null;
   const landmarkFloor = detectFloor(landmark, venue);
   const useFloor = floorId || (landmarkFloor.length === 1 ? landmarkFloor[0] : null);
-  if (/升降機|升降机|扶手電梯|扶手电梯|樓梯|楼梯|lift|escalator/i.test(landmark) && !extractConnectorCode(landmark)) {
+  if (/升降機|升降机|電梯|电梯|扶手電梯|扶手电梯|樓梯|楼梯|lift|escalator/i.test(landmark) && !extractConnectorCode(landmark)) {
     const asked = resolveUnnamedConnector(venue, landmark, role, useFloor, text, true);
     if (asked.status === "ok") return nearbyHit(asked.place, text);
     return asked;
