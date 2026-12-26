@@ -89,12 +89,17 @@ const SCRIPT_FOLD = {
   儿: "兒",
   婴: "嬰",
   护: "護",
+  圆: "圓",
+  龙: "龍",
+  总: "總",
 };
 
-function foldName(text) {
+const SCRIPT_FOLD_RE = new RegExp(`[${Object.keys(SCRIPT_FOLD).join("")}]`, "g");
+
+export function foldName(text) {
   return String(text || "")
     .toLowerCase()
-    .replace(/[诚书电楼层间卫厕厅场门号线铁车广东湾麦当劳儿婴护]/g, (ch) => SCRIPT_FOLD[ch] || ch);
+    .replace(SCRIPT_FOLD_RE, (ch) => SCRIPT_FOLD[ch] || ch);
 }
 
 function nameCore(text, venue = null) {

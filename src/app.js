@@ -1,4 +1,4 @@
-import { groupRestroomChoices, prepareVenueLabels, publicPlaceNote, readablePlaceLabel, understand } from "./parse.js";
+import { foldName, groupRestroomChoices, prepareVenueLabels, publicPlaceNote, readablePlaceLabel, understand } from "./parse.js";
 import { snapToVenue, venueCenter } from "./locate.js";
 import { buildIndex, nearestNode, planRoute } from "./route.js";
 import { createMap, nearbyEscalatorName, renderStack } from "./map.js";
@@ -619,9 +619,7 @@ let map;
 let controlsBound = false;
 
 function normalizeName(value) {
-  return String(value || "")
-    .toLowerCase()
-    .replace(/[\s·・]/g, "");
+  return foldName(value).replace(/[\s·・]/g, "");
 }
 
 function prebuiltPath(name) {

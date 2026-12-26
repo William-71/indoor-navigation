@@ -414,4 +414,27 @@ for (const file of ["elements.json", "olympian-city.json", "cityplaza.json", "fe
 const olympianPlain = understand(olympian, "我在 Moshi Ron 附近，去 The Korner");
 assert(olympianPlain.ok && !(olympianPlain.notes || []).some((note) => /節點\s*\d+/.test(note)), "Olympian City notes say OpenStreetMap without a node number");
 
+const simplifiedTerminus = understand(elements, "我在圆方地下附近，去九龙站总站");
+assert(simplifiedTerminus.start?.place?.label === "圓方地下", "圆方地下 matches the mapped 圓方地下");
+assert(!simplifiedTerminus.ok && simplifiedTerminus.clarify?.role === "dest", "九龙站总站 asks which mapped terminus point");
+const simplifiedTerminusLabels = (simplifiedTerminus.clarify.candidates || []).map((place) => readablePlaceLabel(elements, place));
+assert(simplifiedTerminusLabels.length === 8, "the simplified terminus query lists the same eight mapped points");
+assert(new Set(simplifiedTerminusLabels).size === simplifiedTerminusLabels.length, "each simplified terminus choice keeps its own readable name");
+assert(simplifiedTerminusLabels.every((label) => label.startsWith("地下 九龍站總站") && !/OSM|\d{6,}/.test(label)), "simplified terminus choices do not show an OSM id");
+assert(simplifiedTerminusLabels.join("\n") === terminusLabels.join("\n"), "九龙站总站 uses the same mapped terminus names as 九龍站總站");
+const simplifiedStation = understand(elements, "去九龙站");
+assert(!simplifiedStation.ok && (simplifiedStation.clarify?.candidates || []).length > 0, "九龙站 matches the mapped 九龍站 points");
+assert((simplifiedStation.clarify.candidates || []).every((place) => /九龍站/.test(place.label) && !/總站/.test(place.label)), "九龙站 does not pick a terminus point");
+const simplifiedMissing = understand(elements, "去圆方停车场");
+assert(!simplifiedMissing.ok && (simplifiedMissing.message || "").includes("未能在圓方圖上找到") && (simplifiedMissing.message || "").includes("圆方停车场"), "a place that is not on the Elements map is not invented");
+
+const whampoa = JSON.parse(fs.readFileSync(path.join(root, "public/data/whampoa.json"), "utf8"));
+const whampoaPlain = understand(whampoa, "我在茶木附近，去1樓 升降機 L1");
+assert(whampoaPlain.ok && whampoaPlain.start.place.label === "1樓 茶木 TeaWood" && whampoaPlain.dest.place.label === "1樓 升降機 L1", "茶木 matches the mapped Whampoa shop");
+const whampoaRoute = planRoute(buildIndex(whampoa), whampoaPlain.start.place.nodeId, whampoaPlain.dest.place.nodeId, [], {
+  start: readablePlaceLabel(whampoa, whampoaPlain.start.place),
+  end: readablePlaceLabel(whampoa, whampoaPlain.dest.place),
+});
+assert(whampoaRoute.ok, whampoaRoute.message || "the mapped Whampoa shop should route to the mapped lift");
+
 console.log("venue tests passed");
