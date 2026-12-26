@@ -179,6 +179,28 @@ function restroomGender(text) {
   return null;
 }
 
+function restroomKind(place) {
+  const text = `${place?.label || ""} ${(place?.aliases || []).join(" ")}`;
+  if (/殘疾|傷殘|暢通易達|wheelchair/i.test(text)) return "accessible";
+  if (/女性及男性|男女|unisex/i.test(text)) return "unisex";
+  if (/女|女性|female/i.test(text)) return "female";
+  if (/男|男性|male/i.test(text)) return "male";
+  return "other";
+}
+
+export function groupRestroomChoices(places) {
+  const groups = [
+    { id: "female", title: "女性" },
+    { id: "male", title: "男性" },
+    { id: "accessible", title: "殘疾人士" },
+    { id: "unisex", title: "女性及男性" },
+    { id: "other", title: "其他洗手間" },
+  ];
+  return groups
+    .map((group) => ({ ...group, places: (places || []).filter((place) => restroomKind(place) === group.id) }))
+    .filter((group) => group.places.length);
+}
+
 export function findPlaces(venue, query, floorId = null) {
   const q = normalize(query).toLowerCase();
   if (!q) return [];
@@ -194,8 +216,8 @@ export function findPlaces(venue, query, floorId = null) {
     if (wantsPickup(query) && place.kind !== "pickup" && !bay && !unit) continue;
     if (wantsRestroom(query) && place.kind !== "amenity") continue;
     const gender = restroomGender(query);
-    if (gender === "male" && place.kind === "amenity" && !/男|男性|\bmale\b/i.test(`${place.label} ${(place.aliases || []).join(" ")}`)) continue;
-    if (gender === "female" && place.kind === "amenity" && !/女|女性|\bfemale\b/i.test(`${place.label} ${(place.aliases || []).join(" ")}`)) continue;
+    if (gender === "male" && place.kind === "amenity" && restroomKind(place) !== "male") continue;
+    if (gender === "female" && place.kind === "amenity" && restroomKind(place) !== "female") continue;
     let score = 0;
     const aliases = [place.label, ...(place.aliases || [])].map((a) => String(a).toLowerCase());
     if (unit) {

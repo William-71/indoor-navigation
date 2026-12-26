@@ -1,4 +1,4 @@
-import { understand } from "./parse.js";
+import { groupRestroomChoices, understand } from "./parse.js";
 import { snapToVenue, venueCenter } from "./locate.js";
 import { buildIndex, nearestNode, planRoute } from "./route.js";
 import { createMap, nearbyEscalatorName, renderStack } from "./map.js";
@@ -74,41 +74,73 @@ function setUnderstand(text) {
   els.understand.textContent = text || "";
 }
 
+function restroomChoiceLabel(place) {
+  const label = String(place.label || "");
+  const numbered = label.match(/洗手間\([^)]+\)\s*(\d+)\s*$/);
+  if (numbered) return numbered[1];
+  return label.replace(/^\S+\s+/, "");
+}
+
+function choiceButton(place, role, shortLabel = "") {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  const base = place.source === "demo-overlay" ? `${place.label}（示範）` : place.label;
+  const near = nearbyEscalatorName(state.venue, place);
+  const full = near ? `${base}，近${near}` : base;
+  btn.textContent = shortLabel || full;
+  if (shortLabel) {
+    btn.setAttribute("aria-label", full);
+    btn.title = full;
+  }
+  btn.addEventListener("click", () => {
+    if (role === "start") state.start = place;
+    else state.dest = place;
+    els.choices.hidden = true;
+    updatePositionStatus();
+    if (state.start && state.dest) {
+      els.input.value = `我在${state.start.label}，去${state.dest.label}`;
+      compute();
+    } else if (!state.start) {
+      els.input.value = `去${place.label}`;
+      setUnderstand(`已選擇${place.label}。還需要起點才能計算路線。`);
+    } else {
+      els.input.value = `我在${place.label}`;
+      setUnderstand(`已選擇${place.label}。還需要目的地才能計算路線。`);
+    }
+    showMapFloor(place.floorId);
+    if (place.nodeId) map.setHighlight([place.nodeId]);
+    els.mapMode.textContent = `正在看${floorLabel(place.floorId)}。${place.label}`;
+  });
+  return btn;
+}
+
 function showChoices(resolution, role) {
   if (!resolution || resolution.status !== "ambiguous") {
     els.choices.hidden = true;
     els.choices.innerHTML = "";
+    els.choices.classList.remove("grouped");
     return;
   }
   els.choices.hidden = false;
   els.choices.innerHTML = "";
-  for (const place of resolution.candidates || []) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    const base = place.source === "demo-overlay" ? `${place.label}（示範）` : place.label;
-    const near = nearbyEscalatorName(state.venue, place);
-    btn.textContent = near ? `${base}，近${near}` : base;
-    btn.addEventListener("click", () => {
-      if (role === "start") state.start = place;
-      else state.dest = place;
-      els.choices.hidden = true;
-      updatePositionStatus();
-      if (state.start && state.dest) {
-        els.input.value = `我在${state.start.label}，去${state.dest.label}`;
-        compute();
-      } else if (!state.start) {
-        els.input.value = `去${place.label}`;
-        setUnderstand(`已選擇${place.label}。還需要起點才能計算路線。`);
-      } else {
-        els.input.value = `我在${place.label}`;
-        setUnderstand(`已選擇${place.label}。還需要目的地才能計算路線。`);
-      }
-      showMapFloor(place.floorId);
-      if (place.nodeId) map.setHighlight([place.nodeId]);
-      els.mapMode.textContent = `正在看${floorLabel(place.floorId)}。${place.label}`;
-    });
-    els.choices.appendChild(btn);
+  const candidates = resolution.candidates || [];
+  const restrooms = candidates.length > 0 && candidates.every((place) => place.kind === "amenity" && /洗手間/.test(place.label || ""));
+  els.choices.classList.toggle("grouped", restrooms);
+  if (restrooms) {
+    for (const group of groupRestroomChoices(candidates)) {
+      const section = document.createElement("section");
+      section.className = "choice-group";
+      const heading = document.createElement("h3");
+      heading.textContent = group.title;
+      const buttons = document.createElement("div");
+      buttons.className = "choice-buttons";
+      for (const place of group.places) buttons.appendChild(choiceButton(place, role, restroomChoiceLabel(place)));
+      section.append(heading, buttons);
+      els.choices.appendChild(section);
+    }
+    return;
   }
+  for (const place of candidates) els.choices.appendChild(choiceButton(place, role));
 }
 
 function renderFloors() {
@@ -424,6 +456,7 @@ function showMapFloor(floorId) {
 function showFloorChoices(clarify) {
   els.choices.hidden = false;
   els.choices.innerHTML = "";
+  els.choices.classList.remove("grouped");
   for (const floorId of clarify.floors || []) {
     const btn = document.createElement("button");
     btn.type = "button";

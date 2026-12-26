@@ -155,8 +155,12 @@ button.active { background: var(--route-dark); color: white; border-color: var(-
 }
 .summary strong { font-weight: 650; }
 .trip-card { margin-bottom: 8px; }
-.choices { display: grid; gap: 6px; max-height: 280px; overflow: auto; }
+.choices { display: grid; gap: 6px; }
 .choices button { text-align: left; background: white; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; }
+.choices.grouped { gap: 10px; }
+.choice-group h3 { margin: 0 0 6px; font-size: 13px; }
+.choice-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.choice-buttons button { min-width: 44px; padding: 8px 12px; text-align: center; }
 .tools { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 10px; }
 .tools summary { cursor: pointer; font-weight: 650; }
 .closures { display: grid; gap: 6px; max-height: 240px; overflow: auto; }
@@ -272,4 +276,6 @@ button.active { background: var(--route-dark); color: white; border-color: var(-
   #map { height: 420px; min-height: 320px; }
   .steps li { font-size: 16px; grid-template-columns: 68px 1fr; }
   .map-toolbar .hint { flex: 1 1 100%; }
+  .choice-group h3 { margin-bottom: 4px; }
+  .choice-buttons button { padding: 7px 10px; }
 }
