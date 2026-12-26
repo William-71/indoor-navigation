@@ -530,10 +530,10 @@ function findCatalogVenue(name) {
   const key = normalizeName(name);
   if (!key || !state.catalog) return null;
   const venues = state.catalog.indoorVenues || [];
-  return (
-    venues.find((venue) => venueKeys(venue).includes(key)) ||
-    venues.find((venue) => venueKeys(venue).some((label) => label.includes(key) || key.includes(label)))
-  );
+  const exact = venues.find((venue) => venueKeys(venue).includes(key));
+  if (exact) return exact;
+  const partial = venues.filter((venue) => venueKeys(venue).some((label) => label.startsWith(key) || key.startsWith(label)));
+  return partial.length === 1 ? partial[0] : null;
 }
 
 function findOutdoorPlace(name) {

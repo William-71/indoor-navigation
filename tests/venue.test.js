@@ -26,6 +26,14 @@ assert(catalog.indoorVenues.some((venue) => venue.nameZh === "佐敦薈"), "cata
 assert(catalog.indoorVenues.some((venue) => venue.nameZh === "展城館"), "catalog includes City Gallery");
 assert(catalog.indoorVenues.some((venue) => venue.nameZh === "青年廣場"), "catalog includes Youth Square");
 assert(catalog.indoorVenues.some((venue) => venue.nameZh === "德福廣場"), "catalog includes Telford Plaza so the page can say its units cannot be walked");
+assert(catalog.indoorVenues.some((venue) => venue.nameZh === "長沙灣廣場"), "catalog includes Cheung Sha Wan Plaza");
+assert(catalog.indoorVenues.some((venue) => venue.nameZh === "華懋荃灣廣場"), "catalog includes Chinachem Tsuen Wan Plaza");
+assert(catalog.indoorVenues.some((venue) => venue.nameZh === "新領域廣場"), "catalog includes Grand City Plaza");
+assert(catalog.indoorVenues.some((venue) => venue.nameZh === "都會廣場"), "catalog includes Citimark");
+assert(catalog.indoorVenues.some((venue) => venue.nameZh === "屯門中央廣場"), "catalog includes Tuen Mun Central Square");
+assert(catalog.indoorVenues.some((venue) => venue.nameZh === "名城"), "catalog includes Festival City");
+assert(catalog.indoorVenues.some((venue) => venue.nameZh === "譽．港灣"), "catalog includes the Lands name for Mikiki");
+assert(!catalog.indoorVenues.some((venue) => /太古城中心|又一城|圓方|奧海城|新城市廣場/.test(`${venue.nameZh} ${venue.nameEn}`)), "malls absent from the Lands indoor list are not added");
 assert(catalog.indoorVenues.every((venue) => venue.nameZh || venue.nameEn), "every catalog venue keeps a source name");
 assert(!catalog.indoorVenues.some((venue) => /海港城|Harbour City/i.test(`${venue.nameZh} ${venue.nameEn}`)), "Harbour City is not in the Lands shopping list");
 assert(harbour.venue.nameZh === "海港城", "Harbour City graph keeps the mall name");
