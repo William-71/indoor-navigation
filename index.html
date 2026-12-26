@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>分層室內導航 · 淘大商場</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <strong>分層室內導航</strong>
+        <span>淘大商場 · 示範場館</span>
+      </div>
+      <label class="search">
+        <span class="sr-only">用一句話說出起點和目的地</span>
+        <textarea id="trip-input" rows="1" placeholder="例如：我在地下128號舖，去2樓140號舖">我在地下128號舖，去2樓140號舖</textarea>
+      </label>
+      <button type="button" id="plan-btn">規劃路線</button>
+    </header>
+
+    <p class="banner" id="data-banner">正在載入場館圖…</p>
+
+    <div class="query-strip" id="query-strip">
+      <div id="understand" class="understand" hidden></div>
+      <div id="choices" class="choices" hidden></div>
+      <div id="floor-ask" class="choices" hidden></div>
+    </div>
+
+    <main class="shell">
+      <aside class="directions">
+        <div class="trip-card">
+          <p class="kicker">路線</p>
+          <div id="route-summary" class="summary">輸入起點和目的地後，這裏會列出每一步，並對應到平面圖。</div>
+          <p class="hint" id="position-status">尚未設定起點和目的地。</p>
+        </div>
+
+        <h2>逐步指示</h2>
+        <ol id="steps" class="steps"></ol>
+
+        <div class="row">
+          <button type="button" class="ghost" id="locate-btn">改用地圖起點</button>
+          <button type="button" class="ghost" id="geo-btn">用瀏覽器定位</button>
+          <button type="button" class="ghost" id="demo-geo-btn">示範定位</button>
+        </div>
+        <p class="hint" id="geo-status">定位只決定商場平面位置。樓層不能靠定位判斷，定位後必須再選樓層。</p>
+        <div class="chips" id="examples"></div>
+
+        <details class="tools" open>
+          <summary>地圖位置與停用設施</summary>
+          <label class="field">
+            <span>地圖樓層</span>
+            <select id="start-floor"></select>
+          </label>
+          <p class="hint">地圖樓層只改變你正在看的平面圖，不會改寫已經定好的起點樓層。要改起點或目的地，先按下面的按鈕，再點圖。</p>
+          <div class="row">
+            <button type="button" class="ghost" id="click-start">點圖設起點</button>
+            <button type="button" class="ghost" id="click-dest">點圖設目的地</button>
+          </div>
+          <h2>路上的垂直交通</h2>
+          <p class="hint">預設全部可用。這裏沒有即時維修資料，請以現場指示為準。關掉一部升降機或扶手電梯後，會刪掉該段再重算。</p>
+          <label class="field">
+            <span>尋找升降機或扶手電梯</span>
+            <input id="closure-filter" type="search" placeholder="例如 L45 或 扶手電梯" />
+          </label>
+          <div id="closures" class="closures"></div>
+        </details>
+      </aside>
+
+      <section class="map-stage">
+        <div class="map-toolbar">
+          <div class="floors" id="floors"></div>
+          <button type="button" class="ghost" id="full-floor-btn" hidden>顯示全層</button>
+          <p id="map-mode" class="hint">點選步驟可在平面圖上查看該段</p>
+        </div>
+        <p id="floor-change" class="floor-change" hidden></p>
+        <div class="map-wrap">
+          <svg id="map" role="img" aria-label="樓層平面圖"></svg>
+        </div>
+        <div class="legend">
+          <span><i class="swatch shop"></i>舖位</span>
+          <span><i class="swatch walk"></i>通道</span>
+          <span><i class="swatch lift"></i>升降機</span>
+          <span><i class="swatch escalator"></i>扶手電梯</span>
+          <span><i class="swatch stairs"></i>樓梯</span>
+          <span><i class="swatch park"></i>停車場</span>
+          <span><i class="swatch demo"></i>示範位置</span>
+          <span><i class="swatch route"></i>路線</span>
+        </div>
+        <div class="stack" id="stack" aria-label="分層示意"></div>
+        <p class="credit" id="credit"></p>
+      </section>
+    </main>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>

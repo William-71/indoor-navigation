@@ -1,0 +1,555 @@
+const FILL = {
+  room: "#ffffff",
+  theater: "#f8f9fa",
+  foodservice: "#f8f9fa",
+  office: "#f8f9fa",
+  walkway: "#f1f3f4",
+  lobby: "#f1f3f4",
+  elevator: "#d2e3fc",
+  escalator: "#feefc3",
+  stairs: "#e9d2fd",
+  ramp: "#e6f4ea",
+  parking: "#e8f0fe",
+  road: "#e8f0fe",
+  steps: "#f1f3f4",
+  nonpublic: "#e8eaed",
+  opentobelow: "#f8f9fa",
+  vegetation: "#e6f4ea",
+  unspecified: "#f1f3f4",
+};
+
+function yFlip(bounds, y) {
+  return bounds.maxY + bounds.minY - y;
+}
+
+function ringPath(bounds, ring) {
+  const pts = ring.exterior.map(([x, y]) => `${x},${yFlip(bounds, y)}`);
+  let d = `M${pts.join("L")}Z`;
+  for (const hole of ring.holes || []) {
+    const hp = hole.map(([x, y]) => `${x},${yFlip(bounds, y)}`);
+    d += `M${hp.join("L")}Z`;
+  }
+  return d;
+}
+
+export function createMap(svg, venue) {
+  const bounds = venue.bounds;
+  const width = bounds.maxX - bounds.minX;
+  const height = bounds.maxY - bounds.minY;
+  svg.setAttribute("viewBox", `${bounds.minX} ${bounds.minY} ${width} ${height}`);
+  svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+
+  const state = {
+    floorId: "G",
+    route: null,
+    startNode: null,
+    endNode: null,
+    closed: new Set(),
+    highlightIds: null,
+    startLabel: "",
+    endLabel: "",
+    focusRoute: true,
+    onPick: null,
+  };
+
+  function clientToLocal(evt) {
+    const pt = svg.createSVGPoint();
+    pt.x = evt.clientX;
+    pt.y = evt.clientY;
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return null;
+    const local = pt.matrixTransform(ctm.inverse());
+    return { x: local.x, y: yFlip(bounds, local.y) };
+  }
+
+  function routePoints(floorId) {
+    if (!state.route?.ok) return [];
+    const ids = new Set(state.route.nodeIds);
+    return venue.nodes.filter((n) => ids.has(n.id) && n.floorId === floorId);
+  }
+
+  function applyView(floorId, labelBoxes = []) {
+    const pts = state.focusRoute ? routePoints(floorId) : [];
+    if (state.startNode?.floorId === floorId && state.route?.ok && state.focusRoute) pts.push(state.startNode);
+    if (state.endNode?.floorId === floorId && state.route?.ok && state.focusRoute) pts.push(state.endNode);
+    if (pts.length < 1) {
+      svg.setAttribute("viewBox", `${bounds.minX} ${bounds.minY} ${width} ${height}`);
+      return;
+    }
+    const xs = pts.map((p) => p.x);
+    const ys = pts.map((p) => p.y);
+    const pad = 16;
+    let minX = Math.min(...xs) - pad;
+    let maxX = Math.max(...xs) + pad;
+    let minY = Math.min(...ys) - pad;
+    let maxY = Math.max(...ys) + pad;
+    const minSpan = 48;
+    if (maxX - minX < minSpan) {
+      const mid = (minX + maxX) / 2;
+      minX = mid - minSpan / 2;
+      maxX = mid + minSpan / 2;
+    }
+    if (maxY - minY < minSpan) {
+      const mid = (minY + maxY) / 2;
+      minY = mid - minSpan / 2;
+      maxY = mid + minSpan / 2;
+    }
+    let viewX = minX;
+    let viewY = bounds.maxY + bounds.minY - maxY;
+    let viewW = Math.max(12, maxX - minX);
+    let viewH = Math.max(12, maxY - minY);
+    for (const box of labelBoxes) {
+      const left = Math.min(viewX, box.left - 2);
+      const top = Math.min(viewY, box.top - 2);
+      const right = Math.max(viewX + viewW, box.right + 2);
+      const bottom = Math.max(viewY + viewH, box.bottom + 2);
+      viewX = left;
+      viewY = top;
+      viewW = right - left;
+      viewH = bottom - top;
+    }
+    // Keep the whole label. Clamping back to the venue edge cuts names that sit near the border.
+    svg.setAttribute("viewBox", `${viewX} ${viewY} ${Math.max(12, viewW)} ${Math.max(12, viewH)}`);
+  }
+
+  function render() {
+    const floorId = state.floorId;
+    const parts = [];
+    const routeActive = Boolean(state.route?.ok);
+    const focusIds = new Set();
+    if (state.startNode) focusIds.add(state.startNode.unitId);
+    if (state.endNode) focusIds.add(state.endNode.unitId);
+    const routeUnitIds = new Set();
+    if (routeActive) {
+      const byId = new Map(venue.nodes.map((n) => [n.id, n]));
+      for (const id of state.route.nodeIds) {
+        const node = byId.get(id);
+        if (node) routeUnitIds.add(node.unitId);
+      }
+    }
+    parts.push(`<rect x="${bounds.minX}" y="${bounds.minY}" width="${width}" height="${height}" fill="#e8eaed"/>`);
+
+    for (const outline of venue.outlines.filter((o) => o.floorId === floorId)) {
+      for (const ring of outline.rings) {
+        parts.push(`<path d="${ringPath(bounds, ring)}" fill="#f8f9fa" stroke="#dadce0" stroke-width="0.4"/>`);
+      }
+    }
+
+    const units = venue.units.filter((u) => u.floorId === floorId);
+    for (const unit of units) {
+      const fill = FILL[unit.category] || "#ece7de";
+      const onRoute = routeUnitIds.has(unit.id);
+      const opacity = unit.walkable ? (routeActive && !onRoute && !focusIds.has(unit.id) ? 0.72 : 1) : 0.4;
+      for (const ring of unit.rings) {
+        parts.push(
+          `<path d="${ringPath(bounds, ring)}" fill="${fill}" fill-opacity="${opacity}" stroke="#dadce0" stroke-width="0.25" data-unit="${unit.id}"/>`,
+        );
+      }
+    }
+
+    for (const unit of units) {
+      if (!unit.unitNumber || unit.category !== "room") continue;
+      const ring = unit.rings[0];
+      if (!ring) continue;
+      const xs = ring.exterior.map((p) => p[0]);
+      const ys = ring.exterior.map((p) => p[1]);
+      const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+      const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+      const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+      if (span < 4.5) continue;
+      const focused = focusIds.has(unit.id);
+      if (focused && routeActive) continue;
+      if (routeActive && state.focusRoute && !focused) continue;
+      parts.push(
+        `<text x="${cx}" y="${yFlip(bounds, cy)}" text-anchor="middle" dominant-baseline="middle" font-size="${focused ? 3.2 : 2.2}" fill="${focused ? "#202124" : "#9aa0a6"}">${escapeXml(unit.unitNumber)}</text>`,
+      );
+    }
+
+    for (const place of venue.places.filter((p) => p.floorId === floorId && p.kind === "parking-bay")) {
+      const focused = state.endNode?.id === place.nodeId || state.startNode?.id === place.nodeId;
+      if (routeActive && state.focusRoute && !focused) continue;
+      if (focused && routeActive) continue;
+      parts.push(
+        `<g><circle cx="${place.x}" cy="${yFlip(bounds, place.y)}" r="1.6" fill="#1a73e8"/><text x="${place.x + 2.2}" y="${yFlip(bounds, place.y)}" font-size="2.6" fill="#174ea6">示範${escapeXml(place.bay)}</text></g>`,
+      );
+    }
+    for (const place of venue.places.filter((p) => p.floorId === floorId && p.kind === "classroom")) {
+      const focused = state.endNode?.id === place.nodeId || state.startNode?.id === place.nodeId;
+      if (routeActive && state.focusRoute && !focused) continue;
+      if (focused && routeActive) continue;
+      parts.push(
+        `<g><rect x="${place.x - 1.5}" y="${yFlip(bounds, place.y) - 1.5}" width="3" height="3" fill="#0b8043"/><text x="${place.x + 2.2}" y="${yFlip(bounds, place.y)}" font-size="2.6" fill="#0b8043">示範${escapeXml(place.room)}</text></g>`,
+      );
+    }
+    for (const place of venue.places.filter((p) => p.floorId === floorId && p.kind === "pickup")) {
+      const node = venue.nodes.find((n) => n.id === place.nodeId);
+      const x = Number.isFinite(place.x) ? place.x : node?.x;
+      const y = Number.isFinite(place.y) ? place.y : node?.y;
+      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+      const focused = state.endNode?.id === place.nodeId || state.startNode?.id === place.nodeId;
+      if (routeActive && state.focusRoute && !focused) continue;
+      if (focused && routeActive) continue;
+      parts.push(
+        `<g><circle cx="${x}" cy="${yFlip(bounds, y)}" r="1.8" fill="#0b8043"/><text x="${x + 2.4}" y="${yFlip(bounds, y)}" font-size="2.5" fill="#0b8043">示範上車點</text></g>`,
+      );
+    }
+
+    const labelBoxes = [];
+    let labelFont = 3.2;
+    const occupied = [];
+    const connectorNodes = [];
+    const highlight = state.highlightIds ? new Set(state.highlightIds) : null;
+    if (state.route?.ok) {
+      const routeIds = new Set(state.route.nodeIds);
+      for (const connector of state.route.connectorsUsed) {
+        const node = venue.nodes.find((n) => connector.unitIds.includes(n.unitId) && n.floorId === floorId);
+        // A lift can serve a floor the route never enters. Drawing that unused landing
+        // pulls the focused map away from the short walk on this floor.
+        if (!node || !routeIds.has(node.id)) continue;
+        const color = connector.kind === "lift" ? "#1967d2" : connector.kind === "escalator" ? "#e37400" : "#8430ce";
+        const active = highlight && state.route.nodeIds.some((id) => highlight.has(id) && venue.nodes.find((n) => n.id === id)?.unitId === node.unitId);
+        connectorNodes.push({ connector, node, color, active });
+        occupied.push(pinBox(bounds, node, 4.2));
+        connectorNodes[connectorNodes.length - 1].active = active;
+      }
+    }
+
+    const markers = [];
+    const samePoint = state.startNode && state.endNode && state.startNode.id === state.endNode.id;
+    if (samePoint && state.startNode.floorId === floorId) {
+      markers.push({ node: state.startNode, color: "#188038", text: "起／終", label: state.endLabel || state.startLabel });
+    } else {
+      if (state.startNode && state.startNode.floorId === floorId) {
+        markers.push({ node: state.startNode, color: "#188038", text: "起", label: state.startLabel });
+      }
+      if (state.endNode && state.endNode.floorId === floorId) {
+        markers.push({ node: state.endNode, color: "#d93025", text: "終", label: state.endLabel });
+      }
+    }
+    for (const item of markers) occupied.push(pinBox(bounds, item.node, 4.6));
+    if (state.route?.ok) {
+      let run = [];
+      const flushRun = () => {
+        if (run.length > 1) occupied.push(...routeObstacleBoxes(bounds, run));
+        run = [];
+      };
+      for (const id of state.route.nodeIds) {
+        const node = venue.nodes.find((n) => n.id === id);
+        if (!node || node.floorId !== floorId) {
+          flushRun();
+          continue;
+        }
+        run.push(node);
+      }
+      flushRun();
+    }
+
+    const markerIds = new Set(markers.map((item) => item.node.id));
+    const placeRouteLabels = (fontSize) => {
+      const boxes = [];
+      const chunks = [];
+      const used = occupied.slice();
+      const markerFont = fontSize;
+      const connectorFont = fontSize * 0.92;
+      const scale = Math.max(1, fontSize / 3.2);
+      const markerScale = Math.min(scale, 1.15);
+      for (const item of markers) used.push(pinBox(bounds, item.node, 4.6 * markerScale));
+      for (const item of connectorNodes) used.push(pinBox(bounds, item.node, 4.2 * markerScale));
+      for (const item of markers) {
+        const caption = item.label ? `${item.text} ${item.label}` : item.text;
+        const neighbors = [
+          ...connectorNodes.map((c) => c.node),
+          ...markers.filter((other) => other.node.id !== item.node.id).map((other) => other.node),
+        ];
+        const spot = placeLabel(bounds, item.node, caption, markerFont, used, neighbors);
+        used.push(spot.box);
+        boxes.push(spot.box);
+        chunks.push(marker(bounds, item.node, item.color, caption, spot, markerFont));
+      }
+      for (const item of connectorNodes) {
+        if (markerIds.has(item.node.id)) continue;
+        const spot = placeLabel(bounds, item.node, item.connector.nameZh, connectorFont, used, markers.map((m) => m.node));
+        used.push(spot.box);
+        boxes.push(spot.box);
+        chunks.push(
+          `<text x="${spot.x}" y="${spot.y}" text-anchor="${spot.anchor}" font-size="${connectorFont.toFixed(2)}" font-weight="700" fill="${item.color}" stroke="#ffffff" stroke-width="${Math.max(0.7, connectorFont * 0.22).toFixed(2)}" paint-order="stroke">${escapeXml(item.connector.nameZh)}</text>`,
+        );
+      }
+      return { boxes, chunks };
+    };
+
+    let placed = placeRouteLabels(labelFont);
+    applyView(floorId, placed.boxes);
+    if (routeActive && state.focusRoute) {
+      for (let pass = 0; pass < 3; pass += 1) {
+        const nextFont = readableFont(svg);
+        if (Math.abs(nextFont - labelFont) < 0.15) break;
+        labelFont = nextFont;
+        placed = placeRouteLabels(labelFont);
+        applyView(floorId, placed.boxes);
+      }
+    }
+    labelBoxes.push(...placed.boxes);
+    const markerScale = Math.min(Math.max(1, labelFont / 3.2), 1.15);
+    const pinRadius = fittedMarkerRadius(floorId, 4.2 * markerScale);
+    const connectorRadius = fittedMarkerRadius(floorId, 2.6);
+    if (state.route?.ok) parts.push(...routeLineMarkup(floorId, pinRadius, connectorRadius));
+    for (const item of connectorNodes) {
+      parts.push(
+        `<circle cx="${item.node.x}" cy="${yFlip(bounds, item.node.y)}" r="${(item.active ? connectorRadius + 0.6 : connectorRadius).toFixed(2)}" fill="${item.color}" stroke="#ffffff" stroke-width="0.6"/>`,
+      );
+    }
+    parts.push(...placed.chunks.map((chunk) => chunk.replaceAll("__PIN__", pinRadius.toFixed(2)).replaceAll("__PIN_CORE__", (pinRadius * 0.74).toFixed(2))));
+
+    svg.innerHTML = parts.join("");
+  }
+
+    function nearestMarkerGap(floorId) {
+      const points = [];
+      if (state.startNode?.floorId === floorId) points.push(state.startNode);
+      if (state.endNode?.floorId === floorId && state.endNode.id !== state.startNode?.id) points.push(state.endNode);
+      if (state.route?.ok) {
+        const routeIds = new Set(state.route.nodeIds);
+        for (const connector of state.route.connectorsUsed) {
+          const node = venue.nodes.find((n) => connector.unitIds.includes(n.unitId) && n.floorId === floorId);
+          if (node && routeIds.has(node.id)) points.push(node);
+        }
+      }
+      let best = Infinity;
+      for (let i = 0; i < points.length; i += 1) {
+        for (let j = i + 1; j < points.length; j += 1) {
+          best = Math.min(best, Math.hypot(points[i].x - points[j].x, points[i].y - points[j].y));
+        }
+      }
+      return best;
+    }
+
+    function fittedMarkerRadius(floorId, base) {
+      const gap = nearestMarkerGap(floorId);
+      if (!Number.isFinite(gap)) return base;
+      // Leave a visible gap between close pins so the route line is not swallowed.
+      return Math.min(base, Math.max(1.25, (gap - 3.2) / 2));
+    }
+
+    function markerNodeIds(floorId) {
+      const ids = new Set();
+      if (state.startNode?.floorId === floorId) ids.add(state.startNode.id);
+      if (state.endNode?.floorId === floorId) ids.add(state.endNode.id);
+      if (state.route?.ok) {
+        const routeIds = new Set(state.route.nodeIds);
+        for (const connector of state.route.connectorsUsed) {
+          const node = venue.nodes.find((n) => connector.unitIds.includes(n.unitId) && n.floorId === floorId);
+          if (node && routeIds.has(node.id)) ids.add(node.id);
+        }
+      }
+      return ids;
+    }
+
+    function insetPoint(from, toward, distance) {
+      const dx = toward.x - from.x;
+      const dy = toward.y - from.y;
+      const length = Math.hypot(dx, dy) || 1;
+      const travel = Math.min(distance, length * 0.42);
+      return { x: from.x + (dx / length) * travel, y: from.y + (dy / length) * travel };
+    }
+
+    function routeLineMarkup(floorId, pinRadius, connectorRadius) {
+    const nodes = state.route.nodeIds
+      .map((id) => venue.nodes.find((n) => n.id === id))
+      .filter(Boolean);
+    const highlight = state.highlightIds ? new Set(state.highlightIds) : null;
+    const markers = markerNodeIds(floorId);
+    const gap = nearestMarkerGap(floorId);
+    const stroke = Number.isFinite(gap) && gap < 14 ? Math.max(2.6, Math.min(3.4, gap * 0.42)) : 3.4;
+    const halo = stroke + 1.8;
+    const markup = [];
+    let segment = [];
+    const flush = () => {
+      if (segment.length < 2) {
+        segment = [];
+        return;
+      }
+      const drawn = segment.map((node) => ({ x: node.x, y: node.y }));
+      if (markers.has(segment[0].id)) {
+        const start = insetPoint(segment[0], segment[1], markers.has(segment[0].id) && (segment[0].id === state.startNode?.id || segment[0].id === state.endNode?.id) ? pinRadius : connectorRadius);
+        drawn[0] = start;
+      }
+      const last = segment.length - 1;
+      if (markers.has(segment[last].id)) {
+        const endInset = segment[last].id === state.startNode?.id || segment[last].id === state.endNode?.id ? pinRadius : connectorRadius;
+        drawn[last] = insetPoint(segment[last], segment[last - 1], endInset);
+      }
+      const d = drawn.map((n, i) => `${i ? "L" : "M"}${n.x},${yFlip(bounds, n.y)}`).join(" ");
+      const active = !highlight || segment.some((n) => highlight.has(n.id));
+      markup.push(`<path d="${d}" fill="none" stroke="#ffffff" stroke-width="${active ? halo : Math.max(1.2, halo - 1.4)}" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`);
+      markup.push(`<path d="${d}" fill="none" stroke="${active ? "#174ea6" : "#8ab4f8"}" stroke-width="${active ? stroke : Math.max(1.1, stroke - 1)}" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`);
+      segment = [];
+    };
+    for (const node of nodes) {
+      if (node.floorId !== floorId) {
+        flush();
+        continue;
+      }
+      segment.push(node);
+    }
+    flush();
+    return markup;
+  }
+
+  function readableFont(svgEl) {
+    const box = svgEl.viewBox.baseVal;
+    const rect = svgEl.getBoundingClientRect();
+    const widthPx = rect.width || svgEl.clientWidth || 360;
+    const heightPx = rect.height || svgEl.clientHeight || 420;
+    if (!box.width || !box.height || !widthPx || !heightPx) return 3.2;
+    const scale = Math.min(widthPx / box.width, heightPx / box.height);
+    if (!scale) return 3.2;
+    return Math.max(3.2, Math.min(9, 14 / scale));
+  }
+
+  window.addEventListener("resize", () => render());
+  requestAnimationFrame(() => render());
+
+  svg.addEventListener("click", (evt) => {
+    const local = clientToLocal(evt);
+    if (!local || !state.onPick) return;
+    state.onPick(local, state.floorId);
+  });
+
+  return {
+    state,
+    setFloor(floorId) {
+      state.floorId = floorId;
+      render();
+    },
+    setRoute(route, startNode, endNode, labels = {}) {
+      state.route = route;
+      state.startNode = startNode;
+      state.endNode = endNode;
+      state.startLabel = labels.start || "";
+      state.endLabel = labels.end || "";
+      state.focusRoute = Boolean(route?.ok);
+      if (!route) state.highlightIds = null;
+      render();
+    },
+    setFullFloor(full) {
+      state.focusRoute = !full;
+      render();
+    },
+    setHighlight(nodeIds) {
+      state.highlightIds = nodeIds || null;
+      render();
+    },
+    onPick(fn) {
+      state.onPick = fn;
+    },
+    render,
+  };
+}
+
+function escapeXml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/"/g, "&quot;");
+}
+
+function textWidth(text, fontSize) {
+  let width = 0;
+  for (const ch of String(text)) width += ch.charCodeAt(0) > 255 ? fontSize * 1.05 : fontSize * 0.62;
+  return width;
+}
+
+function labelBox(x, y, text, fontSize, anchor) {
+  const width = textWidth(text, fontSize);
+  const left = anchor === "middle" ? x - width / 2 : anchor === "end" ? x - width : x;
+  return { left, right: left + width, top: y - fontSize, bottom: y + fontSize * 0.28 };
+}
+
+function boxesOverlap(a, b, gap = 0.8) {
+  return !(a.right + gap < b.left || b.right + gap < a.left || a.bottom + gap < b.top || b.bottom + gap < a.top);
+}
+
+function routeObstacleBoxes(bounds, nodes) {
+  const boxes = [];
+  for (let i = 1; i < nodes.length; i += 1) {
+    const a = nodes[i - 1];
+    const b = nodes[i];
+    const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 2.4));
+    for (let s = 0; s <= steps; s += 1) {
+      const t = s / steps;
+      const x = a.x + (b.x - a.x) * t;
+      const y = yFlip(bounds, a.y + (b.y - a.y) * t);
+      boxes.push({ left: x - 1.7, right: x + 1.7, top: y - 1.7, bottom: y + 1.7 });
+    }
+  }
+  return boxes;
+}
+
+function pinBox(bounds, node, radius) {
+  const y = yFlip(bounds, node.y);
+  return { left: node.x - radius, right: node.x + radius, top: y - radius, bottom: y + radius };
+}
+
+function placeLabel(bounds, node, text, fontSize, occupied, neighbors) {
+  const y = yFlip(bounds, node.y);
+  const nearest = neighbors
+    .filter((other) => other && other.floorId === node.floorId)
+    .sort((a, b) => Math.hypot(a.x - node.x, a.y - node.y) - Math.hypot(b.x - node.x, b.y - node.y))[0];
+  const preferLeft = nearest ? node.x <= nearest.x : false;
+  const side = preferLeft ? -1 : 1;
+  const scale = Math.max(1, fontSize / 3.2);
+  const candidates = [];
+  for (const dy of [-6.2, -11.4, -16.6, 7.4, 12.6, 17.8, -22, 23, -28, 29]) {
+    const shift = dy * scale;
+    for (const dx of [5.2, 10.4, 15.6]) {
+      candidates.push({ x: node.x + side * dx * scale, y: y + shift, anchor: side < 0 ? "end" : "start" });
+      candidates.push({ x: node.x - side * dx * scale, y: y + shift, anchor: side < 0 ? "start" : "end" });
+    }
+    candidates.push({ x: node.x, y: y + shift, anchor: "middle" });
+  }
+  let best = null;
+  let bestOverlap = Infinity;
+  for (const candidate of candidates) {
+    const box = labelBox(candidate.x, candidate.y, text, fontSize, candidate.anchor);
+    const overlap = occupied.reduce((sum, other) => sum + overlapArea(box, other), 0);
+    if (overlap === 0) return { ...candidate, box };
+    if (overlap < bestOverlap) {
+      bestOverlap = overlap;
+      best = { ...candidate, box };
+    }
+  }
+  return best;
+}
+
+function overlapArea(a, b) {
+  const width = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+  const height = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+  if (width <= 0 || height <= 0) return 0;
+  return width * height;
+}
+
+function marker(bounds, node, color, caption, spot, fontSize = 3.2) {
+  const y = yFlip(bounds, node.y);
+  const scale = Math.min(Math.max(1, fontSize / 3.2), 1.15);
+  return `<g><circle cx="${node.x}" cy="${y}" r="__PIN__" fill="#ffffff"/><circle cx="${node.x}" cy="${y}" r="__PIN_CORE__" fill="${color}"/><text x="${spot.x}" y="${spot.y}" text-anchor="${spot.anchor}" font-size="${fontSize.toFixed(2)}" font-weight="700" fill="${color}" stroke="#ffffff" stroke-width="${Math.max(0.8, fontSize * 0.22).toFixed(2)}" paint-order="stroke">${escapeXml(caption)}</text></g>`;
+}
+
+export function renderStack(el, venue, route) {
+  const used = new Set((route?.connectorsUsed || []).map((c) => c.id));
+  el.innerHTML = venue.floors
+    .slice()
+    .reverse()
+    .map((floor) => {
+      const on = route?.floors?.includes(floor.id);
+      const marks = venue.connectors
+        .filter((c) => used.has(c.id) && c.floors.includes(floor.id))
+        .map((c, idx) => {
+          const color = c.kind === "lift" ? "#1d4e89" : c.kind === "escalator" ? "#b86e00" : "#5c4d7a";
+          return `<i style="left:${12 + idx * 14}px;background:${color}" title="${c.nameZh}"></i>`;
+        })
+        .join("");
+      return `<div class="stack-row"><span>${floor.labelZh}</span><div class="stack-bar ${on ? "on" : ""}">${marks}</div></div>`;
+    })
+    .join("");
+}
