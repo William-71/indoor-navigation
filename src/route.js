@@ -261,7 +261,8 @@ function describeSteps(index, path, labels = {}) {
           ? nextConnector.nameZh
           : to.label;
     const walkNodes = nodeIds.slice(i, j + 1).map((id) => index.nodes.get(id));
-    steps.push(...walkTurnSteps(index, walkNodes, edges.slice(i, j), destName, viaDrive));
+    const startHint = i === 0 ? { nodeId: nodeIds[0], label: labels.start } : null;
+    steps.push(...walkTurnSteps(index, walkNodes, edges.slice(i, j), destName, viaDrive, startHint));
     i = j;
   }
 
@@ -281,7 +282,7 @@ function describeSteps(index, path, labels = {}) {
   return steps;
 }
 
-function walkTurnSteps(index, nodes, edges, destName, viaDrive) {
+function walkTurnSteps(index, nodes, edges, destName, viaDrive, startHint = null) {
   const turns = findTurns(index, nodes);
   const steps = [];
   let start = 0;
@@ -300,7 +301,7 @@ function walkTurnSteps(index, nodes, edges, destName, viaDrive) {
   for (let t = 0; t < turns.length; t += 1) {
     const turn = turns[t];
     const meters = pathMetersBetween(nodes, start, turn.index);
-    const place = turnPlace(index, nodes[turn.index]);
+    const place = openingTurnPlace(index, nodes, turn.index, startHint, t === 0);
     const lead = t === 0 ? `在 ${floorLabel(index, nodes[0].floorId)} ` : "";
     const previous = t > 0 ? turns[t - 1] : null;
     const repeated = previous && previous.place === place && previous.word === turn.word;
@@ -532,6 +533,35 @@ function usableLandmark(label) {
   if (/^(?:room|unit)\b/i.test(text) || /(?:^|\s)Room\s*\d/i.test(text)) return "";
   if (/^(中空|Stair|單位|corridor|shop|store)$/i.test(text)) return "";
   return text;
+}
+
+function openingTurnPlace(index, nodes, turnIndex, startHint, firstTurn) {
+  // The first corner after leaving the start can sit nearer a neighbouring escalator.
+  // If the walker is still beside the start they named, the step should say that start.
+  if (firstTurn && startHint?.nodeId && nodes[0]?.id === startHint.nodeId) {
+    const besideStart = startTurnPlace(index, nodes[turnIndex], startHint);
+    if (besideStart) return besideStart;
+  }
+  return turnPlace(index, nodes[turnIndex]);
+}
+
+function startTurnPlace(index, node, startHint) {
+  const name = usableLandmark(startHint.label);
+  if (!name) return "";
+  const startNode = index.nodes.get(startHint.nodeId);
+  if (!startNode || startNode.floorId !== node.floorId) return "";
+  let dist = Math.hypot(node.x - startNode.x, node.y - startNode.y);
+  const place = (index.venue.places || []).find((item) => item.nodeId === startHint.nodeId || item.label === startHint.label);
+  if (place && place.floorId === node.floorId) {
+    const unit = place.unitId ? (index.venue.units || []).find((item) => item.id === place.unitId) : null;
+    if (unit) dist = Math.min(dist, distanceToUnit(unit, node.x, node.y));
+    else {
+      const x = Number.isFinite(place.x) ? place.x : startNode.x;
+      const y = Number.isFinite(place.y) ? place.y : startNode.y;
+      if (Number.isFinite(x) && Number.isFinite(y)) dist = Math.min(dist, Math.hypot(node.x - x, node.y - y));
+    }
+  }
+  return dist <= 6 ? `${name}對出` : "";
 }
 
 function turnPlace(index, node) {

@@ -110,6 +110,38 @@ const escalatorE5 = amoy.places.find((place) => place.label === "1樓 扶手電�
 assert(nearbyEscalatorName(amoy, escalatorE5) === "", "an escalator with no named place within 8 m keeps its own label");
 const festivalEscalator = festival.places.find((place) => place.label === "低層地下一樓 又一城扶手電梯 E11");
 assert(nearbyEscalatorName(festival, festivalEscalator) === "", "又一城 does not guess a shop beside an escalator that is not nearby");
+const festivalApple = festival.places.find((place) => place.label === "低層地下一樓 Apple Store");
+const festivalTrip = planRoute(buildIndex(festival), festivalEscalator.nodeId, festivalApple.nodeId, [], {
+  start: festivalEscalator.label,
+  end: festivalApple.label,
+});
+assert(festivalTrip.ok, festivalTrip.message || "E11 to Apple Store should be walkable");
+assert(festivalTrip.walkMeters === 41, "the E11 to Apple Store walk stays on the mapped 41 m path");
+assert(
+  festivalTrip.steps[0].text.includes("低層地下一樓 又一城扶手電梯 E11對出"),
+  "the first step from E11 names E11, not the neighbouring escalator",
+);
+assert(!festivalTrip.steps[0].text.includes("E19"), "the first step from E11 does not send the walker to E19");
+
+for (const [venue, name, dest] of [
+  [amoy, "淘大商場", "1樓 升降機 L1"],
+  [festival, "又一城", "低層地下一樓 Apple Store"],
+]) {
+  const restroom = understand(venue, `我在洗手間附近，去${dest}`);
+  const exit = understand(venue, `我在出口附近，去${dest}`);
+  if (name === "淘大商場") {
+    assert(!restroom.ok && restroom.clarify?.needFloor, "Amoy restrooms are on more than one floor, so the page asks which floor");
+    assert(!exit.ok, "Amoy must not invent an exit");
+    assert((exit.message || "").includes("出口") && ((exit.message || "").includes("找不到") || (exit.message || "").includes("沒有")), "Amoy says the exit is not on the map");
+  } else {
+    assert(!restroom.ok, "Festival Walk must not invent a restroom");
+    assert((restroom.message || "").includes("洗手間") && ((restroom.message || "").includes("找不到") || (restroom.message || "").includes("沒有")), "Festival Walk says the restroom is not on the map");
+    assert(!exit.ok, "Festival Walk must not invent an exit");
+    assert((exit.message || "").includes("出口") && ((exit.message || "").includes("找不到") || (exit.message || "").includes("沒有")), "Festival Walk says the exit is not on the map");
+  }
+}
+const amoyGroundRestroom = understand(amoy, "我在地下洗手間附近，去1樓 升降機 L1");
+assert(!amoyGroundRestroom.ok && (amoyGroundRestroom.clarify?.candidates || []).length > 1, "a ground-floor restroom phrase asks which restroom");
 
 const nearby = understand(amoy, "我在地下128號舖附近，去2樓140號舖");
 assert(nearby.ok, nearby.message);
