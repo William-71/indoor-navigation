@@ -456,13 +456,14 @@ export function createMap(svg, venue) {
     const placeRouteLabels = (fontSize) => {
       const boxes = [];
       const chunks = [];
-      const used = occupied.slice();
+      let used = occupied.slice();
       const markerFont = fontSize;
       const connectorFont = fontSize * 0.92;
       const scale = Math.max(1, fontSize / 3.2);
       const markerScale = Math.min(scale, 1.15);
       for (const item of markers) used.push(pinBox(bounds, item.node, 4.6 * markerScale));
       for (const item of connectorNodes) used.push(pinBox(bounds, item.node, 4.2 * markerScale));
+      const placedMarkers = [];
       for (const item of markers) {
         const caption = wrapMapLabel(item.text && item.label ? `${item.text} ${item.label}` : item.label || item.text);
         const neighbors = [
@@ -473,8 +474,25 @@ export function createMap(svg, venue) {
           ? placeSeparatedLabel(bounds, item.node, caption, markerFont, used, Math.max(1.8, markerFont * 0.42))
           : placeLabel(bounds, item.node, caption, markerFont, used, neighbors, routeActive && state.focusRoute ? floorStayBox(floorId) : null);
         used.push(spot.box);
-        boxes.push(spot.box);
-        chunks.push(marker(bounds, item.node, item.color, caption, spot, markerFont, askingFocus));
+        placedMarkers.push({ item, caption, spot });
+      }
+      if (routeActive && state.focusRoute && placedMarkers.length > 1) {
+        const gap = Math.max(2.8, markerFont * 0.95);
+        const stay = floorStayBox(floorId);
+        for (let index = 1; index < placedMarkers.length; index += 1) {
+          const current = placedMarkers[index];
+          const earlier = placedMarkers.slice(0, index).map((entry) => entry.spot.box);
+          if (!earlier.some((box) => labelsTooClose(current.spot.box, box, gap))) continue;
+          const blocked = used.filter((box) => box !== current.spot.box);
+          const spot = separateRouteLabel(bounds, current.item.node, current.caption, markerFont, blocked, earlier, stay);
+          used = used.filter((box) => box !== current.spot.box);
+          used.push(spot.box);
+          current.spot = spot;
+        }
+      }
+      for (const entry of placedMarkers) {
+        boxes.push(entry.spot.box);
+        chunks.push(marker(bounds, entry.item.node, entry.item.color, entry.caption, entry.spot, markerFont, askingFocus));
       }
       for (const item of connectorNodes) {
         if (markerIds.has(item.node.id)) continue;
@@ -848,6 +866,48 @@ export function placeLabel(bounds, node, text, fontSize, occupied, neighbors, st
     if (overlap === 0) return { ...candidate, box };
     if (overlap < bestOverlap) {
       bestOverlap = overlap;
+      best = { ...candidate, box };
+    }
+  }
+  return best;
+}
+
+function labelsTooClose(a, b, gap) {
+  return overlapArea(inflateBox(a, gap), b) > 0;
+}
+
+export function separateRouteLabel(bounds, node, text, fontSize, occupied, labelBoxes, stayInside = null) {
+  const y = yFlip(bounds, node.y);
+  const gap = Math.max(2.8, fontSize * 0.95);
+  const scale = Math.max(1, fontSize / 3.2);
+  const candidates = [];
+  for (let ring = 0; ring < 8; ring += 1) {
+    for (const dy of [-6.2, 7.4, -11.4, 12.6, -16.6, 17.8, -22, 23, -28, 29, -34, 35]) {
+      const shift = (dy + Math.sign(dy) * ring * 4.6) * scale;
+      for (const dx of [5.2, 10.4, 15.6, 20.8, 26]) {
+        const reach = (dx + ring * 3.6) * scale;
+        candidates.push({ x: node.x - reach, y: y + shift, anchor: "end" });
+        candidates.push({ x: node.x + reach, y: y + shift, anchor: "start" });
+      }
+      candidates.push({ x: node.x, y: y + shift, anchor: "middle" });
+    }
+  }
+  const clear = (box) => occupied.every((other) => overlapArea(box, other) === 0)
+    && labelBoxes.every((other) => !labelsTooClose(box, other, gap));
+  const ordered = stayInside
+    ? [...candidates.filter((candidate) => boxInside(labelBox(candidate.x, candidate.y, text, fontSize, candidate.anchor), stayInside)), ...candidates]
+    : candidates;
+  let best = null;
+  let bestScore = Infinity;
+  for (const candidate of ordered) {
+    const box = labelBox(candidate.x, candidate.y, text, fontSize, candidate.anchor);
+    if (clear(box)) return { ...candidate, box };
+    const overlap = occupied.reduce((sum, other) => sum + overlapArea(box, other), 0)
+      + labelBoxes.reduce((sum, other) => sum + overlapArea(inflateBox(box, gap), other), 0);
+    const away = Math.hypot((box.left + box.right) / 2 - node.x, (box.top + box.bottom) / 2 - y);
+    const score = overlap * 1000 + away;
+    if (score < bestScore) {
+      bestScore = score;
       best = { ...candidate, box };
     }
   }

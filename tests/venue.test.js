@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildIndex, planRoute } from "../src/route.js";
 import { detectFloor, groupRestroomChoices, prepareVenueLabels, readablePlaceLabel, understand } from "../src/parse.js";
-import { floorViewBox, focusViewBox, layoutAskLabels, nearbyEscalatorName, placeLabel, unitMapLabel, wrapMapLabel } from "../src/map.js";
+import { floorViewBox, focusViewBox, layoutAskLabels, nearbyEscalatorName, placeLabel, separateRouteLabel, unitMapLabel, wrapMapLabel } from "../src/map.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ocean = JSON.parse(fs.readFileSync(path.join(root, "public/data/ocean-walk.json"), "utf8"));
@@ -413,6 +413,54 @@ for (const file of ["elements.json", "olympian-city.json", "cityplaza.json", "fe
 }
 const olympianPlain = understand(olympian, "我在 Moshi Ron 附近，去 The Korner");
 assert(olympianPlain.ok && !(olympianPlain.notes || []).some((note) => /節點\s*\d+/.test(note)), "Olympian City notes say OpenStreetMap without a node number");
+const olympianStart = olympian.nodes.find((node) => node.id === olympianPlain.start.place.nodeId);
+const olympianEnd = olympian.nodes.find((node) => node.id === olympianPlain.dest.place.nodeId);
+const olympianOutline = olympian.outlines.find((outline) => outline.floorId === "UG");
+const olympianXs = olympianOutline.rings[0].exterior.map((point) => point[0]);
+const olympianYs = olympianOutline.rings[0].exterior.map((point) => point[1]);
+const olympianStay = {
+  left: Math.min(...olympianXs),
+  right: Math.max(...olympianXs),
+  top: olympian.bounds.maxY + olympian.bounds.minY - Math.max(...olympianYs),
+  bottom: olympian.bounds.maxY + olympian.bounds.minY - Math.min(...olympianYs),
+};
+const olympianFont = 4.39;
+const olympianY = (node) => olympian.bounds.maxY + olympian.bounds.minY - node.y;
+const olympianPin = (node) => {
+  const y = olympianY(node);
+  return { left: node.x - 4.6, right: node.x + 4.6, top: y - 4.6, bottom: y + 4.6 };
+};
+const olympianRouteBoxes = [];
+const olympianSteps = Math.max(1, Math.ceil(Math.hypot(olympianEnd.x - olympianStart.x, olympianEnd.y - olympianStart.y) / 2.4));
+for (let step = 0; step <= olympianSteps; step += 1) {
+  const t = step / olympianSteps;
+  const x = olympianStart.x + (olympianEnd.x - olympianStart.x) * t;
+  const y = olympianY({ y: olympianStart.y + (olympianEnd.y - olympianStart.y) * t });
+  olympianRouteBoxes.push({ left: x - 1.7, right: x + 1.7, top: y - 1.7, bottom: y + 1.7 });
+}
+const olympianOccupied = [olympianPin(olympianStart), olympianPin(olympianEnd), ...olympianRouteBoxes];
+const olympianStartCaption = wrapMapLabel("起 高層地下 Moshi Ron");
+const olympianEndCaption = wrapMapLabel("終 高層地下 The Korner");
+const olympianStartSpot = placeLabel(olympian.bounds, olympianStart, olympianStartCaption, olympianFont, olympianOccupied, [olympianEnd], olympianStay);
+const olympianEndSpot = placeLabel(olympian.bounds, olympianEnd, olympianEndCaption, olympianFont, [...olympianOccupied, olympianStartSpot.box], [olympianStart], olympianStay);
+const olympianGap = Math.max(2.8, olympianFont * 0.95);
+const olympianClose = (a, b) => !(a.right + olympianGap < b.left || b.right + olympianGap < a.left || a.bottom + olympianGap < b.top || b.bottom + olympianGap < a.top);
+assert(olympianClose(olympianStartSpot.box, olympianEndSpot.box), "the narrow Olympian route first stacks the two long names");
+const olympianSeparated = separateRouteLabel(
+  olympian.bounds,
+  olympianEnd,
+  olympianEndCaption,
+  olympianFont,
+  [...olympianOccupied, olympianStartSpot.box],
+  [olympianStartSpot.box],
+  olympianStay,
+);
+assert(!olympianClose(olympianStartSpot.box, olympianSeparated.box), "the Olympian start and end names stay apart at the narrow-map font");
+assert(olympianSeparated.box.right - olympianSeparated.box.left > 20, "the separated Olympian end name keeps its full width");
+const olympianToilet = understand(olympian, "去洗手間");
+assert(!olympianToilet.ok && (olympianToilet.message || "").includes("未能在奧海城圖上找到「洗手間」"), "洗手間 is not invented when Olympian City has no mapped toilet");
+const olympianEscalator = understand(olympian, "去扶手電梯");
+assert(!olympianEscalator.ok && olympianEscalator.clarify?.needFloor, "去扶手電梯 asks which floor when Olympian City has escalators on more than one floor");
 
 const elementsStart = elements.places.find((place) => place.label === "圓方地下");
 const elementsStartNode = elements.nodes.find((node) => node.id === elementsStart.nodeId);
