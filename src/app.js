@@ -98,6 +98,9 @@ function showChoices(resolution, role) {
         compute();
       } else if (!state.start) setUnderstand(`已選擇${place.label}。還需要起點才能計算路線。`);
       else setUnderstand(`已選擇${place.label}。還需要目的地才能計算路線。`);
+      showMapFloor(place.floorId);
+      if (place.nodeId) map.setHighlight([place.nodeId]);
+      els.mapMode.textContent = `正在看${floorLabel(place.floorId)}。${place.label}`;
     });
     els.choices.appendChild(btn);
   }
@@ -404,6 +407,15 @@ function revealQueryMessage() {
   target.scrollIntoView({ block: "start" });
 }
 
+function showMapFloor(floorId) {
+  if (!floorId || !state.venue || !map) return;
+  state.floorId = floorId;
+  els.startFloor.value = floorId;
+  map.setFloor(floorId);
+  renderFloors();
+  els.mapMode.textContent = `正在看${floorLabel(floorId)}。`;
+}
+
 function showFloorChoices(clarify) {
   els.choices.hidden = false;
   els.choices.innerHTML = "";
@@ -419,7 +431,9 @@ function showFloorChoices(clarify) {
         ? `我在${rewritten}，去${state.pending.destText}`
         : `${state.pending.startText ? `我在${state.pending.startText}，` : ""}去${rewritten}`;
       els.choices.hidden = true;
+      showMapFloor(floorId);
       applyUnderstanding(understand(state.venue, els.input.value));
+      showMapFloor(floorId);
     });
     els.choices.appendChild(btn);
   }
