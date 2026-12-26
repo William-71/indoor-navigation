@@ -4,6 +4,17 @@ import { buildIndex, nearestNode, planRoute } from "./route.js";
 import { createMap, nearbyEscalatorName, renderStack } from "./map.js";
 import { buildVenueFromFeatures, fetchIndoorFeatures } from "./live-venue.js";
 
+function focusAskNodes(result) {
+  if (!map) return;
+  const ids = [];
+  if (state.start?.nodeId) ids.push(state.start.nodeId);
+  if (state.dest?.nodeId) ids.push(state.dest.nodeId);
+  for (const place of result?.clarify?.candidates || []) {
+    if (place.nodeId) ids.push(place.nodeId);
+  }
+  map.setFocusNodes(ids);
+}
+
 const EXAMPLES = [
   "我在1樓嬰兒護理室附近，去1樓 升降機 L1",
   "我在地下上落客貨處附近，去1樓 嬰兒護理室",
@@ -460,6 +471,7 @@ function applyUnderstanding(result) {
     showChoices(result.clarify, result.clarify.role);
     const shown = state.start || state.dest;
     if (shown) showChosenPlace(shown);
+    focusAskNodes(result);
     revealQueryMessage();
     return;
   }

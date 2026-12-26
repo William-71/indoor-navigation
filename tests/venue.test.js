@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildIndex, planRoute } from "../src/route.js";
 import { detectFloor, groupRestroomChoices, prepareVenueLabels, readablePlaceLabel, understand } from "../src/parse.js";
-import { floorViewBox, nearbyEscalatorName, unitMapLabel } from "../src/map.js";
+import { floorViewBox, focusViewBox, nearbyEscalatorName, unitMapLabel } from "../src/map.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ocean = JSON.parse(fs.readFileSync(path.join(root, "public/data/ocean-walk.json"), "utf8"));
@@ -433,6 +433,19 @@ assert(startViewY >= groundFit.y && startViewY <= groundFit.y + groundFit.height
 const floorOne = elements.nodes.filter((node) => node.floorId === "1");
 assert(Math.max(...floorOne.map((node) => node.y)) > Math.max(...groundYs), "1樓 extends beyond the ground floor");
 assert(groundFit.y > elements.bounds.minY, "the ground view drops the empty band that belongs to another floor");
+const askNodes = [
+  elementsStartNode,
+  ...terminusAsk.clarify.candidates.map((place) => elements.nodes.find((node) => node.id === place.nodeId)),
+];
+const askFit = focusViewBox(elements, askNodes);
+assert(askFit.width < groundFit.width && askFit.height < groundFit.height, "the terminus ask view fits the start and the eight choices, not the whole ground floor");
+const farStation = elements.nodes.find((node) => node.id === "n-G-91");
+assert(farStation.x < askFit.x, "the terminus ask view leaves out the distant 港鐵九龍站 path");
+for (const node of askNodes) {
+  const viewY = elements.bounds.maxY + elements.bounds.minY - node.y;
+  assert(node.x >= askFit.x && node.x <= askFit.x + askFit.width, "each asked terminus point stays inside the ask view");
+  assert(viewY >= askFit.y && viewY <= askFit.y + askFit.height, "each asked terminus height stays inside the ask view");
+}
 
 const simplifiedTerminus = understand(elements, "我在圆方地下附近，去九龙站总站");
 assert(simplifiedTerminus.start?.place?.label === "圓方地下", "圆方地下 matches the mapped 圓方地下");

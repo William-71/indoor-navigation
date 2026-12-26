@@ -135,6 +135,34 @@ export function floorViewBox(venue, floorId, extraPoints = []) {
   };
 }
 
+export function focusViewBox(venue, points) {
+  const bounds = venue.bounds;
+  const usable = (points || []).filter((point) => point && Number.isFinite(point.x) && Number.isFinite(point.y));
+  if (!usable.length) return floorViewBox(venue, venue.floors?.[0]?.id);
+  const pad = 16;
+  let minX = Math.min(...usable.map((point) => point.x)) - pad;
+  let maxX = Math.max(...usable.map((point) => point.x)) + pad;
+  let minY = Math.min(...usable.map((point) => point.y)) - pad;
+  let maxY = Math.max(...usable.map((point) => point.y)) + pad;
+  const minSpan = 48;
+  if (maxX - minX < minSpan) {
+    const mid = (minX + maxX) / 2;
+    minX = mid - minSpan / 2;
+    maxX = mid + minSpan / 2;
+  }
+  if (maxY - minY < minSpan) {
+    const mid = (minY + maxY) / 2;
+    minY = mid - minSpan / 2;
+    maxY = mid + minSpan / 2;
+  }
+  return {
+    x: minX,
+    y: bounds.maxY + bounds.minY - maxY,
+    width: Math.max(12, maxX - minX),
+    height: Math.max(12, maxY - minY),
+  };
+}
+
 export function createMap(svg, venue) {
   const bounds = venue.bounds;
   const width = bounds.maxX - bounds.minX;
@@ -152,6 +180,7 @@ export function createMap(svg, venue) {
     startLabel: "",
     endLabel: "",
     focusRoute: true,
+    focusNodes: null,
     onPick: null,
   };
 
@@ -175,6 +204,11 @@ export function createMap(svg, venue) {
     const pts = state.focusRoute ? routePoints(floorId) : [];
     if (state.startNode?.floorId === floorId && state.route?.ok && state.focusRoute) pts.push(state.startNode);
     if (state.endNode?.floorId === floorId && state.route?.ok && state.focusRoute) pts.push(state.endNode);
+    if (pts.length < 1 && state.focusNodes?.length) {
+      for (const node of state.focusNodes) {
+        if (node.floorId === floorId) pts.push(node);
+      }
+    }
     if (pts.length < 1) {
       const extras = [];
       if (state.startNode?.floorId === floorId) extras.push(state.startNode);
@@ -238,9 +272,14 @@ export function createMap(svg, venue) {
     const parts = [];
     const floorLabelBoxes = [];
     const routeActive = Boolean(state.route?.ok);
+    const askingFocus = !routeActive && Boolean(state.focusNodes?.length);
+    const tightFocus = (routeActive && state.focusRoute) || askingFocus;
     const focusIds = new Set();
     if (state.startNode) focusIds.add(state.startNode.unitId);
     if (state.endNode) focusIds.add(state.endNode.unitId);
+    if (askingFocus) {
+      for (const node of state.focusNodes) focusIds.add(node.unitId);
+    }
     const routeUnitIds = new Set();
     if (routeActive) {
       const byId = new Map(venue.nodes.map((n) => [n.id, n]));
@@ -281,7 +320,7 @@ export function createMap(svg, venue) {
       if (!Number.isFinite(cx) || !Number.isFinite(cy) || span < 4.5) continue;
       const focused = focusIds.has(unit.id);
       if (focused && routeActive) continue;
-      if (routeActive && state.focusRoute && !focused) continue;
+      if (tightFocus && !focused) continue;
       const caption = unitMapLabel(unit, venue.places || []);
       if (!caption) continue;
       parts.push(
@@ -291,7 +330,7 @@ export function createMap(svg, venue) {
 
     for (const place of venue.places.filter((p) => p.floorId === floorId && p.kind === "parking-bay")) {
       const focused = state.endNode?.id === place.nodeId || state.startNode?.id === place.nodeId;
-      if (routeActive && state.focusRoute && !focused) continue;
+      if (tightFocus && !focused) continue;
       if (focused && routeActive) continue;
       parts.push(
         `<g><circle cx="${place.x}" cy="${yFlip(bounds, place.y)}" r="1.6" fill="#1a73e8"/><text x="${place.x + 2.2}" y="${yFlip(bounds, place.y)}" font-size="2.6" fill="#174ea6">示範${escapeXml(place.bay)}</text></g>`,
@@ -299,7 +338,7 @@ export function createMap(svg, venue) {
     }
     for (const place of venue.places.filter((p) => p.floorId === floorId && p.kind === "classroom")) {
       const focused = state.endNode?.id === place.nodeId || state.startNode?.id === place.nodeId;
-      if (routeActive && state.focusRoute && !focused) continue;
+      if (tightFocus && !focused) continue;
       if (focused && routeActive) continue;
       parts.push(
         `<g><rect x="${place.x - 1.5}" y="${yFlip(bounds, place.y) - 1.5}" width="3" height="3" fill="#0b8043"/><text x="${place.x + 2.2}" y="${yFlip(bounds, place.y)}" font-size="2.6" fill="#0b8043">示範${escapeXml(place.room)}</text></g>`,
@@ -307,8 +346,8 @@ export function createMap(svg, venue) {
     }
     for (const place of venue.places.filter((p) => p.floorId === floorId && (p.kind === "shop" || p.kind === "landmark"))) {
       const focused = state.endNode?.id === place.nodeId || state.startNode?.id === place.nodeId;
-      if (routeActive && state.focusRoute && !focused) continue;
-      if (focused && routeActive) continue;
+      if (tightFocus && !focused) continue;
+      if (focused && (routeActive || askingFocus)) continue;
       const x = Number.isFinite(place.x) ? place.x : venue.nodes.find((n) => n.id === place.nodeId)?.x;
       const y = Number.isFinite(place.y) ? place.y : venue.nodes.find((n) => n.id === place.nodeId)?.y;
       if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
@@ -327,7 +366,7 @@ export function createMap(svg, venue) {
       const y = Number.isFinite(place.y) ? place.y : node?.y;
       if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
       const focused = state.endNode?.id === place.nodeId || state.startNode?.id === place.nodeId;
-      if (routeActive && state.focusRoute && !focused) continue;
+      if (tightFocus && !focused) continue;
       if (focused && routeActive) continue;
       parts.push(
         `<g><circle cx="${x}" cy="${yFlip(bounds, y)}" r="1.8" fill="#0b8043"/><text x="${x + 2.4}" y="${yFlip(bounds, y)}" font-size="2.5" fill="#0b8043">示範上車點</text></g>`,
@@ -419,9 +458,9 @@ export function createMap(svg, venue) {
     };
 
     let placed = placeRouteLabels(labelFont);
-    const viewLabels = () => (routeActive && state.focusRoute ? placed.boxes : [...placed.boxes, ...floorLabelBoxes]);
+    const viewLabels = () => (tightFocus ? placed.boxes : [...placed.boxes, ...floorLabelBoxes]);
     applyView(floorId, viewLabels());
-    if (routeActive && state.focusRoute) {
+    if (tightFocus) {
       for (let pass = 0; pass < 3; pass += 1) {
         const nextFont = readableFont(svg);
         if (Math.abs(nextFont - labelFont) < 0.15) break;
@@ -570,7 +609,13 @@ export function createMap(svg, venue) {
       state.startLabel = labels.start || "";
       state.endLabel = labels.end || "";
       state.focusRoute = Boolean(route?.ok);
+      state.focusNodes = null;
       if (!route) state.highlightIds = null;
+      render();
+    },
+    setFocusNodes(nodeIds) {
+      const ids = new Set(nodeIds || []);
+      state.focusNodes = venue.nodes.filter((node) => ids.has(node.id));
       render();
     },
     setFullFloor(full) {
