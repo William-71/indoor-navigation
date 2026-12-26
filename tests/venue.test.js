@@ -20,6 +20,13 @@ assert(ocean.places.some((place) => place.label === "1樓 萬寧" && place.sourc
 assert(!ocean.places.some((place) => /號舖/.test(place.label)), "Ocean Walk has no invented shop numbers");
 assert(catalog.indoorVenues.some((venue) => venue.nameZh === "淘大商場"), "catalog includes Amoy Plaza");
 assert(catalog.indoorVenues.some((venue) => venue.nameZh === "海趣坊"), "catalog includes Ocean Walk");
+assert(catalog.indoorVenues.some((venue) => venue.nameZh === "屯門時代廣場"), "catalog includes Trend Plaza");
+assert(catalog.indoorVenues.some((venue) => venue.nameZh === "國際廣場"), "catalog includes I Square");
+assert(catalog.indoorVenues.some((venue) => venue.nameZh === "佐敦薈"), "catalog includes JD Mall");
+assert(catalog.indoorVenues.some((venue) => venue.nameZh === "展城館"), "catalog includes City Gallery");
+assert(catalog.indoorVenues.some((venue) => venue.nameZh === "青年廣場"), "catalog includes Youth Square");
+assert(catalog.indoorVenues.some((venue) => venue.nameZh === "德福廣場"), "catalog includes Telford Plaza so the page can say its units cannot be walked");
+assert(catalog.indoorVenues.every((venue) => venue.nameZh || venue.nameEn), "every catalog venue keeps a source name");
 assert(!catalog.indoorVenues.some((venue) => /海港城|Harbour City/i.test(`${venue.nameZh} ${venue.nameEn}`)), "Harbour City is not in the Lands shopping list");
 assert(harbour.venue.nameZh === "海港城", "Harbour City graph keeps the mall name");
 assert(harbour.floors.map((floor) => floor.labelZh).join(",") === "地下,1樓,2樓,3樓", "Harbour City paths only name the floors present in the pedestrian network");

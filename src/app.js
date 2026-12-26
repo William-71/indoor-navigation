@@ -522,13 +522,17 @@ function prebuiltPath(name) {
   return null;
 }
 
+function venueKeys(venue) {
+  return [venue.nameZh, venue.nameEn].map(normalizeName).filter(Boolean);
+}
+
 function findCatalogVenue(name) {
   const key = normalizeName(name);
   if (!key || !state.catalog) return null;
   const venues = state.catalog.indoorVenues || [];
   return (
-    venues.find((venue) => normalizeName(venue.nameZh) === key || normalizeName(venue.nameEn) === key) ||
-    venues.find((venue) => normalizeName(venue.nameZh).includes(key) || normalizeName(venue.nameEn).includes(key) || key.includes(normalizeName(venue.nameZh)) || key.includes(normalizeName(venue.nameEn)))
+    venues.find((venue) => venueKeys(venue).includes(key)) ||
+    venues.find((venue) => venueKeys(venue).some((label) => label.includes(key) || key.includes(label)))
   );
 }
 
@@ -650,8 +654,11 @@ function showOutdoor(place, message) {
     ? `室外位置來自 ${place.source}，${place.sourceUrl}。擷取日期 ${place.retrieved}。`
     : "";
   els.floors.innerHTML = "";
+  els.startFloor.innerHTML = "";
   els.stack.innerHTML = "";
   els.steps.innerHTML = "";
+  els.summary.textContent = "這個地點沒有可計算的室內路線。";
+  els.map.replaceChildren();
   setFloorChange(null);
   els.mapMode.textContent = "這個地點沒有可顯示的室內平面圖。";
   els.closures.innerHTML = "";
@@ -702,8 +709,12 @@ async function loadNamedPlace(name) {
     try {
       const fetched = await fetchIndoorFeatures(listed.venueId);
       const venue = buildVenueFromFeatures(listed.venueId, fetched);
-      if (!venue.units.length || !venue.nodes.length) {
+      if (!venue.units.length) {
         showOutdoor(null, `地政總署室內地圖列出了${listed.nameZh || listed.nameEn}，但沒有可畫的單位，所以不能建立路線。`);
+        return;
+      }
+      if (!venue.nodes.length) {
+        showOutdoor(null, `地政總署室內地圖有${listed.nameZh || listed.nameEn}的樓層和單位，但公開單位都不是可行走或可到達的範圍，所以不能建立路線。`);
         return;
       }
       showIndoor(
@@ -726,7 +737,7 @@ async function loadNamedPlace(name) {
           sourceUrl: `https://www.openstreetmap.org/${hit.osm_type}/${hit.osm_id}`,
           retrieved: "2026-12-26",
         },
-        `OpenStreetMap 找到室外位置：${hit.display_name}（${hit.lon}, ${hit.lat}）。地政總署三維室內地圖的商場名單沒有「${query}」，所以沒有室內樓層、單位或通道，不能畫室內平面圖，也不能計算室內路線。`,
+        `OpenStreetMap 找到室外位置：${hit.display_name}（${hit.lon}, ${hit.lat}）。地政總署三維室內地圖的場地名單沒有「${query}」，所以沒有室內樓層、單位或通道，不能畫室內平面圖，也不能計算室內路線。`,
       );
       return;
     }
@@ -734,7 +745,7 @@ async function loadNamedPlace(name) {
     showOutdoor(null, `地政總署室內地圖沒有「${query}」。室外位置也沒有查到：${err.message}`);
     return;
   }
-  showOutdoor(null, `找不到「${query}」。地政總署三維室內地圖的商場名單沒有這個名稱，OpenStreetMap 也沒有傳回室外位置。沒有樓層圖，也沒有即時狀態。`);
+  showOutdoor(null, `找不到「${query}」。地政總署三維室內地圖的場地名單沒有這個名稱，OpenStreetMap 也沒有傳回室外位置。沒有樓層圖，也沒有即時狀態。`);
 }
 
 async function main() {

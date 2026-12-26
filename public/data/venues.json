@@ -1,5 +1,5 @@
 {
-  "source": "地政總署三維室內地圖 venue_polygon，venue_category=shoppingcenter",
+  "source": "地政總署三維室內地圖 venue_polygon。商場名單之外，另加入已核對可下載室內圖的場地。",
   "sourceUrl": "https://data.gov.hk/tc-data/dataset/hk-landsd-openmap-3d-indoor-map",
   "retrieved": "2026-12-26",
   "indoorVenues": [
@@ -506,6 +506,54 @@
       "address": "18 PLOVER COVE ROAD TAI PO DISTRICT",
       "category": "shoppingcenter",
       "network": true
+    },
+    {
+      "venueId": "fc14426e-a7ac-4814-9a85-4be633252aea",
+      "nameZh": "屯門時代廣場",
+      "nameEn": "Trend Plaza",
+      "address": "2 TUEN HOP STREET TUEN MUN DISTRICT",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "387c49b7-d20c-45ee-91fb-bd13fb717167",
+      "nameZh": "國際廣場",
+      "nameEn": "I Square",
+      "address": "63 NATHAN ROAD YAU TSIM MONG DISTRICT",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "1cfea9d2-7d28-42cf-a014-22662036ded2",
+      "nameZh": "佐敦薈",
+      "nameEn": "JD Mall",
+      "address": "233 NATHAN ROAD YAU TSIM MONG DISTRICT",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "a6e74ac8-c8ec-4415-a48e-ed2ca417b4a7",
+      "nameZh": "展城館",
+      "nameEn": "City Gallery",
+      "address": "3 EDINBURGH PLACE CENTRAL & WESTERN DISTRICT",
+      "category": "museum",
+      "network": false
+    },
+    {
+      "venueId": "c2336f09-4e44-4d2c-bae4-9eff188460b7",
+      "nameZh": "青年廣場",
+      "nameEn": "Youth Square",
+      "address": "238 CHAI WAN ROAD EASTERN DISTRICT",
+      "category": "conventioncenter",
+      "network": false
+    },
+    {
+      "venueId": "50b9489d-1a84-40f7-84ce-2488e61e4f0f",
+      "nameZh": "德福廣場",
+      "nameEn": "Telford Plaza",
+      "address": "33 WAI YIP STREET KWUN TONG DISTRICT",
+      "category": "businesscampus",
+      "network": false
     }
   ],
   "outdoorPlaces": [
