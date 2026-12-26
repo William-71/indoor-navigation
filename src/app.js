@@ -12,7 +12,10 @@ function focusAskNodes(result) {
   for (const place of result?.clarify?.candidates || []) {
     if (place.nodeId) ids.push(place.nodeId);
   }
-  map.setFocusNodes(ids);
+  const choices = (result?.clarify?.candidates || [])
+    .filter((place) => place.nodeId)
+    .map((place) => ({ nodeId: place.nodeId, label: shownName(place) }));
+  map.setFocusNodes(ids, choices);
 }
 
 const EXAMPLES = [

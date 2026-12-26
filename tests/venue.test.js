@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildIndex, planRoute } from "../src/route.js";
 import { detectFloor, groupRestroomChoices, prepareVenueLabels, readablePlaceLabel, understand } from "../src/parse.js";
-import { floorViewBox, focusViewBox, nearbyEscalatorName, unitMapLabel } from "../src/map.js";
+import { floorViewBox, focusViewBox, nearbyEscalatorName, unitMapLabel, wrapMapLabel } from "../src/map.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ocean = JSON.parse(fs.readFileSync(path.join(root, "public/data/ocean-walk.json"), "utf8"));
@@ -452,8 +452,11 @@ assert(simplifiedTerminus.start?.place?.label === "圓方地下", "圆方地下 
 assert(!simplifiedTerminus.ok && simplifiedTerminus.clarify?.role === "dest", "九龙站总站 asks which mapped terminus point");
 const simplifiedTerminusLabels = (simplifiedTerminus.clarify.candidates || []).map((place) => readablePlaceLabel(elements, place));
 assert(simplifiedTerminusLabels.length === 8, "the simplified terminus query lists the same eight mapped points");
+assert(simplifiedTerminus.clarify.candidates.every((place) => place.nodeId && elements.nodes.some((node) => node.id === place.nodeId)), "each terminus choice has a map point");
+assert(simplifiedTerminusLabels.every((label) => label.startsWith("地下 九龍站總站") && !/OSM|\d{6,}/.test(label)), "the map names for those choices match the buttons and do not show an OSM id");
+assert(simplifiedTerminusLabels.every((label) => wrapMapLabel(label).replace(/\n/g, "") === label), "a wrapped terminus name still shows the same landmark name as the button");
+assert(simplifiedTerminusLabels.every((label) => wrapMapLabel(label).split("\n").every((line) => line.length <= 10)), "a long terminus landmark name wraps so the ask map can stay close to the points");
 assert(new Set(simplifiedTerminusLabels).size === simplifiedTerminusLabels.length, "each simplified terminus choice keeps its own readable name");
-assert(simplifiedTerminusLabels.every((label) => label.startsWith("地下 九龍站總站") && !/OSM|\d{6,}/.test(label)), "simplified terminus choices do not show an OSM id");
 assert(simplifiedTerminusLabels.join("\n") === terminusLabels.join("\n"), "九龙站总站 uses the same mapped terminus names as 九龍站總站");
 const simplifiedStation = understand(elements, "去九龙站");
 assert(!simplifiedStation.ok && (simplifiedStation.clarify?.candidates || []).length > 0, "九龙站 matches the mapped 九龍站 points");

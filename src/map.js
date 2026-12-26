@@ -181,6 +181,7 @@ export function createMap(svg, venue) {
     endLabel: "",
     focusRoute: true,
     focusNodes: null,
+    askChoices: null,
     onPick: null,
   };
 
@@ -405,6 +406,13 @@ export function createMap(svg, venue) {
         markers.push({ node: state.endNode, color: "#d93025", text: "終", label: state.endLabel });
       }
     }
+    if (askingFocus) {
+      for (const choice of state.askChoices || []) {
+        const node = venue.nodes.find((item) => item.id === choice.nodeId);
+        if (!node || node.floorId !== floorId || markers.some((item) => item.node.id === node.id)) continue;
+        markers.push({ node, color: "#9334e6", text: "", label: choice.label });
+      }
+    }
     for (const item of markers) occupied.push(pinBox(bounds, item.node, 4.6));
     if (state.route?.ok) {
       let run = [];
@@ -435,7 +443,7 @@ export function createMap(svg, venue) {
       for (const item of markers) used.push(pinBox(bounds, item.node, 4.6 * markerScale));
       for (const item of connectorNodes) used.push(pinBox(bounds, item.node, 4.2 * markerScale));
       for (const item of markers) {
-        const caption = item.label ? `${item.text} ${item.label}` : item.text;
+        const caption = wrapMapLabel(item.text && item.label ? `${item.text} ${item.label}` : item.label || item.text);
         const neighbors = [
           ...connectorNodes.map((c) => c.node),
           ...markers.filter((other) => other.node.id !== item.node.id).map((other) => other.node),
@@ -460,7 +468,15 @@ export function createMap(svg, venue) {
     let placed = placeRouteLabels(labelFont);
     const viewLabels = () => (tightFocus ? placed.boxes : [...placed.boxes, ...floorLabelBoxes]);
     applyView(floorId, viewLabels());
-    if (tightFocus) {
+    if (askingFocus) {
+      for (let pass = 0; pass < 4; pass += 1) {
+        const nextFont = readableAskFont(svg);
+        if (Math.abs(nextFont - labelFont) < 0.15) break;
+        labelFont = nextFont;
+        placed = placeRouteLabels(labelFont);
+        applyView(floorId, viewLabels());
+      }
+    } else if (tightFocus) {
       for (let pass = 0; pass < 3; pass += 1) {
         const nextFont = readableFont(svg);
         if (Math.abs(nextFont - labelFont) < 0.15) break;
@@ -471,7 +487,7 @@ export function createMap(svg, venue) {
     }
     labelBoxes.push(...placed.boxes);
     const markerScale = Math.min(Math.max(1, labelFont / 3.2), 1.15);
-    const pinRadius = fittedMarkerRadius(floorId, 4.2 * markerScale);
+    const pinRadius = askingFocus ? visibleAskPinRadius(floorId, 4.2 * markerScale) : fittedMarkerRadius(floorId, 4.2 * markerScale);
     const connectorRadius = fittedMarkerRadius(floorId, 2.6);
     if (state.route?.ok) parts.push(...routeLineMarkup(floorId, pinRadius, connectorRadius));
     for (const item of connectorNodes) {
@@ -488,6 +504,13 @@ export function createMap(svg, venue) {
       const points = [];
       if (state.startNode?.floorId === floorId) points.push(state.startNode);
       if (state.endNode?.floorId === floorId && state.endNode.id !== state.startNode?.id) points.push(state.endNode);
+      const asking = !state.route?.ok && Boolean(state.focusNodes?.length);
+      if (asking) {
+        for (const choice of state.askChoices || []) {
+          const node = venue.nodes.find((item) => item.id === choice.nodeId);
+          if (node?.floorId === floorId) points.push(node);
+        }
+      }
       if (state.route?.ok) {
         const routeIds = new Set(state.route.nodeIds);
         for (const connector of state.route.connectorsUsed) {
@@ -509,6 +532,18 @@ export function createMap(svg, venue) {
       if (!Number.isFinite(gap)) return base;
       // Leave a visible gap between close pins so the route line is not swallowed.
       return Math.min(base, Math.max(1.25, (gap - 3.2) / 2));
+    }
+
+    function visibleAskPinRadius(floorId, base) {
+      const fitted = fittedMarkerRadius(floorId, base);
+      const box = svg.viewBox.baseVal;
+      const rect = svg.getBoundingClientRect();
+      const scale = Math.min((rect.width || 360) / (box.width || 1), (rect.height || 420) / (box.height || 1));
+      if (!scale) return fitted;
+      const gap = nearestMarkerGap(floorId);
+      const room = Number.isFinite(gap) ? Math.max(fitted, (gap - 1.4) / 2) : fitted;
+      // The narrow ask map shrinks map units. Keep the choice pins large enough to see.
+      return Math.min(room, Math.max(fitted, 3.4 / scale));
     }
 
     function markerNodeIds(floorId) {
@@ -587,6 +622,18 @@ export function createMap(svg, venue) {
     return Math.max(3.2, Math.min(9, 14 / scale));
   }
 
+  function readableAskFont(svgEl) {
+    const box = svgEl.viewBox.baseVal;
+    const rect = svgEl.getBoundingClientRect();
+    const widthPx = rect.width || svgEl.clientWidth || 360;
+    const heightPx = rect.height || svgEl.clientHeight || 420;
+    if (!box.width || !box.height || !widthPx || !heightPx) return 3.2;
+    const scale = Math.min(widthPx / box.width, heightPx / box.height);
+    if (!scale) return 3.2;
+    // Keep the landmark names readable without letting a larger font pull the ask map back out.
+    return Math.max(3.2, Math.min(4.6, 12 / scale));
+  }
+
   window.addEventListener("resize", () => render());
   requestAnimationFrame(() => render());
 
@@ -610,12 +657,14 @@ export function createMap(svg, venue) {
       state.endLabel = labels.end || "";
       state.focusRoute = Boolean(route?.ok);
       state.focusNodes = null;
+      state.askChoices = null;
       if (!route) state.highlightIds = null;
       render();
     },
-    setFocusNodes(nodeIds) {
+    setFocusNodes(nodeIds, choices = []) {
       const ids = new Set(nodeIds || []);
       state.focusNodes = venue.nodes.filter((node) => ids.has(node.id));
+      state.askChoices = (choices || []).filter((choice) => choice?.nodeId && choice.label);
       render();
     },
     setFullFloor(full) {
@@ -642,14 +691,37 @@ function escapeXml(value) {
 
 function textWidth(text, fontSize) {
   let width = 0;
-  for (const ch of String(text)) width += ch.charCodeAt(0) > 255 ? fontSize * 1.05 : fontSize * 0.62;
+  for (const ch of String(text)) {
+    if (ch === "\n") continue;
+    width += ch.charCodeAt(0) > 255 ? fontSize * 1.05 : fontSize * 0.62;
+  }
   return width;
 }
 
+export function wrapMapLabel(text) {
+  const value = String(text || "");
+  const cut = value.indexOf("（");
+  if (cut <= 0 || value.length - cut <= 2) return value;
+  const head = value.slice(0, cut).trim();
+  const tail = value.slice(cut);
+  const closed = tail.endsWith("）");
+  const inner = tail.slice(1, closed ? -1 : undefined);
+  if (inner.length <= 8) return `${head}\n${tail}`;
+  const seat = inner.indexOf("座");
+  const splitAt = seat >= 2 && seat < inner.length - 2 ? seat + 1 : Math.ceil(inner.length / 2);
+  return `${head}\n（${inner.slice(0, splitAt)}\n${inner.slice(splitAt)}${closed ? "）" : ""}`;
+}
+
+function labelLines(text) {
+  return String(text || "").split("\n");
+}
+
 function labelBox(x, y, text, fontSize, anchor) {
-  const width = textWidth(text, fontSize);
+  const lines = labelLines(text);
+  const width = Math.max(...lines.map((line) => textWidth(line, fontSize)));
   const left = anchor === "middle" ? x - width / 2 : anchor === "end" ? x - width : x;
-  return { left, right: left + width, top: y - fontSize, bottom: y + fontSize * 0.28 };
+  const extra = Math.max(0, lines.length - 1) * fontSize * 1.15;
+  return { left, right: left + width, top: y - fontSize, bottom: y + fontSize * 0.28 + extra };
 }
 
 function boxesOverlap(a, b, gap = 0.8) {
@@ -718,7 +790,11 @@ function overlapArea(a, b) {
 function marker(bounds, node, color, caption, spot, fontSize = 3.2) {
   const y = yFlip(bounds, node.y);
   const scale = Math.min(Math.max(1, fontSize / 3.2), 1.15);
-  return `<g><circle cx="${node.x}" cy="${y}" r="__PIN__" fill="#ffffff"/><circle cx="${node.x}" cy="${y}" r="__PIN_CORE__" fill="${color}"/><text x="${spot.x}" y="${spot.y}" text-anchor="${spot.anchor}" font-size="${fontSize.toFixed(2)}" font-weight="700" fill="${color}" stroke="#ffffff" stroke-width="${Math.max(0.8, fontSize * 0.22).toFixed(2)}" paint-order="stroke">${escapeXml(caption)}</text></g>`;
+  const lines = labelLines(caption);
+  const body = lines.length === 1
+    ? escapeXml(caption)
+    : lines.map((line, index) => `<tspan x="${spot.x}" dy="${index === 0 ? 0 : (fontSize * 1.15).toFixed(2)}">${escapeXml(line)}</tspan>`).join("");
+  return `<g><circle cx="${node.x}" cy="${y}" r="__PIN__" fill="#ffffff"/><circle cx="${node.x}" cy="${y}" r="__PIN_CORE__" fill="${color}"/><text x="${spot.x}" y="${spot.y}" text-anchor="${spot.anchor}" font-size="${fontSize.toFixed(2)}" font-weight="700" fill="${color}" stroke="#ffffff" stroke-width="${Math.max(0.8, fontSize * 0.22).toFixed(2)}" paint-order="stroke">${body}</text></g>`;
 }
 
 export function renderStack(el, venue, route) {
