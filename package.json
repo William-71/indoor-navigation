@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 4173",
-    "test": "node tests/route.test.js",
-    "build:venue": "python3 scripts/build_venue.py"
+    "test": "node tests/route.test.js && node tests/venue.test.js",
+    "build:venue": "python3 scripts/build_venue.py",
+    "build:harbour": "python3 scripts/build_harbour_city.py"
   }
 }
