@@ -466,8 +466,9 @@ function applyUnderstanding(result) {
     }
     if (result.clarify.needFloor) {
       showFloorChoices(result.clarify);
+      const focused = focusFloorAsk(result.clarify);
       const shown = state.start || state.dest;
-      if (shown) showChosenPlace(shown);
+      if (!focused && shown) showChosenPlace(shown);
       revealQueryMessage();
       return;
     }
@@ -522,6 +523,29 @@ function showMapFloor(floorId) {
   map.setFloor(floorId);
   renderFloors();
   els.mapMode.textContent = `正在看${floorLabel(floorId)}。`;
+}
+
+function focusFloorAsk(clarify) {
+  if (!map || !state.venue || !clarify?.needFloor) return false;
+  const side = clarify.role === "start" ? state.pending?.startText : state.pending?.destText;
+  if (!/扶手電[梯]|扶手电[梯]/.test(String(side || ""))) return false;
+  const floors = clarify.floors || [];
+  const places = (state.venue.places || []).filter((place) => (
+    place.kind === "connector"
+    && /^E\d+$/i.test(place.connectorCode || "")
+    && floors.includes(place.floorId)
+    && place.nodeId
+  ));
+  const floorId = floors.find((id) => places.some((place) => place.floorId === id));
+  if (!floorId) return false;
+  const onFloor = places.filter((place) => place.floorId === floorId);
+  showMapFloor(floorId);
+  map.setFocusNodes(
+    onFloor.map((place) => place.nodeId),
+    onFloor.map((place) => ({ nodeId: place.nodeId, label: place.connectorCode })),
+  );
+  els.mapMode.textContent = `正在看${floorLabel(floorId)}。圖上是這一層的扶手電梯。`;
+  return true;
 }
 
 function showFloorChoices(clarify) {

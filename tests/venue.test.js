@@ -461,6 +461,23 @@ const olympianToilet = understand(olympian, "去洗手間");
 assert(!olympianToilet.ok && (olympianToilet.message || "").includes("未能在奧海城圖上找到「洗手間」"), "洗手間 is not invented when Olympian City has no mapped toilet");
 const olympianEscalator = understand(olympian, "去扶手電梯");
 assert(!olympianEscalator.ok && olympianEscalator.clarify?.needFloor, "去扶手電梯 asks which floor when Olympian City has escalators on more than one floor");
+assert((olympianEscalator.clarify.floors || []).join(",") === "UG,P", "奧海城 去扶手電梯 offers 高層地下 and 平台");
+const olympianUgEscalators = understand(olympian, "去高層地下 扶手電梯");
+assert((olympianUgEscalators.clarify?.candidates || []).map((place) => place.connectorCode).join(",") === "E1,E2", "高層地下 escalator choices stay E1 and E2");
+assert(olympianUgEscalators.clarify.candidates.every((place) => nearbyEscalatorName(olympian, place) === ""), "no mapped landmark within 8 m tells 高層地下 E1 and E2 apart");
+const olympianAskNodes = olympian.places
+  .filter((place) => place.floorId === "UG" && /^E\d+$/.test(place.connectorCode || ""))
+  .map((place) => olympian.nodes.find((node) => node.id === place.nodeId))
+  .filter(Boolean);
+const olympianAskFit = focusViewBox(olympian, olympianAskNodes);
+const olympianUgFloor = floorViewBox(olympian, "UG");
+assert(olympianAskNodes.length === 2, "高層地下 has the two escalators named on the floor ask");
+assert(olympianAskFit.width < olympianUgFloor.width && olympianAskFit.height < olympianUgFloor.height, "the escalator ask view fits E1 and E2 instead of the whole upper-ground floor");
+for (const node of olympianAskNodes) {
+  const viewY = olympian.bounds.maxY + olympian.bounds.minY - node.y;
+  assert(node.x >= olympianAskFit.x && node.x <= olympianAskFit.x + olympianAskFit.width, "each 高層地下 escalator stays inside the fitted ask view");
+  assert(viewY >= olympianAskFit.y && viewY <= olympianAskFit.y + olympianAskFit.height, "each 高層地下 escalator height stays inside the fitted ask view");
+}
 
 const elementsStart = elements.places.find((place) => place.label === "圓方地下");
 const elementsStartNode = elements.nodes.find((node) => node.id === elementsStart.nodeId);
