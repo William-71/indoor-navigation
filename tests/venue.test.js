@@ -76,6 +76,27 @@ assert(
   !landmarkRoute.steps.some((step) => step.kind === "walk" && /號舖/.test(step.text)),
   "the landmark walk does not name a shop unit number",
 );
+assert(
+  landmarkRoute.steps.some((step) => step.kind === "walk" && step.text.startsWith("在 1樓 ")),
+  "the landmark walk uses one floor name",
+);
+assert(
+  !landmarkRoute.steps.some((step) => /1\/F|G\/F/.test(step.text)),
+  "the landmark walk does not repeat the floor as 1/F",
+);
+
+const festival = JSON.parse(fs.readFileSync(path.join(root, "public/data/festival-walk.json"), "utf8"));
+for (const [venue, name, dest] of [
+  [amoy, "淘大商場", "1樓 升降機 L1"],
+  [festival, "又一城", "低層地下一樓 Apple Store"],
+]) {
+  const atrium = understand(venue, `我在中庭附近，去${dest}`);
+  assert(!atrium.ok, `${name} must not invent a 中庭`);
+  assert((atrium.message || "").includes("找不到") || (atrium.message || "").includes("沒有"), `${name} says 中庭 is not on the map`);
+  const escalator = understand(venue, `我在扶手電梯附近，去${dest}`);
+  assert(!escalator.ok, `${name} escalator phrase must ask which one`);
+  assert(escalator.clarify?.needFloor || (escalator.clarify?.candidates || []).length > 1, `${name} asks which escalator or which floor`);
+}
 
 const nearby = understand(amoy, "我在地下128號舖附近，去2樓140號舖");
 assert(nearby.ok, nearby.message);

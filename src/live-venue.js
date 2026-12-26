@@ -417,6 +417,7 @@ export function buildVenueFromFeatures(venueId, fetched, retrieved = "2026-12-26
   for (const place of unique) counts.set(place.label, (counts.get(place.label) || 0) + 1);
   const seenCount = new Map();
   for (const place of unique) {
+    place.spokenLabel = place.label;
     if ((counts.get(place.label) || 0) < 2) continue;
     seenCount.set(place.label, (seenCount.get(place.label) || 0) + 1);
     const numbered = `${place.label} ${seenCount.get(place.label)}`;

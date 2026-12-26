@@ -209,7 +209,7 @@ export function planRoute(index, startId, endId, closedIds = [], labels = {}) {
 
 function floorLabel(index, floorId) {
   const floor = index.floors.get(floorId);
-  return floor ? `${floor.labelZh} ${floor.labelEn}` : floorId;
+  return floor ? floor.labelZh || floorId : floorId;
 }
 
 function describeSteps(index, path, labels = {}) {
@@ -554,7 +554,7 @@ function turnPlace(index, node) {
       const y = Number.isFinite(place.y) ? place.y : placeNode?.y;
       if (Number.isFinite(x) && Number.isFinite(y)) dist = Math.hypot(node.x - x, node.y - y);
     }
-    consider(dist, place.label);
+    consider(dist, place.spokenLabel || place.label);
   }
   if (best) return `${best.label}對出`;
   const corridor = node.label && !/號舖/.test(node.label) ? node.label : `${floorLabel(index, node.floorId)}通道`;

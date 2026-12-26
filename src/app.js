@@ -66,7 +66,7 @@ function nodeById(id) {
 
 function floorLabel(id) {
   const floor = state.venue.floors.find((f) => f.id === id);
-  return floor ? `${floor.labelZh} ${floor.labelEn}` : id;
+  return floor ? floor.labelZh || id : id;
 }
 
 function setUnderstand(text) {
@@ -446,7 +446,7 @@ function askFloorAfterSnap(snap, sourceLabel) {
   for (const floor of state.venue.floors) {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.textContent = `${floor.labelZh} ${floor.labelEn}`;
+    btn.textContent = floor.labelZh;
     btn.addEventListener("click", () => applySnapFloor(floor.id));
     els.floorAsk.appendChild(btn);
   }
@@ -601,7 +601,7 @@ function fillFloors(venue) {
   for (const floor of venue.floors) {
     const opt = document.createElement("option");
     opt.value = floor.id;
-    opt.textContent = `${floor.labelZh} ${floor.labelEn}`;
+    opt.textContent = floor.labelZh;
     els.startFloor.appendChild(opt);
   }
   state.floorId = venue.floors[0].id;
