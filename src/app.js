@@ -152,7 +152,7 @@ function showChoices(resolution, role) {
     const buttons = document.createElement("div");
     buttons.className = "choice-buttons";
     for (const place of candidates) {
-      const near = escalators ? nearbyEscalatorName(state.venue, place) : "";
+      const near = nearbyEscalatorName(state.venue, place);
       const shortLabel = near ? `${place.connectorCode}，近${near}` : place.connectorCode;
       buttons.appendChild(choiceButton(place, role, shortLabel));
     }

@@ -64,13 +64,17 @@ function pointOf(venue, place) {
 }
 
 export function nearbyEscalatorName(venue, place, maxM = 8) {
-  if (!/扶手電梯/.test(place?.label || "")) return "";
+  const label = place?.label || "";
+  const lift = /升降機/.test(label);
+  if (!lift && !/扶手電梯/.test(label)) return "";
   const origin = pointOf(venue, place);
   if (!origin) return "";
   let best = null;
   for (const other of venue.places || []) {
     if (other.id === place.id || other.floorId !== place.floorId) continue;
     if (/扶手電梯/.test(other.label || "")) continue;
+    // A lift should be told apart by a named room, not by the next lift or stair.
+    if (lift && (other.kind === "connector" || /升降機|樓梯|斜道/.test(other.label || ""))) continue;
     const unit = other.unitId ? (venue.units || []).find((item) => item.id === other.unitId) : null;
     const name = realPlaceName(other, unit);
     if (!name) continue;
