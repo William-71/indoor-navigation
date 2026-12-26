@@ -136,7 +136,8 @@ assert(new Set(male.clarify.candidates.map((p) => p.label)).size === male.clarif
 routeBetween("地下 128號舖", male.clarify.candidates[0].label);
 
 const unnamedLift = understand(venue, "我在地下128號舖，去升降機");
-assert(!unnamedLift.ok && (unnamedLift.message || "").includes("編號"), "an unnamed lift must ask for the connector code");
+assert(!unnamedLift.ok && unnamedLift.clarify?.needFloor, "an unnamed lift asks which floor");
+assert((unnamedLift.message || "").includes("哪一層"), "an unnamed lift says which floor");
 const namedLift = understand(venue, "我在地下128號舖，去地下升降機 L45");
 assert(namedLift.ok, namedLift.message);
 assert(namedLift.dest.place.connectorCode === "L45", "named lift resolves to the derived connector");
@@ -144,7 +145,8 @@ routeBetween("地下 128號舖", "地下 升降機 L45");
 const liftFloorAsk = understand(venue, "去升降機 L45");
 assert(!liftFloorAsk.ok && liftFloorAsk.clarify, "a lift named without a floor must ask which floor");
 const unnamedStairs = understand(venue, "我在地下128號舖，去樓梯");
-assert(!unnamedStairs.ok && (unnamedStairs.message || "").includes("編號"), "unnamed stairs must ask for the connector code");
+assert(!unnamedStairs.ok && unnamedStairs.clarify?.needFloor, "unnamed stairs ask which floor");
+assert((unnamedStairs.message || "").includes("哪一層"), "unnamed stairs say which floor");
 const namedStairs = understand(venue, "我在地下128號舖，去地下樓梯 S2");
 assert(namedStairs.ok, namedStairs.message);
 const stairRoute = routeBetween("地下 128號舖", "地下 樓梯 S2");

@@ -1,4 +1,4 @@
-import { groupRestroomChoices, understand } from "./parse.js";
+import { groupRestroomChoices, readablePlaceLabel, understand } from "./parse.js";
 import { snapToVenue, venueCenter } from "./locate.js";
 import { buildIndex, nearestNode, planRoute } from "./route.js";
 import { createMap, nearbyEscalatorName, renderStack } from "./map.js";
@@ -81,10 +81,15 @@ function restroomChoiceLabel(place) {
   return label.replace(/^\S+\s+/, "");
 }
 
+function shownName(place) {
+  if (!place) return "";
+  return readablePlaceLabel(state.venue, place) || place.label || "";
+}
+
 function choiceButton(place, role, shortLabel = "") {
   const btn = document.createElement("button");
   btn.type = "button";
-  const base = place.source === "demo-overlay" ? `${place.label}（示範）` : place.label;
+  const base = place.source === "demo-overlay" ? `${shownName(place)}（示範）` : shownName(place);
   const near = nearbyEscalatorName(state.venue, place);
   const full = near ? `${base}，近${near}` : base;
   btn.textContent = shortLabel || full;
@@ -120,11 +125,11 @@ function choiceButton(place, role, shortLabel = "") {
     }
     if (!state.start) {
       els.input.value = `去${place.label}`;
-      setUnderstand(`已選擇${place.label}。還需要起點才能計算路線。`);
+      setUnderstand(`已選擇${shownName(place)}。還需要起點才能計算路線。`);
     } else {
       state.dest = null;
       els.input.value = `我在${place.label}`;
-      setUnderstand(`已選擇${place.label}。還需要目的地才能計算路線。`);
+      setUnderstand(`已選擇${shownName(place)}。還需要目的地才能計算路線。`);
     }
     // Put the chosen start or destination on the map. Floor alone does not draw the pin.
     state.route = null;
@@ -251,8 +256,8 @@ function renderRoute() {
     else els.stack.innerHTML = "";
     if (!map || !state.venue) return;
     map.setRoute(null, state.start ? nodeById(state.start.nodeId) : null, state.dest ? nodeById(state.dest.nodeId) : null, {
-      start: state.start?.label || "",
-      end: state.dest?.label || "",
+      start: shownName(state.start),
+      end: shownName(state.dest),
     });
     if (els.fullFloor) els.fullFloor.hidden = true;
     return;
@@ -268,7 +273,7 @@ function renderRoute() {
   const vertical = route.connectorsUsed.map((c) => c.nameZh).join("、") || "沒有上下樓";
   const notes = [...new Set([placeNote(state.start), placeNote(state.dest)].filter(Boolean))].join(" ");
   const closureNote = closureSummary();
-  els.summary.innerHTML = `<strong>${escapeHtml(state.start.label)}</strong> → <strong>${escapeHtml(state.dest.label)}</strong><br>約 ${route.minutes} 分鐘 · ${route.walkMeters} 米<br>經過：${escapeHtml(vertical)}。<br>${closureNote ? `${escapeHtml(closureNote)}<br>` : ""}${escapeHtml(route.reason)}<br>設施狀態未經現場核實，請跟隨現場指示。${notes ? `<br>${escapeHtml(notes)}` : ""}`;
+  els.summary.innerHTML = `<strong>${escapeHtml(shownName(state.start))}</strong> → <strong>${escapeHtml(shownName(state.dest))}</strong><br>約 ${route.minutes} 分鐘 · ${route.walkMeters} 米<br>經過：${escapeHtml(vertical)}。<br>${closureNote ? `${escapeHtml(closureNote)}<br>` : ""}${escapeHtml(route.reason)}<br>設施狀態未經現場核實，請跟隨現場指示。${notes ? `<br>${escapeHtml(notes)}` : ""}`;
   route.steps.forEach((step, idx) => {
     const li = document.createElement("li");
     const kind = document.createElement("span");
@@ -296,8 +301,8 @@ function renderRoute() {
   });
   renderStack(els.stack, state.venue, route);
   map.setRoute(route, nodeById(state.start.nodeId), nodeById(state.dest.nodeId), {
-    start: state.start.label,
-    end: state.dest.label,
+    start: shownName(state.start),
+    end: shownName(state.dest),
   });
   if (els.fullFloor) {
     els.fullFloor.hidden = false;
@@ -379,8 +384,8 @@ function showStepFloorChange(step) {
 function closureSummary() {
   if (!state.start || !state.dest || !state.closed.size || !state.route?.ok) return "";
   const openRoute = planRoute(state.index, state.start.nodeId, state.dest.nodeId, [], {
-    start: state.start.label,
-    end: state.dest.label,
+    start: shownName(state.start),
+    end: shownName(state.dest),
   });
   const closedNow = [...state.closed]
     .map((id) => state.index.connectors.get(id))
@@ -396,7 +401,7 @@ function closureSummary() {
   const replacement = state.route.connectorsUsed.filter((connector) => !openIds.has(connector.id));
   const closedText = blocked.map((connector) => connector.nameZh).join("、");
   if (!replacement.length) {
-    return `已關閉${closedText}。重算後仍前往${state.dest.label}。`;
+    return `已關閉${closedText}。重算後仍前往${shownName(state.dest)}。`;
   }
   return `已關閉${closedText}，改用${replacement.map((connector) => connector.nameZh).join("、")}。`;
 }
@@ -409,10 +414,10 @@ function compute() {
     return;
   }
   state.route = planRoute(state.index, state.start.nodeId, state.dest.nodeId, [...state.closed], {
-    start: state.start.label,
-    end: state.dest.label,
+    start: shownName(state.start),
+    end: shownName(state.dest),
   });
-  setUnderstand(`起點落在${state.start.label}，目的地落在${state.dest.label}。路線按樓層圖計算。`);
+  setUnderstand(`起點落在${shownName(state.start)}，目的地落在${shownName(state.dest)}。路線按樓層圖計算。`);
   updatePositionStatus();
   renderRoute();
   renderClosures();
@@ -447,10 +452,14 @@ function applyUnderstanding(result) {
     }
     if (result.clarify.needFloor) {
       showFloorChoices(result.clarify);
+      const shown = state.start || state.dest;
+      if (shown) showChosenPlace(shown);
       revealQueryMessage();
       return;
     }
     showChoices(result.clarify, result.clarify.role);
+    const shown = state.start || state.dest;
+    if (shown) showChosenPlace(shown);
     revealQueryMessage();
     return;
   }
@@ -478,7 +487,7 @@ function showChosenPlace(place) {
   if (!place?.floorId) return;
   showMapFloor(place.floorId);
   if (place.nodeId) map.setHighlight([place.nodeId]);
-  els.mapMode.textContent = `正在看${floorLabel(place.floorId)}。${place.label}`;
+  els.mapMode.textContent = `正在看${floorLabel(place.floorId)}。${shownName(place)}`;
 }
 
 function revealQueryMessage() {
@@ -572,7 +581,7 @@ function applySnapFloor(floorId) {
   els.floorAsk.hidden = true;
   map.setFloor(floorId);
   renderFloors();
-  els.geoStatus.textContent = `起點：${state.start.label}。樓層由你選擇。`;
+  els.geoStatus.textContent = `起點：${shownName(state.start)}。樓層由你選擇。`;
   updatePositionStatus();
   if (state.dest) compute();
   else map.setRoute(null, node, null, { start: state.start?.label || "", end: state.dest?.label || "" });
@@ -580,8 +589,8 @@ function applySnapFloor(floorId) {
 
 function updatePositionStatus() {
   if (!els.positionStatus) return;
-  const start = state.start ? `${state.start.label}` : "未設定";
-  const dest = state.dest ? `${state.dest.label}` : "未設定";
+  const start = state.start ? shownName(state.start) : "未設定";
+  const dest = state.dest ? shownName(state.dest) : "未設定";
   els.positionStatus.textContent = `目前起點：${start}。目前目的地：${dest}。`;
 }
 
@@ -660,7 +669,7 @@ function examplesFor(venue) {
   if (venue?.venue?.nameZh === "海港城") {
     return ["我在地下 Hermès 附近，去地下 Van Cleef & Arpels", "我在3樓北京樓附近，去3樓 星光行扶手電梯 E22", "去 Gucci", "去洗手間"];
   }
-  if (venue?.venue?.nameZh === "太古城中心") return ["我在地下 誠品書店 the eslite bookstore附近，去地下 扶手電梯 E1"];
+  if (venue?.venue?.nameZh === "太古城中心") return ["我在地下 誠品書店附近，去地下 扶手電梯 E1"];
   if (venue?.venue?.nameZh === "時代廣場") return ["我在地庫一層 扶手電梯 E1附近，去地庫一層 樓梯 S1"];
   if (venue?.venue?.nameZh === "新城市廣場") {
     return [
@@ -720,12 +729,12 @@ function mountMap(venue) {
     if (!node) return;
     const place = placeFromNode(node, floorId);
     if (state.clickMode !== "start" && state.clickMode !== "dest") {
-      els.mapMode.textContent = `你點到${place.label}。要設成起點或目的地，先按「點圖設起點」或「點圖設目的地」。`;
+      els.mapMode.textContent = `你點到${shownName(place)}。要設成起點或目的地，先按「點圖設起點」或「點圖設目的地」。`;
       return;
     }
     if (state.clickMode === "dest") state.dest = place;
     else state.start = place;
-    els.mapMode.textContent = `${state.clickMode === "dest" ? "目的地" : "起點"}：${place.label}。樓層：${floorLabel(floorId)}。`;
+    els.mapMode.textContent = `${state.clickMode === "dest" ? "目的地" : "起點"}：${shownName(place)}。樓層：${floorLabel(floorId)}。`;
     state.clickMode = null;
     els.clickStart.classList.remove("active");
     els.clickDest.classList.remove("active");

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildIndex, planRoute } from "../src/route.js";
-import { detectFloor, groupRestroomChoices, understand } from "../src/parse.js";
+import { detectFloor, groupRestroomChoices, readablePlaceLabel, understand } from "../src/parse.js";
 import { nearbyEscalatorName, unitMapLabel } from "../src/map.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -347,5 +347,24 @@ const stackedFloors = {
 assert(detectFloor("22樓 升降機 L1", stackedFloors).join(",") === "22", "22樓 does not also count as 2樓");
 assert(detectFloor("2樓 斜道 R1", stackedFloors).join(",") === "2", "2樓 still matches its own label");
 assert(detectFloor("22 樓", stackedFloors).join(",") === "22", "a spaced 22 樓 does not count as 2樓");
+
+const cityplaza = JSON.parse(fs.readFileSync(path.join(root, "public/data/cityplaza.json"), "utf8"));
+const eslitePlain = understand(cityplaza, "我在地下 誠品書店附近，去地下 扶手電梯 E1");
+assert(eslitePlain.ok && eslitePlain.start.place.label === "地下 誠品書店 the eslite bookstore", "誠品書店 matches the mapped Cityplaza shop");
+assert(readablePlaceLabel(cityplaza, eslitePlain.start.place) === "地下 誠品書店", "the unique Chinese shop name is shown without the English alias");
+assert((eslitePlain.message || "").includes("地下 誠品書店") && !(eslitePlain.message || "").includes("eslite"), "the route message keeps the readable Chinese start name");
+const esliteShort = understand(cityplaza, "我在地下诚品附近，去地下扶手电梯");
+assert(!esliteShort.ok && esliteShort.start?.place?.label === "地下 誠品書店 the eslite bookstore", "诚品 matches the mapped 誠品書店");
+assert(esliteShort.clarify?.role === "dest" && (esliteShort.clarify.candidates || []).some((place) => place.label === "地下 扶手電梯 E1"), "地下扶手电梯 asks which mapped ground-floor escalator");
+assert((esliteShort.clarify.candidates || []).every((place) => place.floorId === "G" && String(place.connectorCode || "").startsWith("E")), "the escalator choices stay on the named floor");
+const harbourShort = understand(harbour, "我在 Hermès 附近，去 Van Cleef");
+assert(harbourShort.ok && harbourShort.start.place.label === "地下 Hermès" && harbourShort.dest.place.label === "地下 Van Cleef & Arpels", "Van Cleef matches the one mapped Harbour City shop");
+const festivalPlain = understand(festival, "我在 Apple Store 附近，去扶手電梯");
+assert(!festivalPlain.ok && festivalPlain.start?.place?.label === "低層地下一樓 Apple Store", "Apple Store stays the Festival Walk start");
+assert(festivalPlain.clarify?.role === "dest" && festivalPlain.clarify.needFloor, "去扶手電梯 asks which floor when several floors have escalators");
+const harbourMissingShort = understand(harbour, "去 Van");
+assert(!harbourMissingShort.ok, "a short fragment does not invent a Harbour City shop");
+const cha = cityplaza.places.find((place) => place.label === "1樓 潮庭 Chiuchow Garden");
+assert(readablePlaceLabel(cityplaza, cha) === "1樓 潮庭", "潮庭 is shown in Chinese when that name is unique");
 
 console.log("venue tests passed");

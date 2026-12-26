@@ -63,6 +63,76 @@ function normalize(text) {
     .replace(/\s+/g, " ");
 }
 
+const SCRIPT_FOLD = {
+  诚: "誠",
+  书: "書",
+  电: "電",
+  楼: "樓",
+  层: "層",
+  间: "間",
+  卫: "衛",
+  厕: "廁",
+  厅: "廳",
+  场: "場",
+  门: "門",
+  号: "號",
+  线: "線",
+  铁: "鐵",
+  车: "車",
+  广: "廣",
+  东: "東",
+  湾: "灣",
+  麦: "麥",
+  当: "當",
+  劳: "勞",
+  儿: "兒",
+  婴: "嬰",
+  护: "護",
+};
+
+function foldName(text) {
+  return String(text || "")
+    .toLowerCase()
+    .replace(/[诚书电楼层间卫厕厅场门号线铁车广东湾麦当劳儿婴护]/g, (ch) => SCRIPT_FOLD[ch] || ch);
+}
+
+function nameCore(text, venue = null) {
+  const stripped = stripFloorWords(text, venue) || text;
+  return foldName(stripped).replace(/\s+/g, " ").trim();
+}
+
+function aliasPrefix(query, alias, venue) {
+  const q = nameCore(query, venue);
+  const a = nameCore(alias, venue);
+  if (!q || !a || q === a || !a.startsWith(q)) return false;
+  const compact = q.replace(/\s+/g, "");
+  if (/[\u4e00-\u9fff]/.test(q)) return compact.length >= 2;
+  return compact.length >= 4;
+}
+
+function chineseCore(label, floorName) {
+  const plain = floorName && String(label || "").startsWith(floorName) ? String(label).slice(floorName.length).trim() : String(label || "");
+  if (!/[\u4e00-\u9fff]/.test(plain) || !/[A-Za-z]/.test(plain)) return "";
+  const chinese = plain.replace(/\s+[A-Za-z].*$/, "").trim();
+  return chinese && chinese !== plain ? chinese : "";
+}
+
+export function readablePlaceLabel(venue, place) {
+  const label = String(place?.label || "");
+  if (!label) return "";
+  const floor = (venue?.floors || []).find((item) => item.id === place.floorId);
+  const floorName = floor?.labelZh || "";
+  const chinese = chineseCore(label, floorName);
+  if (!chinese) return label;
+  const short = floorName ? `${floorName} ${chinese}` : chinese;
+  const clash = (venue?.places || []).some((other) => {
+    if (!other || other.id === place.id) return false;
+    const otherFloor = (venue.floors || []).find((item) => item.id === other.floorId);
+    return chineseCore(other.label, otherFloor?.labelZh || "") === chinese || other.label === short;
+  });
+  return clash ? label : short;
+}
+
 function stripFloorWords(text, venue = null) {
   let cleaned = text;
   const labels = floorList(venue)
@@ -219,13 +289,15 @@ export function findPlaces(venue, query, floorId = null) {
     if (gender === "male" && place.kind === "amenity" && restroomKind(place) !== "male") continue;
     if (gender === "female" && place.kind === "amenity" && restroomKind(place) !== "female") continue;
     let score = 0;
-    const aliases = [place.label, ...(place.aliases || [])].map((a) => String(a).toLowerCase());
+    const foldedQuery = foldName(q);
+    const aliases = [place.label, ...(place.aliases || [])].map((a) => foldName(a));
     if (unit) {
       // A typed shop number is exact. Do not let a shorter alias steal 「111」 as 「11」 or 「1」.
       score = Math.max(score, unitScore(place.unitNumber, unit));
     } else {
-      if (aliases.some((a) => a === q)) score = 100;
-      else if (aliases.some((a) => aliasContained(q, a))) score = 80;
+      if (aliases.some((a) => a === foldedQuery)) score = 100;
+      else if (aliases.some((a) => aliasContained(foldedQuery, a))) score = 80;
+      else if ([place.label, ...(place.aliases || [])].some((a) => aliasPrefix(query, a, venue))) score = 75;
     }
     if (bay && place.bay && bayMatches(place.bay, bay)) score = Math.max(score, 96);
     if (room && place.room && place.room.toUpperCase() === room) score = Math.max(score, 96);
@@ -299,29 +371,54 @@ function isAmoy(venue) {
   return venue?.venue?.id === "78eda5e0-ac41-48c5-bd62-22d74e42c189" || venue?.venue?.nameZh === "淘大商場";
 }
 
+function connectorPrefix(text) {
+  if (/扶手/.test(text)) return "E";
+  if (/樓梯|楼梯/.test(text)) return "S";
+  return "L";
+}
+
+function resolveUnnamedConnector(venue, text, role, floorId, spoken, nearby) {
+  const prefix = connectorPrefix(text);
+  const candidates = venue.places
+    .filter((place) => place.kind === "connector" && (!floorId || place.floorId === floorId) && String(place.connectorCode || "").startsWith(prefix))
+    .sort((a, b) => String(a.connectorCode || "").localeCompare(String(b.connectorCode || ""), "en", { numeric: true }));
+  if (!candidates.length) {
+    return {
+      status: "none",
+      message: nearby
+        ? `${venueName(venue)}圖上沒有「${text}」。公開資料沒有這個位置，不能猜一個起點。`
+        : `${venueName(venue)}圖上沒有「${text}」。公開資料沒有這個位置，不能猜一個點。`,
+    };
+  }
+  if (!floorId && new Set(candidates.map((place) => place.floorId)).size > 1) {
+    return clarify(role, nearby
+      ? `「${spoken}」只說了附近範圍，而且這類設施在多於一層都有。你在哪一層？`
+      : `「${text}」這類設施在多於一層都有。${role === "start" ? "你在哪一層？" : "你要去哪一層？"}`, [], {
+      needFloor: true,
+      floors: [...new Set(candidates.map((place) => place.floorId))],
+    });
+  }
+  if (candidates.length > 1) {
+    return clarify(
+      role,
+      nearby
+        ? `「${spoken}」只說了附近範圍，這一層有多於一個相符位置。你靠近哪一個？編號是按樓層圖位置編的，不是現場指示牌。`
+        : `「${text}」對應這一層多於一個位置。你指的是哪一個？編號是按樓層圖位置編的，不是現場指示牌。`,
+      candidates,
+    );
+  }
+  return { status: "ok", place: candidates[0] };
+}
+
 function resolveNearby(venue, text, role, floorId) {
   const landmark = rangeLandmark(text);
   if (!landmark) return null;
   const landmarkFloor = detectFloor(landmark, venue);
   const useFloor = floorId || (landmarkFloor.length === 1 ? landmarkFloor[0] : null);
   if (/升降機|升降机|扶手電梯|扶手电梯|樓梯|楼梯|lift|escalator/i.test(landmark) && !extractConnectorCode(landmark)) {
-    const kind = /扶手/.test(landmark) ? "escalator" : /樓梯|楼梯/.test(landmark) ? "stairs" : "lift";
-    const candidates = venue.places
-      .filter((place) => place.kind === "connector" && (!useFloor || place.floorId === useFloor) && String(place.connectorCode || "").startsWith(kind === "lift" ? "L" : kind === "escalator" ? "E" : "S"))
-      .sort((a, b) => String(a.connectorCode || "").localeCompare(String(b.connectorCode || ""), "en", { numeric: true }));
-    if (!candidates.length) {
-      return { status: "none", message: `${venueName(venue)}圖上沒有「${landmark}」。公開資料沒有這個位置，不能猜一個起點。` };
-    }
-    if (!useFloor && new Set(candidates.map((place) => place.floorId)).size > 1) {
-      return clarify(role, `「${text}」只說了附近範圍，而且這類設施在多於一層都有。你在哪一層？`, [], {
-        needFloor: true,
-        floors: [...new Set(candidates.map((place) => place.floorId))],
-      });
-    }
-    if (candidates.length > 1) {
-      return clarify(role, `「${text}」只說了附近範圍，這一層有多於一個相符位置。你靠近哪一個？編號是按樓層圖位置編的，不是現場指示牌。`, candidates);
-    }
-    return nearbyHit(candidates[0], text);
+    const asked = resolveUnnamedConnector(venue, landmark, role, useFloor, text, true);
+    if (asked.status === "ok") return nearbyHit(asked.place, text);
+    return asked;
   }
   const query = stripFloorWords(landmark, venue) || landmark;
   const matches = findPlaces(venue, landmark, useFloor).length ? findPlaces(venue, landmark, useFloor) : findPlaces(venue, query, useFloor);
@@ -371,10 +468,7 @@ function resolveSide(venue, text, role) {
   }
 
   if (wantsUnnamedConnector(text)) {
-    return {
-      status: "none",
-      message: "請寫明升降機、扶手電梯或樓梯編號，例如「地下 升降機 L45」或「地下 樓梯 S2」。圖上的編號是按位置編的，不是現場指示牌，也沒有即時狀態。",
-    };
+    return resolveUnnamedConnector(venue, text, role, floorId, text, false);
   }
 
   const matches = findPlaces(venue, text, floorId);
@@ -479,7 +573,7 @@ export function understand(venue, text) {
         return result;
       }
       result.message = result.start.status === "ok"
-        ? `起點：${result.start.place.label}。還需要目的地才能計算路線。`
+        ? `起點：${readablePlaceLabel(venue, result.start.place)}。還需要目的地才能計算路線。`
         : result.start.message;
       return result;
     }
@@ -504,6 +598,11 @@ export function understand(venue, text) {
   if (result.dest.place?.source === "demo-overlay" || result.start?.place?.source === "demo-overlay") {
     result.notes.push("目的地或起點裏有示範紀錄，不是淘大商場的真實商戶、車位或課室。");
   }
+  for (const side of [result.start, result.dest]) {
+    if (!side?.place?.note || !side.place.label) continue;
+    const shown = readablePlaceLabel(venue, side.place);
+    if (shown && shown !== side.place.label) side.place = { ...side.place, note: side.place.note.split(side.place.label).join(shown) };
+  }
   if (result.dest.place?.note) result.notes.push(result.dest.place.note);
 
   // Ask only one clarifying question, start first.
@@ -526,7 +625,7 @@ export function understand(venue, text) {
       ? result.start.message || result.dest.message
       : result.dest.message || result.start.message;
   }
-  else if (result.start?.place) result.message = `起點：${result.start.place.label}。目的地：${result.dest.place.label}。`;
-  else result.message = `目的地：${result.dest.place.label}。${result.start.message}`;
+  else if (result.start?.place) result.message = `起點：${readablePlaceLabel(venue, result.start.place)}。目的地：${readablePlaceLabel(venue, result.dest.place)}。`;
+  else result.message = `目的地：${readablePlaceLabel(venue, result.dest.place)}。${result.start.message}`;
   return result;
 }
