@@ -306,7 +306,9 @@ function resolveNearby(venue, text, role, floorId) {
   const useFloor = floorId || (landmarkFloor.length === 1 ? landmarkFloor[0] : null);
   if (/升降機|升降机|扶手電梯|扶手电梯|樓梯|楼梯|lift|escalator/i.test(landmark) && !extractConnectorCode(landmark)) {
     const kind = /扶手/.test(landmark) ? "escalator" : /樓梯|楼梯/.test(landmark) ? "stairs" : "lift";
-    const candidates = venue.places.filter((place) => place.kind === "connector" && (!useFloor || place.floorId === useFloor) && String(place.connectorCode || "").startsWith(kind === "lift" ? "L" : kind === "escalator" ? "E" : "S"));
+    const candidates = venue.places
+      .filter((place) => place.kind === "connector" && (!useFloor || place.floorId === useFloor) && String(place.connectorCode || "").startsWith(kind === "lift" ? "L" : kind === "escalator" ? "E" : "S"))
+      .sort((a, b) => String(a.connectorCode || "").localeCompare(String(b.connectorCode || ""), "en", { numeric: true }));
     if (!candidates.length) {
       return { status: "none", message: `${venueName(venue)}圖上沒有「${landmark}」。公開資料沒有這個位置，不能猜一個起點。` };
     }

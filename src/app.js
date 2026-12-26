@@ -96,6 +96,21 @@ function choiceButton(place, role, shortLabel = "") {
     if (role === "start") state.start = place;
     else state.dest = place;
     els.choices.hidden = true;
+    const pendingDest = state.pending?.destText || "";
+    const pendingStart = state.pending?.startText || "";
+    // The sentence already named the other end. Keep asking for it instead of dropping it.
+    if (role === "start" && pendingDest && state.dest?.label !== pendingDest) {
+      els.input.value = `我在${place.label}，去${pendingDest}`;
+      applyUnderstanding(understand(state.venue, els.input.value));
+      showMapFloor(place.floorId);
+      return;
+    }
+    if (role === "dest" && pendingStart && state.start?.label !== pendingStart) {
+      els.input.value = `我在${pendingStart}，去${place.label}`;
+      applyUnderstanding(understand(state.venue, els.input.value));
+      showMapFloor(place.floorId);
+      return;
+    }
     updatePositionStatus();
     if (state.start && state.dest) {
       els.input.value = `我在${state.start.label}，去${state.dest.label}`;
@@ -104,6 +119,7 @@ function choiceButton(place, role, shortLabel = "") {
       els.input.value = `去${place.label}`;
       setUnderstand(`已選擇${place.label}。還需要起點才能計算路線。`);
     } else {
+      state.dest = null;
       els.input.value = `我在${place.label}`;
       setUnderstand(`已選擇${place.label}。還需要目的地才能計算路線。`);
     }
@@ -125,7 +141,19 @@ function showChoices(resolution, role) {
   els.choices.innerHTML = "";
   const candidates = resolution.candidates || [];
   const restrooms = candidates.length > 0 && candidates.every((place) => place.kind === "amenity" && /洗手間/.test(place.label || ""));
-  els.choices.classList.toggle("grouped", restrooms);
+  const escalators = candidates.length > 1 && candidates.every((place) => place.kind === "connector" && /^E\d+$/i.test(place.connectorCode || ""));
+  els.choices.classList.toggle("grouped", restrooms || escalators);
+  if (escalators) {
+    const buttons = document.createElement("div");
+    buttons.className = "choice-buttons";
+    for (const place of candidates) {
+      const near = nearbyEscalatorName(state.venue, place);
+      const shortLabel = near ? `${place.connectorCode}，近${near}` : place.connectorCode;
+      buttons.appendChild(choiceButton(place, role, shortLabel));
+    }
+    els.choices.appendChild(buttons);
+    return;
+  }
   if (restrooms) {
     for (const group of groupRestroomChoices(candidates)) {
       const section = document.createElement("section");
@@ -391,6 +419,7 @@ function applyUnderstanding(result) {
     state.route = null;
     if (result.clarify.role === "dest") state.dest = null;
     if (result.clarify.role === "start") state.start = null;
+    if (!result.destText) state.dest = null;
     if (result.start?.status === "ok") state.start = result.start.place;
     if (result.dest?.status === "ok") state.dest = result.dest.place;
     updatePositionStatus();
