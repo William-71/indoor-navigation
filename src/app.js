@@ -27,6 +27,7 @@ const state = {
   clickMode: null,
   pending: null,
   pendingSnap: null,
+  loadedName: "",
 };
 
 const els = {
@@ -563,7 +564,13 @@ function examplesFor(venue) {
   }
   if (venue?.venue?.nameZh === "太古城中心") return ["我在地下 誠品書店 the eslite bookstore附近，去地下 扶手電梯 E1"];
   if (venue?.venue?.nameZh === "時代廣場") return ["我在地庫一層 扶手電梯 E1附近，去地庫一層 樓梯 S1"];
-  if (venue?.venue?.nameZh === "新城市廣場") return ["我在2樓 扶手電梯 E1附近，去2樓 扶手電梯 E2"];
+  if (venue?.venue?.nameZh === "新城市廣場") {
+    return [
+      "我在2樓 扶手電梯 E1附近，去2樓 扶手電梯 E2",
+      "我在3樓 一期路徑 1 這端附近，去3樓 一期路徑 1 那端",
+      "我在2樓 一期樓梯 S1附近，去3樓 一期樓梯 S4",
+    ];
+  }
   if (venue?.venue?.nameZh === "又一城") return ["我在低層地下一樓 Apple Store附近，去低層地下一樓 麥當勞 McDonald's"];
   if (venue?.venue?.nameZh === "圓方") return ["我在圓方地下附近，去地下 九龍站總站 Kowloon Station Terminus · OSM 10797096818"];
   if (venue?.venue?.nameZh === "奧海城") return ["我在高層地下 Moshi Ron附近，去高層地下 The Korner"];
@@ -629,7 +636,17 @@ function mountMap(venue) {
   });
 }
 
+function clearTripIfPlaceChanged(nextName) {
+  const next = String(nextName || "");
+  if (state.loadedName && state.loadedName !== next) {
+    els.input.value = "";
+    setUnderstand("");
+  }
+  state.loadedName = next;
+}
+
 function showIndoor(venue, banner) {
+  clearTripIfPlaceChanged(venue.venue.nameZh);
   state.outdoor = null;
   state.venue = venue;
   state.index = buildIndex(venue);
@@ -659,6 +676,7 @@ function showIndoor(venue, banner) {
 }
 
 function showOutdoor(place, message) {
+  clearTripIfPlaceChanged(place?.nameZh || message);
   state.outdoor = place;
   state.venue = null;
   state.index = null;
@@ -713,7 +731,11 @@ async function loadNamedPlace(name) {
           ? "海港城用地政總署三維行人道路網。圖上畫的是已測路徑，不是商舖輪廓。室內路徑目前只有地下至3樓。地下也畫了商場附近的廣東道和海防道。OpenStreetMap 點只有在標了一個樓層、而且距離路徑 12 米內，才會放到圖上，例如地下 Van Cleef & Arpels、地下 Piaget 和3樓北京樓。路徑別名裏的星光行、港威商場和奧麗香港酒店行人道也可以用來定位。Gucci、Chanel 等 OpenStreetMap 點離路徑太遠，所以沒有放上圖。沒有樓層的商戶點也不能定位。商場內的地下路徑並未全部相連。如果來源資料裏的室外行人道比較短，路線會走那段街，不會改走沒有畫出來的室內通道。沒有即時狀態。"
           : name === "海趣坊"
             ? "海趣坊用地政總署三維室內地圖。公開圖沒有舖號，但有單位名稱和佔用點，例如萬寧、麥當勞。這些名稱不是即時商戶狀態。圖上沒有出口。路線由單位位置推算，不是官方路徑網。"
-            : `${name} 不在地政總署三維室內地圖的場地名單裏。頁面改用地政總署三維行人道路網。${venue.venue.graphNote} OpenStreetMap 點只有在標了一個樓層、而且距離路徑 12 米內，才會放到圖上。`;
+            : name === "新城市廣場"
+              ? `新城市廣場不在地政總署三維室內地圖的場地名單裏。${venue.venue.graphNote}`
+              : name === "時代廣場"
+                ? `時代廣場不在地政總署三維室內地圖的場地名單裏。頁面改用地政總署三維行人道路網。${venue.venue.graphNote}`
+                : `${name} 不在地政總署三維室內地圖的場地名單裏。頁面改用地政總署三維行人道路網。${venue.venue.graphNote} OpenStreetMap 點只有在標了一個樓層、而且距離路徑 12 米內，才會放到圖上。`;
     showIndoor(venue, banner);
     return;
   }
@@ -751,9 +773,13 @@ async function loadNamedPlace(name) {
       const walkNote = venue.edges.length
         ? "路線由單位位置推算，不是官方路徑網。"
         : `公開可走單位只有 ${venue.nodes.length} 個，而且圖上沒有把它們連起來的通道，所以不能建立路線。`;
+      const osmNote =
+        (listed.nameZh || listed.nameEn) === "一號九龍"
+          ? "OpenStreetMap 的一號九龍建築物沒有帶樓層的室內路徑。附近的室內樓梯和升降機點都沒有樓層，也不在這幢建築物輪廓內，所以不能把1樓斜道和22樓升降機接起來。"
+          : "";
       showIndoor(
         venue,
-        `${venue.venue.nameZh} 的室內圖剛從地政總署三維室內地圖下載。地址資料：${venue.venue.addressZh || "來源沒有寫地址"}。公開資料沒有即時商戶狀態。${walkNote}`,
+        `${venue.venue.nameZh} 的室內圖剛從地政總署三維室內地圖下載。地址資料：${venue.venue.addressZh || "來源沒有寫地址"}。公開資料沒有即時商戶狀態。${walkNote}${osmNote}`,
       );
     } catch (err) {
       showOutdoor(null, `地政總署室內地圖列出了${listed.nameZh || listed.nameEn}，但室內樓層資料沒有下載成功：${err.message}`);

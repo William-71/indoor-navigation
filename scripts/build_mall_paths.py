@@ -77,7 +77,7 @@ MALLS = [
         "nameEn": "Times Square",
         "addressZh": "勿地臣街1號",
         "buildings": [1103118087],
-        "coverage": "行人道路網裏名稱為時代廣場的室內線段，樓層只有地庫二層、地庫一層和地下。地面以上的樓層沒有室內線段。",
+        "coverage": "行人道路網裏名稱為時代廣場的室內線段，樓層只有地庫二層、地庫一層和地下。地面以上的樓層沒有室內線段。OpenStreetMap 在時代廣場建築物內沒有帶樓層的可走室內路徑。建築物內有一條沒有樓層標記的行人線，不能放到某一層。附近帶樓層的室內路徑在希慎廣場，不在時代廣場。",
     },
     {
         "id": "new-town-plaza",
@@ -85,7 +85,7 @@ MALLS = [
         "nameEn": "New Town Plaza",
         "addressZh": "沙田",
         "buildings": [1102438855],
-        "coverage": "行人道路網只有名稱為新城市廣場第三期的室內線段，樓層是1樓至3樓。新城市廣場主樓沒有室內線段。",
+        "coverage": "行人道路網只有名稱為新城市廣場第三期的室內線段，樓層是1樓至3樓。主樓路徑要另外加入 OpenStreetMap 上有樓層標記的一期室內路徑。",
     },
     {
         "id": "festival-walk",
@@ -771,6 +771,12 @@ def main():
         )
         summary.append((mall["nameZh"], out.name, note))
     print("done", summary)
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from add_new_town_plaza_osm import main as add_phase1
+
+    add_phase1()
 
 
 if __name__ == "__main__":

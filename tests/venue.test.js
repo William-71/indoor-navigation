@@ -135,6 +135,8 @@ for (const [file, query] of [
   ["cityplaza.json", "我在誠品書店附近，去潮庭"],
   ["times-square.json", "我在地庫一層 扶手電梯 E1附近，去地庫一層 樓梯 S1"],
   ["new-town-plaza.json", "我在2樓 扶手電梯 E1附近，去2樓 扶手電梯 E2"],
+  ["new-town-plaza.json", "我在3樓 一期路徑 1 這端附近，去3樓 一期路徑 1 那端"],
+  ["new-town-plaza.json", "我在2樓 一期樓梯 S1附近，去3樓 一期樓梯 S4"],
   ["festival-walk.json", "我在低層地下一樓 Apple Store附近，去低層地下一樓 麥當勞 McDonald's"],
   ["festival-walk.json", "我在Apple Store附近，去麥當勞"],
   ["elements.json", "我在圓方地下附近，去地下 九龍站總站 Kowloon Station Terminus · OSM 10797096818"],
@@ -152,6 +154,27 @@ for (const [file, query] of [
   });
   assert(route.ok, route.message || query);
 }
+
+const newTown = JSON.parse(fs.readFileSync(path.join(root, "public/data/new-town-plaza.json"), "utf8"));
+assert(newTown.places.some((place) => place.label === "3樓 一期路徑 1 這端" && place.source === "openstreetmap"), "Phase 1 path ends come from OpenStreetMap");
+assert(newTown.venue.graphNote.includes("一期和第三期"), "the page says the Phase 1 and Phase 3 paths are separate");
+const splitTown = understand(newTown, "我在2樓 扶手電梯 E1附近，去3樓 一期路徑 1 這端");
+assert(splitTown.ok, splitTown.message);
+const splitRoute = planRoute(buildIndex(newTown), splitTown.start.place.nodeId, splitTown.dest.place.nodeId, [], {
+  start: splitTown.start.place.label,
+  end: splitTown.dest.place.label,
+});
+assert(!splitRoute.ok, "Phase 3 and Phase 1 paths are not joined");
+const splitPaths = understand(newTown, "我在3樓 一期路徑 1 這端附近，去3樓 一期路徑 2 這端");
+assert(splitPaths.ok, splitPaths.message);
+const splitPathRoute = planRoute(buildIndex(newTown), splitPaths.start.place.nodeId, splitPaths.dest.place.nodeId, [], {
+  start: splitPaths.start.place.label,
+  end: splitPaths.dest.place.label,
+});
+assert(!splitPathRoute.ok, "separate Phase 1 path groups are not joined");
+const timesSquare = JSON.parse(fs.readFileSync(path.join(root, "public/data/times-square.json"), "utf8"));
+assert(timesSquare.floors.every((floor) => ["B2", "B1", "G"].includes(floor.id)), "Times Square still has no floor above the ground");
+assert(timesSquare.venue.graphNote.includes("OpenStreetMap"), "Times Square says the upper floors have no walkable OpenStreetMap path");
 
 const stackedFloors = {
   floors: [
