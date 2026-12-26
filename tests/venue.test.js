@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildIndex, planRoute } from "../src/route.js";
 import { detectFloor, groupRestroomChoices, prepareVenueLabels, readablePlaceLabel, understand } from "../src/parse.js";
-import { floorViewBox, focusViewBox, nearbyEscalatorName, unitMapLabel, wrapMapLabel } from "../src/map.js";
+import { floorViewBox, focusViewBox, layoutAskLabels, nearbyEscalatorName, unitMapLabel, wrapMapLabel } from "../src/map.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ocean = JSON.parse(fs.readFileSync(path.join(root, "public/data/ocean-walk.json"), "utf8"));
@@ -456,6 +456,28 @@ assert(simplifiedTerminus.clarify.candidates.every((place) => place.nodeId && el
 assert(simplifiedTerminusLabels.every((label) => label.startsWith("地下 九龍站總站") && !/OSM|\d{6,}/.test(label)), "the map names for those choices match the buttons and do not show an OSM id");
 assert(simplifiedTerminusLabels.every((label) => wrapMapLabel(label).replace(/\n/g, "") === label), "a wrapped terminus name still shows the same landmark name as the button");
 assert(simplifiedTerminusLabels.every((label) => wrapMapLabel(label).split("\n").every((line) => line.length <= 10)), "a long terminus landmark name wraps so the ask map can stay close to the points");
+const askLabelItems = [
+  { id: elementsStartNode.id, x: elementsStartNode.x, y: elementsStartNode.y, text: "起 圓方地下" },
+  ...simplifiedTerminus.clarify.candidates.map((place) => {
+    const node = elements.nodes.find((item) => item.id === place.nodeId);
+    return { id: node.id, x: node.x, y: node.y, text: wrapMapLabel(readablePlaceLabel(elements, place)) };
+  }),
+];
+for (const fontSize of [3.2, 4.6]) {
+  const laid = layoutAskLabels(elements.bounds, askLabelItems, fontSize);
+  assert(laid.length === 9, "the ask map lays out the start name and all eight terminus names");
+  assert(laid.every((item, index) => item.text.replace(/\n/g, "") === askLabelItems[index].text.replace(/\n/g, "")), "ask labels keep the readable names");
+  for (let i = 0; i < laid.length; i += 1) {
+    for (let j = i + 1; j < laid.length; j += 1) {
+      const a = laid[i].box;
+      const b = laid[j].box;
+      const gapX = Math.max(0, Math.max(a.left, b.left) - Math.min(a.right, b.right));
+      const gapY = Math.max(0, Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom));
+      const apart = a.right + 1.2 < b.left || b.right + 1.2 < a.left || a.bottom + 1.2 < b.top || b.bottom + 1.2 < a.top;
+      assert(apart, `ask labels stay apart at font ${fontSize}: ${laid[i].text} / ${laid[j].text} (${gapX}, ${gapY})`);
+    }
+  }
+}
 assert(new Set(simplifiedTerminusLabels).size === simplifiedTerminusLabels.length, "each simplified terminus choice keeps its own readable name");
 assert(simplifiedTerminusLabels.join("\n") === terminusLabels.join("\n"), "九龙站总站 uses the same mapped terminus names as 九龍站總站");
 const simplifiedStation = understand(elements, "去九龙站");

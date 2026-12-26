@@ -448,10 +448,12 @@ export function createMap(svg, venue) {
           ...connectorNodes.map((c) => c.node),
           ...markers.filter((other) => other.node.id !== item.node.id).map((other) => other.node),
         ];
-        const spot = placeLabel(bounds, item.node, caption, markerFont, used, neighbors);
+        const spot = askingFocus
+          ? placeSeparatedLabel(bounds, item.node, caption, markerFont, used, Math.max(1.8, markerFont * 0.42))
+          : placeLabel(bounds, item.node, caption, markerFont, used, neighbors);
         used.push(spot.box);
         boxes.push(spot.box);
-        chunks.push(marker(bounds, item.node, item.color, caption, spot, markerFont));
+        chunks.push(marker(bounds, item.node, item.color, caption, spot, markerFont, askingFocus));
       }
       for (const item of connectorNodes) {
         if (markerIds.has(item.node.id)) continue;
@@ -749,6 +751,50 @@ function pinBox(bounds, node, radius) {
   return { left: node.x - radius, right: node.x + radius, top: y - radius, bottom: y + radius };
 }
 
+function inflateBox(box, pad) {
+  return { left: box.left - pad, right: box.right + pad, top: box.top - pad, bottom: box.bottom + pad };
+}
+
+export function layoutAskLabels(bounds, items, fontSize, gap = Math.max(1.8, fontSize * 0.42)) {
+  const occupied = items.map((item) => pinBox(bounds, item, 4.6));
+  return items.map((item) => {
+    const spot = placeSeparatedLabel(bounds, item, item.text, fontSize, occupied, gap);
+    occupied.push(inflateBox(spot.box, gap));
+    return { id: item.id, text: item.text, ...spot };
+  });
+}
+
+function placeSeparatedLabel(bounds, node, text, fontSize, occupied, gap) {
+  const y = yFlip(bounds, node.y);
+  const candidates = [];
+  const reach = Math.max(3.4, fontSize * 1.05);
+  for (let ring = 0; ring < 18; ring += 1) {
+    const dist = reach + ring * fontSize * 0.9;
+    const lifts = [0, -fontSize * 1.15, fontSize * 1.15, -fontSize * 2.3, fontSize * 2.3, -fontSize * 3.45, fontSize * 3.45, -fontSize * 4.6, fontSize * 4.6];
+    for (const lift of lifts) {
+      candidates.push({ x: node.x + dist, y: y + lift, anchor: "start" });
+      candidates.push({ x: node.x - dist, y: y + lift, anchor: "end" });
+    }
+    candidates.push({ x: node.x, y: y - dist, anchor: "middle" });
+    candidates.push({ x: node.x, y: y + dist + fontSize, anchor: "middle" });
+  }
+  let best = null;
+  let bestScore = Infinity;
+  for (const candidate of candidates) {
+    const box = labelBox(candidate.x, candidate.y, text, fontSize, candidate.anchor);
+    const padded = inflateBox(box, gap);
+    const overlap = occupied.reduce((sum, other) => sum + overlapArea(padded, other), 0);
+    const away = Math.hypot((box.left + box.right) / 2 - node.x, (box.top + box.bottom) / 2 - y);
+    if (overlap === 0) return { ...candidate, box };
+    const score = overlap * 1000 + away;
+    if (score < bestScore) {
+      bestScore = score;
+      best = { ...candidate, box };
+    }
+  }
+  return best;
+}
+
 function placeLabel(bounds, node, text, fontSize, occupied, neighbors) {
   const y = yFlip(bounds, node.y);
   const nearest = neighbors
@@ -787,14 +833,21 @@ function overlapArea(a, b) {
   return width * height;
 }
 
-function marker(bounds, node, color, caption, spot, fontSize = 3.2) {
+function marker(bounds, node, color, caption, spot, fontSize = 3.2, withLeader = false) {
   const y = yFlip(bounds, node.y);
-  const scale = Math.min(Math.max(1, fontSize / 3.2), 1.15);
   const lines = labelLines(caption);
   const body = lines.length === 1
     ? escapeXml(caption)
     : lines.map((line, index) => `<tspan x="${spot.x}" dy="${index === 0 ? 0 : (fontSize * 1.15).toFixed(2)}">${escapeXml(line)}</tspan>`).join("");
-  return `<g><circle cx="${node.x}" cy="${y}" r="__PIN__" fill="#ffffff"/><circle cx="${node.x}" cy="${y}" r="__PIN_CORE__" fill="${color}"/><text x="${spot.x}" y="${spot.y}" text-anchor="${spot.anchor}" font-size="${fontSize.toFixed(2)}" font-weight="700" fill="${color}" stroke="#ffffff" stroke-width="${Math.max(0.8, fontSize * 0.22).toFixed(2)}" paint-order="stroke">${body}</text></g>`;
+  let lead = "";
+  if (withLeader && spot.box) {
+    const tx = spot.anchor === "end" ? spot.box.right : spot.anchor === "start" ? spot.box.left : (spot.box.left + spot.box.right) / 2;
+    const ty = Math.max(spot.box.top, Math.min(y, spot.box.bottom));
+    if (Math.hypot(tx - node.x, ty - y) > 2.4) {
+      lead = `<line x1="${node.x}" y1="${y}" x2="${tx.toFixed(2)}" y2="${ty.toFixed(2)}" stroke="${color}" stroke-width="0.55"/>`;
+    }
+  }
+  return `<g>${lead}<circle cx="${node.x}" cy="${y}" r="__PIN__" fill="#ffffff"/><circle cx="${node.x}" cy="${y}" r="__PIN_CORE__" fill="${color}"/><text x="${spot.x}" y="${spot.y}" text-anchor="${spot.anchor}" font-size="${fontSize.toFixed(2)}" font-weight="700" fill="${color}" stroke="#ffffff" stroke-width="${Math.max(0.8, fontSize * 0.22).toFixed(2)}" paint-order="stroke">${body}</text></g>`;
 }
 
 export function renderStack(el, venue, route) {
