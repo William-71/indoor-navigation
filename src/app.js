@@ -185,7 +185,9 @@ function renderRoute() {
     return;
   }
   if (!route.ok) {
-    els.summary.textContent = route.message;
+    els.summary.textContent = state.venue?.nodes?.length && !state.venue.edges.length
+      ? "公開可走單位沒有連在一起，圖上沒有通道可以從起點走到目的地。"
+      : route.message;
     setFloorChange(null);
     renderStack(els.stack, state.venue, null);
     return;
@@ -412,7 +414,7 @@ function showFloorChoices(clarify) {
     btn.addEventListener("click", () => {
       const floor = state.venue.floors.find((f) => f.id === floorId);
       const side = clarify.role === "start" ? state.pending.startText : state.pending.destText;
-      const rewritten = `${floor.labelZh} ${side}`.trim();
+      const rewritten = String(side || "").includes(floor.labelZh) ? String(side || "").trim() : `${floor.labelZh} ${side}`.trim();
       els.input.value = clarify.role === "start"
         ? `我在${rewritten}，去${state.pending.destText}`
         : `${state.pending.startText ? `我在${state.pending.startText}，` : ""}去${rewritten}`;
@@ -746,9 +748,12 @@ async function loadNamedPlace(name) {
         showOutdoor(null, `地政總署室內地圖有${listed.nameZh || listed.nameEn}的樓層和單位，但公開單位都不是可行走或可到達的範圍，所以不能建立路線。`);
         return;
       }
+      const walkNote = venue.edges.length
+        ? "路線由單位位置推算，不是官方路徑網。"
+        : `公開可走單位只有 ${venue.nodes.length} 個，而且圖上沒有把它們連起來的通道，所以不能建立路線。`;
       showIndoor(
         venue,
-        `${venue.venue.nameZh} 的室內圖剛從地政總署三維室內地圖下載。地址資料：${venue.venue.addressZh || "來源沒有寫地址"}。公開資料沒有即時商戶狀態。路線由單位位置推算，不是官方路徑網。`,
+        `${venue.venue.nameZh} 的室內圖剛從地政總署三維室內地圖下載。地址資料：${venue.venue.addressZh || "來源沒有寫地址"}。公開資料沒有即時商戶狀態。${walkNote}`,
       );
     } catch (err) {
       showOutdoor(null, `地政總署室內地圖列出了${listed.nameZh || listed.nameEn}，但室內樓層資料沒有下載成功：${err.message}`);

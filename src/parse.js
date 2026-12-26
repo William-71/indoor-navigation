@@ -18,7 +18,8 @@ function floorMentioned(text, floor, floors) {
   const label = floor.labelZh || "";
   if (label && text.includes(label)) {
     const longer = floors.some((other) => other.id !== floor.id && other.labelZh && other.labelZh.includes(label) && text.includes(other.labelZh));
-    if (!longer) return true;
+    if (longer) return false;
+    return true;
   }
   if (label === "地下" && /(地面|g\s*\/?\s*f|\bgf\b|0\s*樓)/i.test(text)) return true;
   if (label === "閣樓" && /mezzanine|\bm\/?f\b/i.test(text)) return true;
@@ -28,12 +29,15 @@ function floorMentioned(text, floor, floors) {
     const zh = { 1: "一", 2: "二", 3: "三", 4: "四", 5: "五", 6: "六", 7: "七", 8: "八", 9: "九" }[n];
     const upper = floors.some((other) => other.labelZh === `${n}樓上層` && text.includes(other.labelZh));
     if (upper) return false;
-    if (new RegExp(`${n}\\s*樓`).test(text)) return true;
+    if (new RegExp(`(?<!\\d)${n}\\s*樓`).test(text)) return true;
     if (zh && new RegExp(`${zh}\\s*樓`).test(text)) return true;
     if (n === "2" && /兩\s*樓/.test(text)) return true;
     if (new RegExp(`${n}\\s*\\/\\s*f|\\b${n}f\\b`, "i").test(text)) return true;
   }
-  if (floor.labelEn && text.toLowerCase().includes(String(floor.labelEn).toLowerCase())) return true;
+  if (floor.labelEn) {
+    const escaped = String(floor.labelEn).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (escaped && new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, "i").test(text)) return true;
+  }
   return false;
 }
 

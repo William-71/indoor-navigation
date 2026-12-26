@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildIndex, planRoute } from "../src/route.js";
-import { understand } from "../src/parse.js";
+import { detectFloor, understand } from "../src/parse.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ocean = JSON.parse(fs.readFileSync(path.join(root, "public/data/ocean-walk.json"), "utf8"));
@@ -132,11 +132,15 @@ assert((harbourMissing.message || "").includes("Gucci"), "missing Harbour City s
 
 for (const [file, query] of [
   ["cityplaza.json", "我在地下 誠品書店 the eslite bookstore附近，去地下 扶手電梯 E1"],
+  ["cityplaza.json", "我在誠品書店附近，去潮庭"],
   ["times-square.json", "我在地庫一層 扶手電梯 E1附近，去地庫一層 樓梯 S1"],
   ["new-town-plaza.json", "我在2樓 扶手電梯 E1附近，去2樓 扶手電梯 E2"],
   ["festival-walk.json", "我在低層地下一樓 Apple Store附近，去低層地下一樓 麥當勞 McDonald's"],
+  ["festival-walk.json", "我在Apple Store附近，去麥當勞"],
   ["elements.json", "我在圓方地下附近，去地下 九龍站總站 Kowloon Station Terminus · OSM 10797096818"],
+  ["elements.json", "我在圓方地下附近，去地下 九龍站總站 Kowloon Station Terminus · OSM 10797096815"],
   ["olympian-city.json", "我在高層地下 Moshi Ron附近，去高層地下 The Korner"],
+  ["olympian-city.json", "我在地下 麥當勞 McDonald's附近，去平台 奧海城三期"],
   ["whampoa.json", "我在1樓 茶木 TeaWood附近，去1樓 升降機 L1"],
 ]) {
   const graph = JSON.parse(fs.readFileSync(path.join(root, "public/data", file), "utf8"));
@@ -148,5 +152,15 @@ for (const [file, query] of [
   });
   assert(route.ok, route.message || query);
 }
+
+const stackedFloors = {
+  floors: [
+    { id: "2", labelZh: "2樓", labelEn: "2" },
+    { id: "22", labelZh: "22樓", labelEn: "22" },
+  ],
+};
+assert(detectFloor("22樓 升降機 L1", stackedFloors).join(",") === "22", "22樓 does not also count as 2樓");
+assert(detectFloor("2樓 斜道 R1", stackedFloors).join(",") === "2", "2樓 still matches its own label");
+assert(detectFloor("22 樓", stackedFloors).join(",") === "22", "a spaced 22 樓 does not count as 2樓");
 
 console.log("venue tests passed");

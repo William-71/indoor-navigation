@@ -68,7 +68,8 @@ MALLS = [
         "nameEn": "Cityplaza",
         "addressZh": "太古城道",
         "buildings": [1103117200, 1103117013, 1103121137, 1103121138],
-        "coverage": "行人道路網裏名稱為太古城中心、太古城中心三座和太古城中心四座的室內線段。這些線段分成幾段，來源沒有把它們全部接上。",
+        "connect": True,
+        "coverage": "行人道路網裏名稱為太古城中心、太古城中心三座和太古城中心四座的室內線段。太古城天橋和太古灣道天橋接上部分二樓線段。仍有線段沒有接上。",
     },
     {
         "id": "times-square",
@@ -100,7 +101,8 @@ MALLS = [
         "nameEn": "Elements",
         "addressZh": "柯士甸道西1號",
         "buildings": [1108247065],
-        "coverage": "行人道路網裏名稱為圓方的室內線段。這些線段互不相接，附近的室外行人道也沒有把它們接成一張商場路徑。",
+        "connect": True,
+        "coverage": "行人道路網裏名稱為圓方的室內線段。漾日居第一座、第二座和第六座行人道接上部分地下線段。九龍站平台過路處和平台上的漾日居行人道仍然沒有接上。其餘線段也沒有接成一張商場路徑。",
     },
     {
         "id": "olympian-city",
@@ -108,7 +110,8 @@ MALLS = [
         "nameEn": "Olympian City",
         "addressZh": "大角咀",
         "buildings": [1810023542, 1108246225, 1108246439, 1108246602, 1108246486],
-        "coverage": "行人道路網裏名稱為奧海城一期、奧海城二期和奧海城三期的室內線段。各期線段沒有全部相連。",
+        "connect": True,
+        "coverage": "行人道路網裏名稱為奧海城一期、奧海城二期和奧海城三期的室內線段。天橋接上奧海城二期和奧海城三期。海庭道天橋接上部分平台線段。奧海城一期平台和旺角（柏景灣）平台過路處仍然沒有接到這些路徑。",
     },
     {
         "id": "whampoa",
@@ -125,6 +128,118 @@ def get_json(url, headers=None):
     req = urllib.request.Request(url, headers=headers or UA)
     with urllib.request.urlopen(req, timeout=90) as resp:
         return json.loads(resp.read()), resp.headers.get("Content-Range")
+
+
+def fetch_bbox_routes(bbox, location):
+    headers = {**UA, "Accept-Profile": SCHEMA, "Prefer": "count=exact"}
+    rows = []
+    expected = None
+    offset = 0
+    select = "pedestrianrouteid,aliasnameen,aliasnametc,floorid,buildingid_1,featuretype,shape,enabled,location"
+    while True:
+        query = urllib.parse.urlencode(
+            {
+                "shape": f"ov.{bbox}",
+                "location": f"eq.{location}",
+                "order": "pedestrianrouteid.asc",
+                "limit": "100",
+                "offset": str(offset),
+                "select": select,
+            }
+        )
+        batch, content_range = get_json(f"{PED}?{query}", headers)
+        if content_range and "/" in content_range and content_range.rsplit("/", 1)[1].isdigit():
+            expected = int(content_range.rsplit("/", 1)[1])
+        rows.extend(batch)
+        if len(batch) < 100:
+            break
+        offset += 100
+    unique = {row["pedestrianrouteid"]: row for row in rows}
+    if expected is not None and len(unique) != expected:
+        raise RuntimeError(f"bbox location={location} got {len(unique)} of {expected} segments")
+    return [row for row in unique.values() if row.get("enabled", 1) == 1]
+
+
+def route_ends(row):
+    ends = []
+    for line in row["shape"]["coordinates"]:
+        if line:
+            ends.append(line[0])
+            ends.append(line[-1])
+    return ends
+
+
+def ends_meet(a, b):
+    za = a[2] if len(a) > 2 else 0
+    zb = b[2] if len(b) > 2 else 0
+    return abs(za - zb) <= 1.6 and math.hypot(a[0] - b[0], a[1] - b[1]) <= JOIN_M
+
+
+def indoor_component_ids(rows):
+    parent = list(range(len(rows)))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    ends = [(route_ends(row), i) for i, row in enumerate(rows)]
+    for i, (left, _) in enumerate(ends):
+        for j in range(i + 1, len(ends)):
+            right = ends[j][0]
+            if any(ends_meet(a, b) for a in left for b in right):
+                parent[find(j)] = find(i)
+    return [find(i) for i in range(len(rows))]
+
+
+def connecting_routes(indoor_rows, building_ids):
+    pts = [p for row in indoor_rows for line in row["shape"]["coordinates"] for p in line]
+    minx = min(p[0] for p in pts) - 40
+    maxx = max(p[0] for p in pts) + 40
+    miny = min(p[1] for p in pts) - 40
+    maxy = max(p[1] for p in pts) + 40
+    bbox = f"POLYGON(({minx} {miny},{maxx} {miny},{maxx} {maxy},{minx} {maxy},{minx} {miny}))"
+    nearby = fetch_bbox_routes(bbox, 1) + fetch_bbox_routes(bbox, 2)
+    known = set(building_ids)
+    indoor_ids = {row["pedestrianrouteid"] for row in indoor_rows}
+    components = indoor_component_ids(indoor_rows)
+    chosen = []
+    aliases = set()
+    for row in nearby:
+        if row["pedestrianrouteid"] in indoor_ids:
+            continue
+        if row.get("location") == 2 and row.get("buildingid_1") in known:
+            continue
+        coords = [p for line in row["shape"]["coordinates"] for p in line]
+        if len(coords) < 2:
+            continue
+        if min(math.hypot(p[0] - q[0], p[1] - q[1]) for p in coords for q in pts) > 12:
+            continue
+        hit = set()
+        for end in route_ends(row):
+            for i, indoor in enumerate(indoor_rows):
+                if any(ends_meet(end, other) for other in route_ends(indoor)):
+                    hit.add(components[i])
+        if len(hit) >= 2:
+            chosen.append(row)
+            alias = (row.get("aliasnametc") or "").strip()
+            if alias:
+                aliases.add(alias)
+    # Keep the rest of a named connecting path when it stays beside the mall paths.
+    chosen_ids = {row["pedestrianrouteid"] for row in chosen}
+    for row in nearby:
+        if row["pedestrianrouteid"] in chosen_ids or row["pedestrianrouteid"] in indoor_ids:
+            continue
+        alias = (row.get("aliasnametc") or "").strip()
+        if not alias or alias not in aliases:
+            continue
+        coords = [p for line in row["shape"]["coordinates"] for p in line]
+        if len(coords) < 2:
+            continue
+        if max(min(math.hypot(p[0] - q[0], p[1] - q[1]) for q in pts) for p in coords) <= 40:
+            chosen.append(row)
+    return chosen
 
 
 def fetch_building_routes(building_id):
@@ -299,6 +414,10 @@ def build_mall(mall):
         rows.extend(fetch_building_routes(building_id))
     if not rows:
         return None, "行人道路網沒有這些建築物的室內線段。"
+    connectors = connecting_routes(rows, mall["buildings"]) if mall.get("connect") else []
+    connector_ids = {row["pedestrianrouteid"] for row in connectors}
+    connector_names = sorted({(row.get("aliasnametc") or "").strip() for row in connectors if (row.get("aliasnametc") or "").strip()})
+    rows.extend(connectors)
 
     floor_ids = {row["floorid"] for row in rows if row.get("floorid")}
     floors_meta = lookup_table("pedrouterelfloorpoly", "floorid", floor_ids, "floorid,buildingid,chinesename,englishname")
@@ -338,6 +457,8 @@ def build_mall(mall):
             "aliasEn": (row.get("aliasnameen") or "").strip(),
             "floorId": floor_id,
             "coords": coords,
+            "outdoor": row.get("location") == 1,
+            "connector": row["pedestrianrouteid"] in connector_ids,
         }
         prepared.append(item)
         if floor_id:
@@ -388,6 +509,12 @@ def build_mall(mall):
             if floor_id not in floors_by_id:
                 floor_id = nearest_floor(z)
             nid = node_id(floor_id, x, y)
+            node = next(n for n in nodes if n["id"] == nid)
+            if item.get("outdoor"):
+                if not node.get("unitId"):
+                    node["outdoor"] = True
+            else:
+                node["outdoor"] = False
             if prev and prev != nid:
                 a = next(n for n in nodes if n["id"] == prev)
                 b = next(n for n in nodes if n["id"] == nid)
@@ -590,6 +717,8 @@ def build_mall(mall):
     ys = [p[1] for p in all_pts]
     lon0, lat0 = TO_WGS.transform(origin_x, origin_y)
     floor_names = "、".join(floor["labelZh"] for floor in floors)
+    if mall.get("connect") and not connector_names:
+        mall = {**mall, "coverage": mall["coverage"] + "附近沒有來源步行路徑把斷開的室內線段接上。"}
     venue = {
         "venue": {
             "id": mall["id"],
