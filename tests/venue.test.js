@@ -61,6 +61,22 @@ assert(harbour.places.some((place) => place.kind === "landmark" && /星光行/.t
 assert(!harbour.places.some((place) => /Gucci|Chanel|Uniqlo/.test(place.label)), "shops far from the mapped path, or without a usable floor, are not placed");
 assert(!harbour.units.some((unit) => unit.unitNumber), "Harbour City paths do not invent shop numbers");
 
+const landmarkTrip = understand(amoy, "我在1樓嬰兒護理室附近，去1樓 升降機 L1");
+assert(landmarkTrip.ok, landmarkTrip.message);
+const landmarkRoute = planRoute(buildIndex(amoy), landmarkTrip.start.place.nodeId, landmarkTrip.dest.place.nodeId, [], {
+  start: landmarkTrip.start.place.label,
+  end: landmarkTrip.dest.place.label,
+});
+assert(landmarkRoute.ok, landmarkRoute.message);
+assert(
+  landmarkRoute.steps.some((step) => step.kind === "walk" && step.text.includes("1樓 扶手電梯 E12對出左轉")),
+  "the landmark walk names the escalator beside that turn",
+);
+assert(
+  !landmarkRoute.steps.some((step) => step.kind === "walk" && /號舖/.test(step.text)),
+  "the landmark walk does not name a shop unit number",
+);
+
 const nearby = understand(amoy, "我在地下128號舖附近，去2樓140號舖");
 assert(nearby.ok, nearby.message);
 assert(nearby.start.place.label === "地下 128號舖", "a nearby shop phrase locates the mapped shop");
