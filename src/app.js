@@ -126,6 +126,9 @@ function choiceButton(place, role, shortLabel = "") {
       els.input.value = `我在${place.label}`;
       setUnderstand(`已選擇${place.label}。還需要目的地才能計算路線。`);
     }
+    // Put the chosen start or destination on the map. Floor alone does not draw the pin.
+    state.route = null;
+    renderRoute();
     showChosenPlace(place);
   });
   return btn;
@@ -143,12 +146,13 @@ function showChoices(resolution, role) {
   const candidates = resolution.candidates || [];
   const restrooms = candidates.length > 0 && candidates.every((place) => place.kind === "amenity" && /洗手間/.test(place.label || ""));
   const escalators = candidates.length > 1 && candidates.every((place) => place.kind === "connector" && /^E\d+$/i.test(place.connectorCode || ""));
-  els.choices.classList.toggle("grouped", restrooms || escalators);
-  if (escalators) {
+  const lifts = candidates.length > 1 && candidates.every((place) => place.kind === "connector" && /^L\d+$/i.test(place.connectorCode || ""));
+  els.choices.classList.toggle("grouped", restrooms || escalators || lifts);
+  if (escalators || lifts) {
     const buttons = document.createElement("div");
     buttons.className = "choice-buttons";
     for (const place of candidates) {
-      const near = nearbyEscalatorName(state.venue, place);
+      const near = escalators ? nearbyEscalatorName(state.venue, place) : "";
       const shortLabel = near ? `${place.connectorCode}，近${near}` : place.connectorCode;
       buttons.appendChild(choiceButton(place, role, shortLabel));
     }

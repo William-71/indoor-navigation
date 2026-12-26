@@ -189,6 +189,24 @@ assert((floor1Restroom.clarify?.candidates || []).length === 11, "1樓 asks amon
 assert(floor1Restroom.dest?.place?.label === "1樓 升降機 L1", "the 1樓 lift stays the destination");
 const groundEscalators = understand(amoy, "我在地下 扶手電梯附近");
 assert((groundEscalators.clarify?.candidates || []).map((place) => place.connectorCode).join(",") === "E2,E3,E4,E5,E6,E7,E8,E9,E12,E14,E16,E19", "ground-floor escalator choices stay in number order");
+const bareLiftStart = understand(amoy, "我在升降機附近");
+assert(bareLiftStart.clarify?.role === "start" && bareLiftStart.clarify?.needFloor, "我在升降機附近 asks which floor");
+const groundLifts = amoy.places.filter((place) => place.kind === "connector" && place.floorId === "G" && String(place.connectorCode || "").startsWith("L"));
+const groundLiftAsk = understand(amoy, "我在地下 升降機附近");
+assert((groundLiftAsk.clarify?.candidates || []).length === groundLifts.length, "a ground-floor lift question lists every mapped ground lift");
+assert((groundLiftAsk.clarify?.candidates || []).some((place) => place.label === "地下 升降機 L45"), "the ground-floor lift list includes 地下 升降機 L45");
+assert((groundLiftAsk.clarify?.candidates || []).some((place) => place.label === "地下 升降機 L46"), "the ground-floor lift list includes 地下 升降機 L46");
+const appleStart = understand(festival, "我在Apple Store附近");
+assert(appleStart.start?.place?.label === "低層地下一樓 Apple Store", "Apple Store matches the mapped Festival Walk shop");
+assert(appleStart.start.place.floorId === "LG1", "the Apple Store start is on 低層地下一樓");
+const appleToE11 = understand(festival, "我在低層地下一樓 Apple Store附近，去低層地下一樓 又一城扶手電梯 E11");
+assert(appleToE11.ok && appleToE11.dest?.place?.label === "低層地下一樓 又一城扶手電梯 E11", "the Festival Walk sentence keeps E11 as the destination");
+const appleToE11Route = planRoute(buildIndex(festival), appleToE11.start.place.nodeId, appleToE11.dest.place.nodeId, [], {
+  start: appleToE11.start.place.label,
+  end: appleToE11.dest.place.label,
+});
+assert(appleToE11Route.ok && appleToE11Route.end.id === appleToE11.dest.place.nodeId, "the Festival Walk route ends on E11");
+assert(appleToE11Route.steps.at(-1).text.includes("低層地下一樓 又一城扶手電梯 E11"), "the last Festival Walk step names E11");
 const restroomDest = understand(amoy, "去洗手間");
 assert(!restroomDest.ok && restroomDest.clarify?.role === "dest" && restroomDest.clarify?.needFloor, "去洗手間 still asks which restroom destination");
 const missingStartExit = understand(amoy, "我在出口附近");
@@ -244,6 +262,7 @@ const harbourNearbyRoute = planRoute(buildIndex(harbour), harbourNearby.start.pl
   end: harbourNearby.dest.place.label,
 });
 assert(harbourNearbyRoute.ok, harbourNearbyRoute.message || "nearby Harbour City route should follow the mapped paths");
+assert(harbourNearbyRoute.end.id === harbourNearby.dest.place.nodeId, "the Harbour City route ends at 地下 Van Cleef & Arpels");
 const harbourNodeIds = new Set(harbour.nodes.map((node) => node.id));
 assert(harbourNearbyRoute.nodeIds.length > 1, "the nearby Harbour City route has path nodes");
 assert(harbourNearbyRoute.nodeIds.every((id) => harbourNodeIds.has(id)), "the nearby Harbour City route only uses mapped path nodes");

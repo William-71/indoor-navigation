@@ -319,7 +319,7 @@ function resolveNearby(venue, text, role, floorId) {
       });
     }
     if (candidates.length > 1) {
-      return clarify(role, `「${text}」只說了附近範圍，這一層有多於一個相符位置。你靠近哪一個？編號是按樓層圖位置編的，不是現場指示牌。`, candidates.slice(0, 24));
+      return clarify(role, `「${text}」只說了附近範圍，這一層有多於一個相符位置。你靠近哪一個？編號是按樓層圖位置編的，不是現場指示牌。`, candidates);
     }
     return nearbyHit(candidates[0], text);
   }
