@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>分層室內導航 · 淘大商場</title>
+    <title>分層室內導航</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./src/styles.css" />
   </head>
@@ -11,11 +11,16 @@
     <header class="topbar">
       <div class="brand">
         <strong>分層室內導航</strong>
-        <span>淘大商場 · 示範場館</span>
+        <span id="brand-venue">先說商場或地點</span>
       </div>
+      <label class="venue-search">
+        <span class="sr-only">商場或地點名稱</span>
+        <input id="venue-input" type="search" placeholder="例如：淘大商場、海趣坊、海港城" value="淘大商場" />
+      </label>
+      <button type="button" id="venue-btn">載入地點</button>
       <label class="search">
         <span class="sr-only">用一句話說出起點和目的地</span>
-        <textarea id="trip-input" rows="1" placeholder="例如：我在地下128號舖，去2樓140號舖">我在地下128號舖，去2樓140號舖</textarea>
+        <textarea id="trip-input" rows="1" placeholder="例如：我在地下128號舖附近，去2樓140號舖">我在地下128號舖，去2樓140號舖</textarea>
       </label>
       <button type="button" id="plan-btn">規劃路線</button>
     </header>
@@ -77,6 +82,7 @@
         <p id="floor-change" class="floor-change" hidden></p>
         <div class="map-wrap">
           <svg id="map" role="img" aria-label="樓層平面圖"></svg>
+          <p id="outdoor-note" class="outdoor-note" hidden></p>
         </div>
         <div class="legend">
           <span><i class="swatch shop"></i>舖位</span>

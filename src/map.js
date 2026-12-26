@@ -148,7 +148,7 @@ export function createMap(svg, venue) {
     }
 
     for (const unit of units) {
-      if (!unit.unitNumber || unit.category !== "room") continue;
+      if ((!unit.unitNumber && !unit.label) || (unit.category !== "room" && unit.category !== "foodservice")) continue;
       const ring = unit.rings[0];
       if (!ring) continue;
       const xs = ring.exterior.map((p) => p[0]);
@@ -156,12 +156,12 @@ export function createMap(svg, venue) {
       const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
       const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
       const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
-      if (span < 4.5) continue;
+      if (!Number.isFinite(cx) || !Number.isFinite(cy) || span < 4.5) continue;
       const focused = focusIds.has(unit.id);
       if (focused && routeActive) continue;
       if (routeActive && state.focusRoute && !focused) continue;
       parts.push(
-        `<text x="${cx}" y="${yFlip(bounds, cy)}" text-anchor="middle" dominant-baseline="middle" font-size="${focused ? 3.2 : 2.2}" fill="${focused ? "#202124" : "#9aa0a6"}">${escapeXml(unit.unitNumber)}</text>`,
+        `<text x="${cx}" y="${yFlip(bounds, cy)}" text-anchor="middle" dominant-baseline="middle" font-size="${focused ? 3.2 : 2.2}" fill="${focused ? "#202124" : "#9aa0a6"}">${escapeXml(unit.unitNumber || unit.label)}</text>`,
       );
     }
 

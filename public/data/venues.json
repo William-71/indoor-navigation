@@ -1,0 +1,533 @@
+{
+  "source": "地政總署三維室內地圖 venue_polygon，venue_category=shoppingcenter",
+  "sourceUrl": "https://data.gov.hk/tc-data/dataset/hk-landsd-openmap-3d-indoor-map",
+  "retrieved": "2026-12-26",
+  "indoorVenues": [
+    {
+      "venueId": "1542e14e-cf0a-468c-91b7-f9b48efc90f2",
+      "nameZh": "1881",
+      "nameEn": "1881 Heritage",
+      "address": "33 SALISBURY ROAD YAU TSIM MONG DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "87a12555-5f85-4e4f-b7a2-afdb703fe7e3",
+      "nameZh": "",
+      "nameEn": "PopCorn 1",
+      "address": "9 TONG YIN STREET TSEUNG KWAN O, SAI KUNG SAI KUNG DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "ad3ff090-6b6b-4796-ae07-612d8825ff5b",
+      "nameZh": "",
+      "nameEn": "PopCorn 2",
+      "address": "9 TONG CHUN STREET SAI KUNG DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "bdefc096-9715-4987-a2d0-910cfdf95132",
+      "nameZh": "The LOHAS 康城",
+      "nameEn": "THE LOHAS",
+      "address": "1 LOHAS PARK ROAD SAI KUNG DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "d444d110-8f0b-4ca4-8da6-72c4a1e6747c",
+      "nameZh": "",
+      "nameEn": "V City",
+      "address": "83 TUEN MUN HEUNG SZE WUI ROAD TUEN MUN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "1fb6e61d-8bca-4adf-b0ff-6d2b2c21f669",
+      "nameZh": "",
+      "nameEn": "We Go Mall",
+      "address": "16 PO TAI STREET SHA TIN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "429bac14-d8c8-4c48-a7aa-ae54b65882d7",
+      "nameZh": "apm創紀之城5期",
+      "nameEn": "APM Millennium City 5",
+      "address": "Kwun Tong Road KWUN TONG DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "a4fa2223-7aec-458c-9b83-edc4a049f24d",
+      "nameZh": "上水中心",
+      "nameEn": "Sheung Shui Centre",
+      "address": "3 CHI CHEONG ROAD NORTH DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "5f3dc23d-b0f2-41e0-a198-69bb4bca6525",
+      "nameZh": "九龍行",
+      "nameEn": "Kowloon Building",
+      "address": "555 NATHAN ROAD YAU TSIM MONG DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "08e04d0f-8076-478a-9d29-c24bca06ef58",
+      "nameZh": "亞太中心",
+      "nameEn": "Hong Kong Pacific Centre",
+      "address": "28 HANKOW ROAD YAU TSIM MONG DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "1f37eef9-9899-4a7e-aab9-4428c4bfdafb",
+      "nameZh": "偉利大廈",
+      "nameEn": "Welland Building",
+      "address": "368 QUEEN'S ROAD CENTRAL CENTRAL & WESTERN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "ba5a9e2f-4388-4b99-b3a8-cd06c13c0dbc",
+      "nameZh": "光華廣場",
+      "nameEn": "Kwong Wah Plaza",
+      "address": "11 TAI TONG ROAD YUEN LONG DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "c09b35be-8a1c-4e1e-a4ba-2e7ae76ee947",
+      "nameZh": "利舞臺",
+      "nameEn": "Lee Theatre",
+      "address": "99 PERCIVAL STREET WAN CHAI DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "ee0fbd2d-5dd2-458b-b609-730ee71e28e0",
+      "nameZh": "創興廣場",
+      "nameEn": "Chong Hing Square",
+      "address": "601 NATHAN ROAD YAU TSIM MONG DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "ef60ffc2-ddc4-4d7f-8f9d-9718dff2989a",
+      "nameZh": "北角匯二期",
+      "nameEn": "Harbour North Phase 2",
+      "address": "123 JAVA ROAD EASTERN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "ed06e099-907f-489b-bb27-66b7605fc291",
+      "nameZh": "合益商場",
+      "nameEn": "Hop Yick Commercial Centre",
+      "address": "33 HOP CHOI STREET YUEN LONG DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "ee12e84e-ab5e-4197-8fae-d32753c8d956",
+      "nameZh": "囍寓",
+      "nameEn": "The Johnston Suites",
+      "address": "78 JOHNSTON ROAD WAN CHAI DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "2a9f04b9-93f5-49f1-bca5-249faf611184",
+      "nameZh": "堅城中心",
+      "nameEn": "Kennedy Town Centre",
+      "address": "38 KENNEDY TOWN PRAYA CENTRAL & WESTERN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "9fad839a-a4e9-4fc0-8115-e02c8404224c",
+      "nameZh": "天鑄",
+      "nameEn": "Ultima",
+      "address": "23 FAT KWONG STREET KOWLOON CITY DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "31599c1b-c486-4a06-b650-e9021bb0a8b5",
+      "nameZh": "家樂坊",
+      "nameEn": "Gala Place",
+      "address": "56 DUNDAS STREET YAU TSIM MONG DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "711d477b-90c1-4607-a1f5-b9d704e78085",
+      "nameZh": "富達廣場",
+      "nameEn": "Manhattan Plaza",
+      "address": "23 SAI CHING STREET YUEN LONG DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "c5d8c681-326d-4c05-b30e-9ce61c09b485",
+      "nameZh": "富麗花園",
+      "nameEn": "Finery Park",
+      "address": "7 YUK NGA LANE,SAI KUNG DISTRICT SAI KUNG DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "561efb9c-5e70-46e9-842d-09fa581712eb",
+      "nameZh": "尚譽",
+      "nameEn": "One Prestige",
+      "address": "1 YUET YUEN STREET EASTERN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "36ad5216-1fec-4077-9762-ef22cd2efd6c",
+      "nameZh": "山頂凌霄閣",
+      "nameEn": "The Peak Tower",
+      "address": "128 PEAK ROAD CENTRAL & WESTERN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "7e0041bb-caa1-411f-bbfd-bb5b91df5b74",
+      "nameZh": "山頂廣場",
+      "nameEn": "The Peak Galleria",
+      "address": "118 PEAK ROAD CENTRAL & WESTERN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "0fc43491-934e-4678-b3a1-165f9336871f",
+      "nameZh": "崇利中心",
+      "nameEn": "Sunley Centre",
+      "address": "9 WING YIN STREET KWAI TSING DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "5bb79500-645d-4089-b5bc-5a02cfeed057",
+      "nameZh": "希慎廣場",
+      "nameEn": "Hysan Place",
+      "address": "500 HENNESSY ROAD WAN CHAI DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "e5f46612-a903-45da-ac8d-44df1d25c352",
+      "nameZh": "康怡廣場（北）",
+      "nameEn": "Kornhill Plaza (North)",
+      "address": "2 KORNHILL ROAD EASTERN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "12145565-9910-416e-be64-c73d4c083ab9",
+      "nameZh": "康怡廣場（南）",
+      "nameEn": "Kornhill Plaza (South)",
+      "address": "2 KORNHILL ROAD EASTERN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "e7776bda-3a83-4068-88dc-07184c83930d",
+      "nameZh": "恒福商場",
+      "nameEn": "Hanford Plaza",
+      "address": "333 CASTLE PEAK ROAD TUEN MUN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "fb753c54-2177-464b-9473-67e6a44601c9",
+      "nameZh": "惠豐中心",
+      "nameEn": "Wai Fung Plaza",
+      "address": "664 NATHAN ROAD YAU TSIM MONG DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "7a1aef4b-33fd-4442-b0fb-4cc3e71b0726",
+      "nameZh": "愉景新城",
+      "nameEn": "Discovery Park",
+      "address": "398 CASTLE PEAK ROAD TSUEN WAN, TSUEN WAN TSUEN WAN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "211795af-8bc8-4c34-b967-6e8e8ed7f8d6",
+      "nameZh": "數碼港商場",
+      "nameEn": "The Arcade Cyberport",
+      "address": "100 CYBERPORT ROAD SOUTHERN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "44b25699-624e-461b-a452-bba3f796fa23",
+      "nameZh": "新城市中央廣場",
+      "nameEn": "Grand Central Plaza",
+      "address": "138 SHA TIN RURAL COMMITTEE ROAD SHA TIN SHA TIN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "b67158c5-cba4-4653-98b9-876d9d30447e",
+      "nameZh": "新屯門商場",
+      "nameEn": "Sun Tuen Mun Shopping Centre",
+      "address": "55-65 LUNG MUN ROAD TUEN MUN TUEN MUN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "bf3a2a2f-0cf7-47c4-907e-a465139251c2",
+      "nameZh": "新港城中心",
+      "nameEn": "MOSTown",
+      "address": "18 ON LUK STREET , MA ON SHAN SHA TIN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "1a9d54eb-3ecc-4580-994b-df80aa132078",
+      "nameZh": "新都會廣場",
+      "nameEn": "Metroplaza",
+      "address": "223 HING FONG ROAD KWAI TSING DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "5a5de0c6-d480-485b-bb41-b3e513f0c47d",
+      "nameZh": "春暉中心",
+      "nameEn": "Chun Fai Centre",
+      "address": "9 CHUN FAI ROAD WAN CHAI DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "92b3c4eb-e6d1-43a0-a67b-70a05a51ed84",
+      "nameZh": "杏花新城中商場",
+      "nameEn": "Paradise Mall Central Commercial Block",
+      "address": "100 SHING TAI ROAD EASTERN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "34a5599f-3dd3-464b-ba7d-61b9169261d6",
+      "nameZh": "杏花新城平台",
+      "nameEn": "Paradise Mall Podium",
+      "address": "100 SHING TAI ROAD EASTERN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "c90baff1-56e9-462c-ae47-7d1d0d9bf8cd",
+      "nameZh": "杏花新城東翼",
+      "nameEn": "Paradise Mall East Commercial Block",
+      "address": "100 SHING TAI ROAD EASTERN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "f7ed831e-6667-4a46-b423-3761db356d1f",
+      "nameZh": "杏花新城西翼",
+      "nameEn": "Paradise Mall West Commercial Block",
+      "address": "100 SHING TAI ROAD EASTERN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "cc7b3ade-25bd-4494-b0fa-52dd574635d6",
+      "nameZh": "格蘭中心",
+      "nameEn": "Grand Centre",
+      "address": "8 HUMPHREYS AVENUE YAU TSIM MONG DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "e18518f6-7d27-4996-93b9-16cad392798b",
+      "nameZh": "沙田廣場",
+      "nameEn": "Shatin Plaza",
+      "address": "21-27 SHA TIN CENTRE STREET SHA TIN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "c5d43133-fb19-4885-a8c9-247836637822",
+      "nameZh": "泓景臺",
+      "nameEn": "Banyan Garden",
+      "address": "863 LAI CHI KOK ROAD SHAM SHUI PO DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "1c1c1382-d7f8-47d6-819c-001638ca7df3",
+      "nameZh": "浚峯",
+      "nameEn": "The Hudson",
+      "address": "11 DAVIS STREET CENTRAL & WESTERN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "05dfcd9a-7836-4d44-9742-e5c1b8af1290",
+      "nameZh": "海峯",
+      "nameEn": "Vista",
+      "address": "188 FUK WA STREET SHAM SHUI PO DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "d955a539-2a4d-4d12-83da-aa7d42764b06",
+      "nameZh": "海趣坊",
+      "nameEn": "Ocean Walk",
+      "address": "168-236 TUEN MUN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "78eda5e0-ac41-48c5-bd62-22d74e42c189",
+      "nameZh": "淘大商場",
+      "nameEn": "Amoy Plaza",
+      "address": "77 NGAU TAU KOK ROAD KWUN TONG DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "f9b2a10d-6804-40ed-a0a9-82c3c80383bf",
+      "nameZh": "灣景廣場",
+      "nameEn": "Skyline Plaza",
+      "address": "88 TAI HO ROAD TSUEN WAN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "83f27cbd-330f-4cf7-b659-1ca1aceb6144",
+      "nameZh": "煥然懿居",
+      "nameEn": "Eresidence",
+      "address": "8 HOK YUEN STREET KOWLOON CITY DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "67922b4f-4ad3-41e5-adeb-030ed7f3a83f",
+      "nameZh": "皇室大廈",
+      "nameEn": "Windsor House",
+      "address": "311 GLOUCESTER ROAD WAN CHAI DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "63a51011-a001-4ddc-b188-3aa645c68499",
+      "nameZh": "維峯･浚匯",
+      "nameEn": "THE CONSONANCE",
+      "address": "23 JUPITER STREET WAN CHAI DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "5c86115c-5b36-4445-8706-09de27a4840e",
+      "nameZh": "翠怡花園",
+      "nameEn": "Greenery Plaza",
+      "address": "3 CHUI YI STREET TAI PO DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "f5483771-e929-42ca-aa07-08ec4678d7fe",
+      "nameZh": "翠華花園",
+      "nameEn": "Greenwood Garden",
+      "address": "7-11 SHA KOK STREET SHA TIN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "31f7c578-41e8-496d-a527-66931d5ce4a2",
+      "nameZh": "花都廣場",
+      "nameEn": "Flora Plaza",
+      "address": "88 PAK WO ROAD NORTH DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "1dc38d6e-7ccc-445f-bca1-0a4add876319",
+      "nameZh": "荃灣城巿廣場",
+      "nameEn": "Tsuen Wan Town Square",
+      "address": "67-95 TSUEN WAN MARKET STREET,TSUEN WAN DISTRICT TSUEN WAN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "fd5ba461-1e45-4114-accf-dd0d78349196",
+      "nameZh": "觀點中心",
+      "nameEn": "Kwun Tong View",
+      "address": "Kwun Tong Road, Kwun Tong Kwun Tong",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "01ce16d5-9eee-474f-99b6-6b92fa9acefd",
+      "nameZh": "豐裕軒",
+      "nameEn": "Opulence Height",
+      "address": "50CASTLE PEAK ROAD,YUEN LONG, YUEN LONG,YUEN LONG DISTRICT YUEN LONG DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "06a00309-7f25-443e-9655-6547967b6f96",
+      "nameZh": "連理街",
+      "nameEn": "The Lane",
+      "address": "15 PUI SHING ROAD SAI KUNG DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "7c697c97-720f-4f4a-9fa3-fdb6bcd008db",
+      "nameZh": "青衣城",
+      "nameEn": "Maritime square",
+      "address": "33 TSING KING ROAD TSING YI KWAI TSING DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "01717209-31e9-428d-b6f1-a18769164118",
+      "nameZh": "駿景廣場",
+      "nameEn": "Plaza Ascot",
+      "address": "1 TSUN KING ROAD SHA TIN SHA TIN DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    },
+    {
+      "venueId": "e114fad1-e622-4761-8b16-532d7c5df886",
+      "nameZh": "麗湖閣",
+      "nameEn": "Lagoon Court",
+      "address": "18 PLOVER COVE ROAD TAI PO DISTRICT",
+      "category": "shoppingcenter",
+      "network": true
+    }
+  ],
+  "outdoorPlaces": [
+    {
+      "id": "harbour-city",
+      "nameZh": "海港城",
+      "nameEn": "Harbour City",
+      "aliases": [
+        "海港城",
+        "Harbour City",
+        "Harbor City"
+      ],
+      "address": "廣東道 3–27 號",
+      "locality": "尖沙咀",
+      "lon": 114.1684199,
+      "lat": 22.2970015,
+      "osmType": "way",
+      "osmId": 1445402642,
+      "source": "OpenStreetMap Nominatim",
+      "sourceUrl": "https://www.openstreetmap.org/way/1445402642",
+      "retrieved": "2026-12-26",
+      "indoorMissing": "地政總署三維室內地圖的 717 個場地和 63 個商場名單都沒有海港城、Harbour City、海運大廈或港威商場。沒有可載入的室內樓層、單位或通道，所以不能畫室內平面圖，也不能計算室內路線。"
+    }
+  ]
+}

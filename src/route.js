@@ -178,7 +178,8 @@ export function planRoute(index, startId, endId, closedIds = [], labels = {}) {
   const steps = describeSteps(index, chosen, labels);
   const startFloor = index.nodes.get(startId)?.floorId;
   const endFloor = index.nodes.get(endId)?.floorId;
-  const span = Math.abs((FLOOR_ORDINAL[endFloor] ?? 0) - (FLOOR_ORDINAL[startFloor] ?? 0));
+  const ordinal = (floorId) => index.floors.get(floorId)?.ordinal ?? FLOOR_ORDINAL[floorId] ?? 0;
+  const span = Math.abs(ordinal(endFloor) - ordinal(startFloor));
   if (chosen.floorChanges > span) {
     reason += " 樓層圖上找不到更少樓層轉換的走法，所以步驟裏會出現多過一次上落。";
   }
@@ -272,7 +273,9 @@ function describeSteps(index, path, labels = {}) {
     floorId: end.floorId,
     text: connectorDest
       ? `到達 ${endName}。請確認你在這一層，不是其他樓層的同一部設施。`
-      : `到達 ${endName}。目的地是這一層的這個單位，不是其他樓層的相同編號。`,
+      : /號舖/.test(endName)
+        ? `到達 ${endName}。目的地是這一層的這個單位，不是其他樓層的相同編號。`
+        : `到達 ${endName}。目的地是這一層的這個位置。`,
     nodeIds: [end.id],
   });
   return steps;
@@ -530,7 +533,9 @@ function turnPlace(index, node) {
     const dist = distanceToUnit(unit, node.x, node.y);
     // Name the shop beside the corner. A large shop centroid can sit far from its own frontage.
     if (dist > 6) continue;
-    if (!best || dist < best.dist) best = { dist, label: `${unit.unitNumber}號舖` };
+    const shopName = unit.label || (unit.unitNumber ? `${unit.unitNumber}號舖` : "");
+    if (!shopName) continue;
+    if (!best || dist < best.dist) best = { dist, label: shopName };
   }
   for (const place of index.venue.places || []) {
     if (place.floorId !== node.floorId || (place.kind !== "amenity" && place.kind !== "office")) continue;

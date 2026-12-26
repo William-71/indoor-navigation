@@ -2,6 +2,7 @@ import { understand } from "./parse.js";
 import { snapToVenue, venueCenter } from "./locate.js";
 import { buildIndex, nearestNode, planRoute } from "./route.js";
 import { createMap, renderStack } from "./map.js";
+import { buildVenueFromFeatures, fetchIndoorFeatures } from "./live-venue.js";
 
 const EXAMPLES = [
   "我在地下128號舖，去2樓140號舖",
@@ -15,8 +16,10 @@ const EXAMPLES = [
 
 const state = {
   venue: null,
+  catalog: null,
   index: null,
   floorId: "G",
+  outdoor: null,
   start: null,
   dest: null,
   closed: new Set(),
@@ -53,6 +56,10 @@ const els = {
   credit: document.getElementById("credit"),
   map: document.getElementById("map"),
   fullFloor: document.getElementById("full-floor-btn"),
+  venueInput: document.getElementById("venue-input"),
+  venueBtn: document.getElementById("venue-btn"),
+  brandVenue: document.getElementById("brand-venue"),
+  outdoorNote: document.getElementById("outdoor-note"),
 };
 
 function nodeById(id) {
@@ -85,11 +92,12 @@ function showChoices(resolution, role) {
       if (role === "start") state.start = place;
       else state.dest = place;
       els.choices.hidden = true;
+      updatePositionStatus();
       if (state.start && state.dest) {
         els.input.value = `我在${state.start.label}，去${state.dest.label}`;
         compute();
-      }
-      else setUnderstand(`已選擇${place.label}。還需要起點才能計算路線。`);
+      } else if (!state.start) setUnderstand(`已選擇${place.label}。還需要起點才能計算路線。`);
+      else setUnderstand(`已選擇${place.label}。還需要目的地才能計算路線。`);
     });
     els.choices.appendChild(btn);
   }
@@ -97,6 +105,7 @@ function showChoices(resolution, role) {
 
 function renderFloors() {
   els.floors.innerHTML = "";
+  if (!state.venue) return;
   for (const floor of state.venue.floors) {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -117,6 +126,10 @@ function renderFloors() {
 }
 
 function renderClosures() {
+  if (!state.venue) {
+    els.closures.innerHTML = "";
+    return;
+  }
   const relevant = state.venue.connectors
     .filter((c) => c.kind === "lift" || c.kind === "escalator" || c.kind === "stairs")
     .filter((c) => c.floors.length >= 2)
@@ -161,7 +174,9 @@ function renderRoute() {
   if (!route) {
     els.summary.textContent = "輸入起點和目的地後，這裏會列出每一步，並對應到平面圖。";
     setFloorChange(null);
-    renderStack(els.stack, state.venue, null);
+    if (state.venue) renderStack(els.stack, state.venue, null);
+    else els.stack.innerHTML = "";
+    if (!map || !state.venue) return;
     map.setRoute(null, state.start ? nodeById(state.start.nodeId) : null, state.dest ? nodeById(state.dest.nodeId) : null, {
       start: state.start?.label || "",
       end: state.dest?.label || "",
@@ -191,6 +206,7 @@ function renderRoute() {
     if (step.toFloorId && step.toFloorId !== step.floorId) li.classList.add("floor-change");
     li.addEventListener("click", () => {
       state.floorId = step.floorId;
+      els.startFloor.value = state.floorId;
       map.setFloor(state.floorId);
       map.setHighlight(step.nodeIds || []);
       renderFloors();
@@ -215,6 +231,7 @@ function renderRoute() {
   }
   if (route.floors.length) {
     state.floorId = route.floors[0];
+    els.startFloor.value = state.floorId;
     map.setFloor(state.floorId);
     map.setHighlight(null);
     renderFloors();
@@ -333,10 +350,12 @@ function applyUnderstanding(result) {
     if (result.clarify.role === "dest") state.dest = null;
     if (result.clarify.role === "start") state.start = null;
     if (result.start?.status === "ok") state.start = result.start.place;
+    if (result.dest?.status === "ok") state.dest = result.dest.place;
     updatePositionStatus();
     renderRoute();
     if (result.clarify.needMap && result.clarify.floorId) {
       state.floorId = result.clarify.floorId;
+      els.startFloor.value = state.floorId;
       state.clickMode = result.clarify.role === "dest" ? "dest" : "start";
       map.setFloor(state.floorId);
       renderFloors();
@@ -422,7 +441,7 @@ function askFloorAfterSnap(snap, sourceLabel) {
   els.floorAsk.hidden = false;
   els.floorAsk.innerHTML = "";
   const question = document.createElement("p");
-  question.textContent = `${sourceLabel}已對到淘大商場平面位置。定位不能判斷樓層，你現在在哪一層？`;
+  question.textContent = `${sourceLabel}已對到${state.venue?.venue?.nameZh || "這個場館"}平面位置。定位不能判斷樓層，你現在在哪一層？`;
   els.floorAsk.appendChild(question);
   for (const floor of state.venue.floors) {
     const btn = document.createElement("button");
@@ -466,6 +485,10 @@ function updatePositionStatus() {
 }
 
 function handleGeoFix(lon, lat, sourceLabel, accuracyM = null) {
+  if (!state.venue) {
+    els.geoStatus.textContent = "現在沒有室內平面圖，定位不能對到室內位置。";
+    return;
+  }
   const snap = snapToVenue(state.venue, lon, lat, accuracyM);
   if (!snap.accurateEnough) {
     state.pendingSnap = null;
@@ -476,38 +499,250 @@ function handleGeoFix(lon, lat, sourceLabel, accuracyM = null) {
   if (!snap.near) {
     state.pendingSnap = null;
     els.floorAsk.hidden = true;
-    els.geoStatus.textContent = `定位距離淘大商場約 ${Math.round(snap.outsideM)} 米，沒有對到這個示範場館。請改用平面圖點選，並選擇樓層。`;
+    els.geoStatus.textContent = `定位距離${state.venue?.venue?.nameZh || "這個場館"}約 ${Math.round(snap.outsideM)} 米，沒有對到這個場館。請改用平面圖點選，並選擇樓層。`;
     return;
   }
   askFloorAfterSnap(snap, sourceLabel);
 }
 
 let map;
+let controlsBound = false;
 
-async function main() {
-  const venue = await fetch("./public/data/amoy-plaza.json").then((r) => r.json());
-  state.venue = venue;
-  state.index = buildIndex(venue);
-  map = createMap(els.map, venue);
+function normalizeName(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[\s·・]/g, "");
+}
 
-  els.banner.textContent =
-    "示範場館用地政總署淘大商場三維室內地圖。公開資料沒有商戶名稱、真實車位編號、課室、教師目錄或即時維修。示範車位、示範上車點和示範課室都已標明，不是真實資料。路線預設升降機和扶手電梯可用，請以現場指示為準。";
-  els.credit.textContent = `${venue.venue.attribution} ${venue.venue.graphNote}`;
+function prebuiltPath(name) {
+  const key = normalizeName(name);
+  if (["淘大商場", "淘大", "amoyplaza", "amoy"].includes(key)) return "./public/data/amoy-plaza.json";
+  if (["海趣坊", "oceanwalk"].includes(key)) return "./public/data/ocean-walk.json";
+  return null;
+}
 
+function findCatalogVenue(name) {
+  const key = normalizeName(name);
+  if (!key || !state.catalog) return null;
+  const venues = state.catalog.indoorVenues || [];
+  return (
+    venues.find((venue) => normalizeName(venue.nameZh) === key || normalizeName(venue.nameEn) === key) ||
+    venues.find((venue) => normalizeName(venue.nameZh).includes(key) || normalizeName(venue.nameEn).includes(key) || key.includes(normalizeName(venue.nameZh)) || key.includes(normalizeName(venue.nameEn)))
+  );
+}
+
+function findOutdoorPlace(name) {
+  const key = normalizeName(name);
+  return (state.catalog?.outdoorPlaces || []).find((place) => (place.aliases || []).some((alias) => normalizeName(alias) === key || key.includes(normalizeName(alias))));
+}
+
+function examplesFor(venue) {
+  if (venue?.venue?.nameZh === "海趣坊") {
+    return ["我在1樓萬寧附近，去1樓7-11便利店", "我在地下入口門廳，去1樓麥當勞", "去萬寧", "我在出口附近，去1樓萬寧"];
+  }
+  if (venue?.venue?.nameZh === "淘大商場") return EXAMPLES;
+  return ["去洗手間", "我在入口附近", "去升降機"];
+}
+
+function renderExamples() {
+  els.examples.innerHTML = "";
+  for (const example of examplesFor(state.venue)) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = example;
+    btn.addEventListener("click", () => {
+      els.input.value = example;
+      if (state.venue) applyUnderstanding(understand(state.venue, example));
+    });
+    els.examples.appendChild(btn);
+  }
+}
+
+function fillFloors(venue) {
+  els.startFloor.innerHTML = "";
   for (const floor of venue.floors) {
     const opt = document.createElement("option");
     opt.value = floor.id;
     opt.textContent = `${floor.labelZh} ${floor.labelEn}`;
     els.startFloor.appendChild(opt);
   }
-  els.startFloor.value = "G";
+  state.floorId = venue.floors[0].id;
+  els.startFloor.value = state.floorId;
+}
+
+function mountMap(venue) {
+  const next = els.map.cloneNode(false);
+  els.map.replaceWith(next);
+  els.map = next;
+  map = createMap(next, venue);
+  map.onPick((local, floorId) => {
+    if (!state.index) return;
+    const node = nearestNode(state.index, floorId, local.x, local.y);
+    if (!node) return;
+    const place = placeFromNode(node, floorId);
+    if (state.clickMode !== "start" && state.clickMode !== "dest") {
+      els.mapMode.textContent = `你點到${place.label}。要設成起點或目的地，先按「點圖設起點」或「點圖設目的地」。`;
+      return;
+    }
+    if (state.clickMode === "dest") state.dest = place;
+    else state.start = place;
+    els.mapMode.textContent = `${state.clickMode === "dest" ? "目的地" : "起點"}：${place.label}。樓層：${floorLabel(floorId)}。`;
+    state.clickMode = null;
+    els.clickStart.classList.remove("active");
+    els.clickDest.classList.remove("active");
+    updatePositionStatus();
+    if (state.start && state.dest) compute();
+    else {
+      map.setRoute(state.route, state.start ? nodeById(state.start.nodeId) : null, state.dest ? nodeById(state.dest.nodeId) : null, {
+        start: state.start?.label || "",
+        end: state.dest?.label || "",
+      });
+    }
+  });
+}
+
+function showIndoor(venue, banner) {
+  state.outdoor = null;
+  state.venue = venue;
+  state.index = buildIndex(venue);
+  state.start = null;
+  state.dest = null;
+  state.route = null;
+  state.closed = new Set();
+  state.pending = null;
+  state.pendingSnap = null;
+  els.outdoorNote.hidden = true;
+  els.brandVenue.textContent = `${venue.venue.nameZh} · ${venue.venue.nameEn || ""}`.trim();
+  document.title = `分層室內導航 · ${venue.venue.nameZh}`;
+  els.banner.textContent = banner;
+  els.credit.textContent = `${venue.venue.attribution} ${venue.venue.graphNote}`;
+  fillFloors(venue);
+  mountMap(venue);
+  renderFloors();
+  map.setFloor(state.floorId);
+  renderClosures();
+  renderExamples();
+  setFloorChange(null);
+  els.mapMode.textContent = `正在看${floorLabel(state.floorId)}。`;
+  updatePositionStatus();
+  els.summary.textContent = "輸入起點和目的地後，這裏會列出每一步，並對應到平面圖。";
+  els.steps.innerHTML = "";
+  setUnderstand("");
+}
+
+function showOutdoor(place, message) {
+  state.outdoor = place;
+  state.venue = null;
+  state.index = null;
+  state.start = null;
+  state.dest = null;
+  state.route = null;
+  map = null;
+  els.brandVenue.textContent = place ? `${place.nameZh} · 只有室外位置` : "未能載入室內圖";
+  els.banner.textContent = message;
+  els.outdoorNote.hidden = false;
+  els.outdoorNote.textContent = message;
+  els.credit.textContent = place
+    ? `室外位置來自 ${place.source}，${place.sourceUrl}。擷取日期 ${place.retrieved}。`
+    : "";
+  els.floors.innerHTML = "";
+  els.stack.innerHTML = "";
+  els.steps.innerHTML = "";
+  setFloorChange(null);
+  els.mapMode.textContent = "這個地點沒有可顯示的室內平面圖。";
+  els.closures.innerHTML = "";
+  els.examples.innerHTML = "";
+  setUnderstand(message);
+  updatePositionStatus();
+}
+
+async function lookupOutdoor(name) {
+  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=3&addressdetails=1&q=${encodeURIComponent(name + " 香港")}`;
+  const response = await fetch(url, { headers: { Accept: "application/json" } });
+  if (!response.ok) return null;
+  const rows = await response.json();
+  return rows[0] || null;
+}
+
+async function loadNamedPlace(name) {
+  const query = String(name || "").trim();
+  if (!query) {
+    showOutdoor(null, "請先寫商場或地點名稱，例如淘大商場、海趣坊或海港城。");
+    return;
+  }
+  els.banner.textContent = `正在查找「${query}」…`;
+  const outdoor = findOutdoorPlace(query);
+  if (outdoor) {
+    showOutdoor(
+      outdoor,
+      `${outdoor.nameZh} ${outdoor.nameEn} 的室外位置在${outdoor.locality}${outdoor.address}，座標 ${outdoor.lon}, ${outdoor.lat}。來源：${outdoor.source}。${outdoor.indoorMissing}`,
+    );
+    return;
+  }
+  const built = prebuiltPath(query);
+  if (built) {
+    const venue = await fetch(built).then((response) => response.json());
+    const amoy = venue.venue.nameZh === "淘大商場";
+    showIndoor(
+      venue,
+      amoy
+        ? "淘大商場用地政總署三維室內地圖。公開資料沒有商戶名稱、真實車位編號、課室、教師目錄或即時維修。示範車位、示範上車點和示範課室都已標明。可以說舖號，也可以說附近的洗手間或升降機。路線預設升降機和扶手電梯可用，請以現場指示為準。"
+        : "海趣坊用地政總署三維室內地圖。公開圖沒有舖號，但有單位名稱和佔用點，例如萬寧、麥當勞。這些名稱不是即時商戶狀態。圖上沒有出口。路線由單位位置推算，不是官方路徑網。",
+    );
+    return;
+  }
+  const listed = findCatalogVenue(query);
+  if (listed) {
+    els.banner.textContent = `地政總署室內地圖有「${listed.nameZh || listed.nameEn}」。正在下載樓層和單位…`;
+    try {
+      const fetched = await fetchIndoorFeatures(listed.venueId);
+      const venue = buildVenueFromFeatures(listed.venueId, fetched);
+      if (!venue.units.length || !venue.nodes.length) {
+        showOutdoor(null, `地政總署室內地圖列出了${listed.nameZh || listed.nameEn}，但沒有可畫的單位，所以不能建立路線。`);
+        return;
+      }
+      showIndoor(
+        venue,
+        `${venue.venue.nameZh} 的室內圖剛從地政總署三維室內地圖下載。地址資料：${venue.venue.addressZh || "來源沒有寫地址"}。公開資料沒有即時商戶狀態。路線由單位位置推算，不是官方路徑網。`,
+      );
+    } catch (err) {
+      showOutdoor(null, `地政總署室內地圖列出了${listed.nameZh || listed.nameEn}，但室內樓層資料沒有下載成功：${err.message}`);
+    }
+    return;
+  }
+  try {
+    const hit = await lookupOutdoor(query);
+    if (hit) {
+      showOutdoor(
+        {
+          nameZh: query,
+          nameEn: hit.display_name,
+          source: "OpenStreetMap Nominatim",
+          sourceUrl: `https://www.openstreetmap.org/${hit.osm_type}/${hit.osm_id}`,
+          retrieved: "2026-12-26",
+        },
+        `OpenStreetMap 找到室外位置：${hit.display_name}（${hit.lon}, ${hit.lat}）。地政總署三維室內地圖的商場名單沒有「${query}」，所以沒有室內樓層、單位或通道，不能畫室內平面圖，也不能計算室內路線。`,
+      );
+      return;
+    }
+  } catch (err) {
+    showOutdoor(null, `地政總署室內地圖沒有「${query}」。室外位置也沒有查到：${err.message}`);
+    return;
+  }
+  showOutdoor(null, `找不到「${query}」。地政總署三維室內地圖的商場名單沒有這個名稱，OpenStreetMap 也沒有傳回室外位置。沒有樓層圖，也沒有即時狀態。`);
+}
+
+async function main() {
+  state.catalog = await fetch("./public/data/venues.json").then((response) => response.json());
   els.closureFilter?.addEventListener("input", () => renderClosures());
   els.fullFloor?.addEventListener("click", () => {
+    if (!map) return;
     const showingFull = els.fullFloor.textContent === "對準路線";
     map.setFullFloor(!showingFull);
     els.fullFloor.textContent = showingFull ? "顯示全層" : "對準路線";
   });
   els.startFloor.addEventListener("change", () => {
+    if (!map || !state.venue) return;
     state.floorId = els.startFloor.value;
     map.setFloor(state.floorId);
     renderFloors();
@@ -516,18 +751,25 @@ async function main() {
       : `正在看${floorLabel(state.floorId)}。`;
   });
 
-  for (const example of EXAMPLES) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.textContent = example;
-    btn.addEventListener("click", () => {
-      els.input.value = example;
-      applyUnderstanding(understand(venue, example));
-    });
-    els.examples.appendChild(btn);
-  }
-
-  els.plan.addEventListener("click", () => applyUnderstanding(understand(venue, els.input.value)));
+  els.venueBtn.addEventListener("click", () => loadNamedPlace(els.venueInput.value));
+  els.venueInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      loadNamedPlace(els.venueInput.value);
+    }
+  });
+  els.plan.addEventListener("click", async () => {
+    const typed = els.venueInput.value.trim();
+    const loaded = state.venue?.venue?.nameZh || state.outdoor?.nameZh || "";
+    if (typed && normalizeName(typed) !== normalizeName(loaded) && !normalizeName(loaded).includes(normalizeName(typed))) {
+      await loadNamedPlace(typed);
+    }
+    if (!state.venue) {
+      setUnderstand(els.banner.textContent);
+      return;
+    }
+    applyUnderstanding(understand(state.venue, els.input.value));
+  });
   els.locate.addEventListener("click", () => {
     state.clickMode = "start";
     els.mapMode.textContent = "先選樓層，再在平面圖點一下作為起點。";
@@ -563,40 +805,18 @@ async function main() {
   });
 
   els.demoGeo.addEventListener("click", () => {
-    const center = venueCenter(venue);
-    const lon = venue.geo.lon0 + center.x / venue.geo.metersPerDegLon;
-    const lat = venue.geo.lat0 + center.y / venue.geo.metersPerDegLat;
+    if (!state.venue) {
+      els.geoStatus.textContent = "現在沒有室內平面圖，定位不能對到室內位置。";
+      return;
+    }
+    const center = venueCenter(state.venue);
+    const lon = state.venue.geo.lon0 + center.x / state.venue.geo.metersPerDegLon;
+    const lat = state.venue.geo.lat0 + center.y / state.venue.geo.metersPerDegLat;
     handleGeoFix(lon, lat, "示範定位");
   });
 
-  map.onPick((local, floorId) => {
-    const node = nearestNode(state.index, floorId, local.x, local.y);
-    if (!node) return;
-    const place = placeFromNode(node, floorId);
-    if (state.clickMode !== "start" && state.clickMode !== "dest") {
-      els.mapMode.textContent = `你點到${place.label}。要設成起點或目的地，先按「點圖設起點」或「點圖設目的地」。`;
-      return;
-    }
-    if (state.clickMode === "dest") state.dest = place;
-    else state.start = place;
-    els.mapMode.textContent = `${state.clickMode === "dest" ? "目的地" : "起點"}：${place.label}。樓層：${floorLabel(floorId)}。`;
-    state.clickMode = null;
-    els.clickStart.classList.remove("active");
-    els.clickDest.classList.remove("active");
-    updatePositionStatus();
-    if (state.start && state.dest) compute();
-    else {
-      map.setRoute(state.route, state.start ? nodeById(state.start.nodeId) : null, state.dest ? nodeById(state.dest.nodeId) : null, {
-        start: state.start?.label || "",
-        end: state.dest?.label || "",
-      });
-    }
-  });
-
-  renderFloors();
-  map.setFloor("G");
-  renderClosures();
-  applyUnderstanding(understand(venue, els.input.value));
+  await loadNamedPlace(els.venueInput.value || "淘大商場");
+  if (state.venue) applyUnderstanding(understand(state.venue, els.input.value));
 }
 
 main().catch((err) => {
