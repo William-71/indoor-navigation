@@ -527,7 +527,7 @@
       "source": "OpenStreetMap Nominatim",
       "sourceUrl": "https://www.openstreetmap.org/way/1445402642",
       "retrieved": "2026-12-26",
-      "indoorMissing": "地政總署三維室內地圖的 717 個場地和 63 個商場名單都沒有海港城、Harbour City、海運大廈或港威商場。沒有可載入的室內樓層、單位或通道，所以不能畫室內平面圖，也不能計算室內路線。"
+      "indoorMissing": "地政總署三維室內地圖沒有海港城的樓層和單位。頁面改用地政總署三維行人道路網裏、落在海港城範圍內的室內路徑。"
     }
   ]
 }

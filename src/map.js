@@ -181,6 +181,17 @@ export function createMap(svg, venue) {
         `<g><rect x="${place.x - 1.5}" y="${yFlip(bounds, place.y) - 1.5}" width="3" height="3" fill="#0b8043"/><text x="${place.x + 2.2}" y="${yFlip(bounds, place.y)}" font-size="2.6" fill="#0b8043">示範${escapeXml(place.room)}</text></g>`,
       );
     }
+    for (const place of venue.places.filter((p) => p.floorId === floorId && p.kind === "shop")) {
+      const focused = state.endNode?.id === place.nodeId || state.startNode?.id === place.nodeId;
+      if (routeActive && state.focusRoute && !focused) continue;
+      if (focused && routeActive) continue;
+      const x = Number.isFinite(place.x) ? place.x : venue.nodes.find((n) => n.id === place.nodeId)?.x;
+      const y = Number.isFinite(place.y) ? place.y : venue.nodes.find((n) => n.id === place.nodeId)?.y;
+      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+      parts.push(
+        `<g><circle cx="${x}" cy="${yFlip(bounds, y)}" r="1.7" fill="#9334e6"/><text x="${x + 2.3}" y="${yFlip(bounds, y)}" font-size="2.5" fill="#681da8">${escapeXml(place.label.replace(/^\S+\s/, ""))}</text></g>`,
+      );
+    }
     for (const place of venue.places.filter((p) => p.floorId === floorId && p.kind === "pickup")) {
       const node = venue.nodes.find((n) => n.id === place.nodeId);
       const x = Number.isFinite(place.x) ? place.x : node?.x;

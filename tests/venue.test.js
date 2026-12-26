@@ -8,6 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ocean = JSON.parse(fs.readFileSync(path.join(root, "public/data/ocean-walk.json"), "utf8"));
 const catalog = JSON.parse(fs.readFileSync(path.join(root, "public/data/venues.json"), "utf8"));
 const amoy = JSON.parse(fs.readFileSync(path.join(root, "public/data/amoy-plaza.json"), "utf8"));
+const harbour = JSON.parse(fs.readFileSync(path.join(root, "public/data/harbour-city.json"), "utf8"));
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg);
@@ -20,7 +21,11 @@ assert(!ocean.places.some((place) => /號舖/.test(place.label)), "Ocean Walk ha
 assert(catalog.indoorVenues.some((venue) => venue.nameZh === "淘大商場"), "catalog includes Amoy Plaza");
 assert(catalog.indoorVenues.some((venue) => venue.nameZh === "海趣坊"), "catalog includes Ocean Walk");
 assert(!catalog.indoorVenues.some((venue) => /海港城|Harbour City/i.test(`${venue.nameZh} ${venue.nameEn}`)), "Harbour City is not in the Lands shopping list");
-assert(catalog.outdoorPlaces.some((place) => place.nameZh === "海港城" && place.indoorMissing.includes("沒有")), "Harbour City record says the indoor map is missing");
+assert(harbour.venue.nameZh === "海港城", "Harbour City graph keeps the mall name");
+assert(harbour.floors.map((floor) => floor.labelZh).join(",") === "地下,1樓,2樓,3樓", "Harbour City paths only name the floors present in the pedestrian network");
+assert(harbour.places.some((place) => place.label === "地下 Van Cleef & Arpels" && place.source === "openstreetmap"), "a nearby OpenStreetMap shop is placed on the path map");
+assert(!harbour.places.some((place) => /Gucci/.test(place.label)), "Gucci is not placed because its OpenStreetMap point is far from the mapped path");
+assert(!harbour.units.some((unit) => unit.unitNumber), "Harbour City paths do not invent shop numbers");
 
 const nearby = understand(amoy, "我在地下128號舖附近，去2樓140號舖");
 assert(nearby.ok, nearby.message);
@@ -48,5 +53,20 @@ assert((exitAsk.message || "").includes("出口"), "missing exit is named");
 
 const floorOnly = understand(ocean, "我在地下，去1樓萬寧");
 assert(!floorOnly.ok && floorOnly.clarify?.needMap, "a floor range without a landmark does not guess a point");
+
+const harbourTrip = understand(harbour, "我在地下 Van Cleef & Arpels，去地下 Piaget");
+assert(harbourTrip.ok, harbourTrip.message);
+assert(harbourTrip.start.place.label === "地下 Van Cleef & Arpels", "plain shop name locates the Harbour City start");
+assert(harbourTrip.dest.place.label === "地下 Piaget", "plain shop name locates the Harbour City destination");
+const harbourRoute = planRoute(buildIndex(harbour), harbourTrip.start.place.nodeId, harbourTrip.dest.place.nodeId, [], {
+  start: harbourTrip.start.place.label,
+  end: harbourTrip.dest.place.label,
+});
+assert(harbourRoute.ok, harbourRoute.message || "Harbour City route should follow the mapped paths");
+assert(harbourRoute.steps.some((step) => step.kind === "arrive" && step.text.includes("地下 Piaget")), "Harbour City arrival names the mapped shop");
+
+const harbourMissing = understand(harbour, "去 Gucci");
+assert(!harbourMissing.ok, "a shop far from the mapped path is not invented");
+assert((harbourMissing.message || "").includes("Gucci"), "missing Harbour City shop is named");
 
 console.log("venue tests passed");

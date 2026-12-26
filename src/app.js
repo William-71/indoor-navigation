@@ -518,6 +518,7 @@ function prebuiltPath(name) {
   const key = normalizeName(name);
   if (["淘大商場", "淘大", "amoyplaza", "amoy"].includes(key)) return "./public/data/amoy-plaza.json";
   if (["海趣坊", "oceanwalk"].includes(key)) return "./public/data/ocean-walk.json";
+  if (["海港城", "harbourcity", "harborcity"].includes(key)) return "./public/data/harbour-city.json";
   return null;
 }
 
@@ -539,6 +540,9 @@ function findOutdoorPlace(name) {
 function examplesFor(venue) {
   if (venue?.venue?.nameZh === "海趣坊") {
     return ["我在1樓萬寧附近，去1樓7-11便利店", "我在地下入口門廳，去1樓麥當勞", "去萬寧", "我在出口附近，去1樓萬寧"];
+  }
+  if (venue?.venue?.nameZh === "海港城") {
+    return ["我在地下 Van Cleef & Arpels，去地下 Piaget", "我在地下 Hermès，去地下 Van Cleef & Arpels", "去 Gucci", "去洗手間"];
   }
   if (venue?.venue?.nameZh === "淘大商場") return EXAMPLES;
   return ["去洗手間", "我在入口附近", "去升降機"];
@@ -671,23 +675,24 @@ async function loadNamedPlace(name) {
     return;
   }
   els.banner.textContent = `正在查找「${query}」…`;
+  const built = prebuiltPath(query);
+  if (built) {
+    const venue = await fetch(built).then((response) => response.json());
+    const name = venue.venue.nameZh;
+    const banner =
+      name === "淘大商場"
+        ? "淘大商場用地政總署三維室內地圖。公開資料沒有商戶名稱、真實車位編號、課室、教師目錄或即時維修。示範車位、示範上車點和示範課室都已標明。可以說舖號，也可以說附近的洗手間或升降機。路線預設升降機和扶手電梯可用，請以現場指示為準。"
+        : name === "海港城"
+          ? "海港城用地政總署三維行人道路網裏的室內線段。圖上畫的是已測路徑，不是商舖輪廓。路徑目前只有地下至3樓。OpenStreetMap 商戶點只有在標了樓層、而且距離路徑 12 米內，才會放到圖上，例如地下 Van Cleef & Arpels 和地下 Piaget。Gucci 的 OpenStreetMap 點離路徑太遠，所以沒有放上圖。地下路徑並未全部相連，兩個地下商戶之間的路線可能要經過其他樓層。沒有即時狀態。"
+          : "海趣坊用地政總署三維室內地圖。公開圖沒有舖號，但有單位名稱和佔用點，例如萬寧、麥當勞。這些名稱不是即時商戶狀態。圖上沒有出口。路線由單位位置推算，不是官方路徑網。";
+    showIndoor(venue, banner);
+    return;
+  }
   const outdoor = findOutdoorPlace(query);
   if (outdoor) {
     showOutdoor(
       outdoor,
       `${outdoor.nameZh} ${outdoor.nameEn} 的室外位置在${outdoor.locality}${outdoor.address}，座標 ${outdoor.lon}, ${outdoor.lat}。來源：${outdoor.source}。${outdoor.indoorMissing}`,
-    );
-    return;
-  }
-  const built = prebuiltPath(query);
-  if (built) {
-    const venue = await fetch(built).then((response) => response.json());
-    const amoy = venue.venue.nameZh === "淘大商場";
-    showIndoor(
-      venue,
-      amoy
-        ? "淘大商場用地政總署三維室內地圖。公開資料沒有商戶名稱、真實車位編號、課室、教師目錄或即時維修。示範車位、示範上車點和示範課室都已標明。可以說舖號，也可以說附近的洗手間或升降機。路線預設升降機和扶手電梯可用，請以現場指示為準。"
-        : "海趣坊用地政總署三維室內地圖。公開圖沒有舖號，但有單位名稱和佔用點，例如萬寧、麥當勞。這些名稱不是即時商戶狀態。圖上沒有出口。路線由單位位置推算，不是官方路徑網。",
     );
     return;
   }
