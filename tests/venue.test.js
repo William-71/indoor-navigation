@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { buildIndex, planRoute } from "../src/route.js";
 import { detectFloor, groupRestroomChoices, prepareVenueLabels, readablePlaceLabel, understand } from "../src/parse.js";
 import { floorViewBox, focusViewBox, layoutAskLabels, nearbyEscalatorName, placeLabel, separateRouteLabel, spreadAskPins, unitMapLabel, untangleAskLabels, wrapMapLabel } from "../src/map.js";
+import { COMPACT_FLOOR_LIMIT, usesCompactFloorBar } from "../src/floors.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ocean = JSON.parse(fs.readFileSync(path.join(root, "public/data/ocean-walk.json"), "utf8"));
@@ -520,7 +521,21 @@ for (const name of ["平台 扶手電梯 E3", "平台 柏景灣扶手電梯", "�
   assert(planned.ok && planned.walkMeters > 1, `${name} has a walking route from 平台 柏景灣`);
   assert(planned.steps.at(-1).text.includes(name), `the last step names ${name}`);
 }
+assert(!usesCompactFloorBar(amoy.floors.length), "Amoy keeps one button per floor");
+assert(!usesCompactFloorBar(COMPACT_FLOOR_LIMIT), "a venue at the floor-button limit still shows the floor buttons");
+assert(usesCompactFloorBar(11), "a venue with eleven floors uses the compact floor bar");
+assert(usesCompactFloorBar(48), "a venue with dozens of floors uses the compact floor bar");
+for (const file of fs.readdirSync(path.join(root, "public/data")).filter((name) => name.endsWith(".json") && name !== "venues.json")) {
+  const graph = JSON.parse(fs.readFileSync(path.join(root, "public/data", file), "utf8"));
+  if (!graph.floors) continue;
+  assert(!usesCompactFloorBar(graph.floors.length), `${file} keeps the short floor-button row`);
+}
 const appSource = fs.readFileSync(path.join(root, "src/app.js"), "utf8");
+const pageSource = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const styleSource = fs.readFileSync(path.join(root, "src/styles.css"), "utf8");
+assert(appSource.includes("usesCompactFloorBar(state.venue.floors.length)"), "the map floor control switches to the compact bar when a venue has many floors");
+assert(pageSource.includes('id="floor-pick"') && pageSource.includes('id="floor-prev"') && pageSource.includes('id="floor-next"'), "the compact floor bar can still change floors");
+assert(styleSource.includes(".floor-compact"), "the compact floor bar stays on one row above the map");
 assert(appSource.includes("choiceButton(place, role, shownName(place))"), "escalator choice buttons use the same name as the map label");
 assert(!/shortLabel = near \? `\$\{place\.connectorCode\}/.test(appSource), "escalator choice buttons are not shortened to the connector code");
 const olympianAskNodes = olympian.places

@@ -3,6 +3,7 @@ import { snapToVenue, venueCenter } from "./locate.js";
 import { buildIndex, nearestNode, planRoute } from "./route.js";
 import { createMap, nearbyEscalatorName, renderStack } from "./map.js";
 import { buildVenueFromFeatures, fetchIndoorFeatures } from "./live-venue.js";
+import { usesCompactFloorBar } from "./floors.js";
 
 function focusAskNodes(result) {
   if (!map) return;
@@ -61,6 +62,10 @@ const els = {
   closureFilter: document.getElementById("closure-filter"),
   floorChange: document.getElementById("floor-change"),
   floors: document.getElementById("floors"),
+  floorCompact: document.getElementById("floor-compact"),
+  floorPick: document.getElementById("floor-pick"),
+  floorPrev: document.getElementById("floor-prev"),
+  floorNext: document.getElementById("floor-next"),
   mapMode: document.getElementById("map-mode"),
   summary: document.getElementById("route-summary"),
   steps: document.getElementById("steps"),
@@ -194,24 +199,53 @@ function showChoices(resolution, role) {
   for (const place of candidates) els.choices.appendChild(choiceButton(place, role));
 }
 
-function renderFloors() {
+function floorChoiceNote(floorId) {
+  return state.pendingSnap
+    ? "定位後請再選樓層確認你在哪一層。地圖樓層只改變畫面。"
+    : `正在看${floorLabel(floorId)}。`;
+}
+
+function renderCompactFloors() {
+  const floors = state.venue.floors;
+  const index = Math.max(0, floors.findIndex((floor) => floor.id === state.floorId));
+  els.floors.hidden = true;
   els.floors.innerHTML = "";
-  if (!state.venue) return;
+  if (!els.floorCompact || !els.floorPick) return;
+  els.floorCompact.hidden = false;
+  if (els.floorPick.options.length !== floors.length || els.floorPick.dataset.venue !== state.venue.venue?.id) {
+    els.floorPick.innerHTML = "";
+    for (const floor of floors) {
+      const opt = document.createElement("option");
+      opt.value = floor.id;
+      opt.textContent = floor.labelZh;
+      els.floorPick.appendChild(opt);
+    }
+    els.floorPick.dataset.venue = state.venue.venue?.id || "";
+  }
+  els.floorPick.value = state.floorId;
+  if (els.floorPrev) els.floorPrev.disabled = index <= 0;
+  if (els.floorNext) els.floorNext.disabled = index >= floors.length - 1;
+}
+
+function renderFloors() {
+  if (!state.venue) {
+    els.floors.innerHTML = "";
+    if (els.floorCompact) els.floorCompact.hidden = true;
+    return;
+  }
+  if (usesCompactFloorBar(state.venue.floors.length)) {
+    renderCompactFloors();
+    return;
+  }
+  if (els.floorCompact) els.floorCompact.hidden = true;
+  els.floors.hidden = false;
+  els.floors.innerHTML = "";
   for (const floor of state.venue.floors) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.textContent = `${floor.labelZh}`;
     btn.className = floor.id === state.floorId ? "active" : "";
-    btn.addEventListener("click", () => {
-      state.floorId = floor.id;
-      els.startFloor.value = floor.id;
-      map.setFloor(floor.id);
-      renderFloors();
-      showStepFloorChange(null);
-      els.mapMode.textContent = state.pendingSnap
-        ? "定位後請用下面的樓層按鈕確認你在哪一層。地圖樓層只改變畫面。"
-        : `正在看${floorLabel(floor.id)}。`;
-    });
+    btn.addEventListener("click", () => showMapFloor(floor.id));
     els.floors.appendChild(btn);
   }
 }
@@ -522,9 +556,11 @@ function showMapFloor(floorId) {
   if (!floorId || !state.venue || !map) return;
   state.floorId = floorId;
   els.startFloor.value = floorId;
+  if (els.floorPick) els.floorPick.value = floorId;
   map.setFloor(floorId);
   renderFloors();
-  els.mapMode.textContent = `正在看${floorLabel(floorId)}。`;
+  showStepFloorChange(null);
+  els.mapMode.textContent = floorChoiceNote(floorId);
 }
 
 function focusFloorAsk(clarify) {
@@ -747,6 +783,10 @@ function renderExamples() {
 
 function fillFloors(venue) {
   els.startFloor.innerHTML = "";
+  if (els.floorPick) {
+    els.floorPick.innerHTML = "";
+    els.floorPick.dataset.venue = "";
+  }
   for (const floor of venue.floors) {
     const opt = document.createElement("option");
     opt.value = floor.id;
@@ -845,6 +885,7 @@ function showOutdoor(place, message) {
     ? `室外位置來自 ${place.source}，${place.sourceUrl}。擷取日期 ${place.retrieved}。`
     : "";
   els.floors.innerHTML = "";
+  if (els.floorCompact) els.floorCompact.hidden = true;
   els.startFloor.innerHTML = "";
   els.stack.innerHTML = "";
   els.steps.innerHTML = "";
@@ -972,13 +1013,20 @@ async function main() {
     els.fullFloor.textContent = showingFull ? "顯示全層" : "對準路線";
   });
   els.startFloor.addEventListener("change", () => {
-    if (!map || !state.venue) return;
-    state.floorId = els.startFloor.value;
-    map.setFloor(state.floorId);
-    renderFloors();
-    els.mapMode.textContent = state.pendingSnap
-      ? "定位後請用下面的樓層按鈕確認你在哪一層。地圖樓層只改變畫面。"
-      : `正在看${floorLabel(state.floorId)}。`;
+    showMapFloor(els.startFloor.value);
+  });
+  els.floorPick?.addEventListener("change", () => {
+    showMapFloor(els.floorPick.value);
+  });
+  els.floorPrev?.addEventListener("click", () => {
+    if (!state.venue) return;
+    const index = state.venue.floors.findIndex((floor) => floor.id === state.floorId);
+    if (index > 0) showMapFloor(state.venue.floors[index - 1].id);
+  });
+  els.floorNext?.addEventListener("click", () => {
+    if (!state.venue) return;
+    const index = state.venue.floors.findIndex((floor) => floor.id === state.floorId);
+    if (index >= 0 && index < state.venue.floors.length - 1) showMapFloor(state.venue.floors[index + 1].id);
   });
 
   els.venueBtn.addEventListener("click", () => loadNamedPlace(els.venueInput.value));

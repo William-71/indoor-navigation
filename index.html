@@ -76,6 +76,14 @@
       <section class="map-stage">
         <div class="map-toolbar">
           <div class="floors" id="floors"></div>
+          <div class="floor-compact" id="floor-compact" hidden>
+            <button type="button" class="ghost" id="floor-prev">上一層</button>
+            <label class="floor-pick">
+              <span class="sr-only">樓層</span>
+              <select id="floor-pick"></select>
+            </label>
+            <button type="button" class="ghost" id="floor-next">下一層</button>
+          </div>
           <button type="button" class="ghost" id="full-floor-btn" hidden>顯示全層</button>
           <p id="map-mode" class="hint">點選步驟可在平面圖上查看該段</p>
         </div>
