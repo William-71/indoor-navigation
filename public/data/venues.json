@@ -610,6 +610,5134 @@
       "address": "638 PRINCE EDWARD ROAD EAST WONG TAI SIN DISTRICT",
       "category": "resort",
       "network": false
+    },
+    {
+      "venueId": "d0b5bdae-879c-4a92-b86a-1550fd66c28c",
+      "nameZh": "筲箕灣道132-134號",
+      "nameEn": "132-134 Shau Kei Wan Road",
+      "address": "134 SHAU KEI WAN ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "445476f9-bb69-494a-bacd-619c51555b1c",
+      "nameZh": "彌敦道238號",
+      "nameEn": "238 Nathan Road",
+      "address": "238 NATHAN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "180ac715-4daa-485b-bdf6-8564f31aa2cc",
+      "nameZh": "148 電氣道",
+      "nameEn": "148 Electric Road",
+      "address": "148 ELECTRIC ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "813e4a58-a149-43eb-a3a3-63ace38dab37",
+      "nameZh": "合宜大廈",
+      "nameEn": "474-476 Lockhart Road",
+      "address": "474-476 LOCKHART ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "528330d4-e80d-4779-8441-c485821d0d77",
+      "nameZh": "",
+      "nameEn": "4S City",
+      "address": "19 KIU WONG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "b0af18a0-a7e1-434c-af9c-1e3fde9a4b7d",
+      "nameZh": "渣菲大廈",
+      "nameEn": "518-520 Jaffe Road",
+      "address": "518 JAFFE ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "c1a340b1-0065-411c-892b-39c5a8bd4142",
+      "nameZh": "新明大廈",
+      "nameEn": "Centre Parc",
+      "address": "11 SHEUNG YUET ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "dd37b4a5-7896-4a67-92b0-a1e8407ce293",
+      "nameZh": "香葉道41號",
+      "nameEn": "41 HEUNG YIP ROAD",
+      "address": "41 HEUNG YIP ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "ed9785ea-d655-46ac-81f3-ef970203e6a4",
+      "nameZh": "波斯富街 74-76 號",
+      "nameEn": "74-76 Percival Street",
+      "address": "74 PERCIVAL STREET",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "981569eb-d4de-4119-b7f8-bfda71a54c2e",
+      "nameZh": "波斯富街 87-89 號",
+      "nameEn": "87-89 Percival Street",
+      "address": "87 PERCIVAL STREET",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "46b3808f-f58e-4000-ac76-ee4743c26a10",
+      "nameZh": "",
+      "nameEn": "99 COMMONS",
+      "address": "99 PUI TO ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "9538e8ff-430f-4008-8b5c-1e8ad40db9b5",
+      "nameZh": "8 安群街",
+      "nameEn": "8 On Kwan Street",
+      "address": "8 ON KWAN STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "c26f5236-e03a-4969-8dd7-09f68e54499b",
+      "nameZh": "清水灣道８號",
+      "nameEn": "8 Clear Water Bay Road",
+      "address": "8 CLEAR WATER BAY ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "2bc15dfc-bd37-4c4b-8d1f-0e961caa1dfc",
+      "nameZh": "83 大連排道",
+      "nameEn": "83 Tai Lin Pai Road",
+      "address": "83 TAI LIN PAI ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "706671f9-849b-4143-8ed1-97ef20157557",
+      "nameZh": "海富中心",
+      "nameEn": "Admiralty Centre",
+      "address": "18 HARCOURT ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "9a659b61-0e41-49f8-a4e1-2e3905fab106",
+      "nameZh": "香港仔工業大廈",
+      "nameEn": "Aberdeen Industrial Building",
+      "address": "236 ABERDEEN MAIN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "669659e0-4b83-4113-a116-b45db6d5794d",
+      "nameZh": "中建電訊大廈",
+      "nameEn": "CCT Telecom Building",
+      "address": "11 WO SHING STREET SHA TIN",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "ebf20a55-71c2-4919-b246-8b82d0fbf547",
+      "nameZh": "友邦九龍金融中心",
+      "nameEn": "AIA Financial Centre",
+      "address": "712 PRINCE EDWARD ROAD EAST",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "cf1933bd-efad-4f63-aad5-8e367f29d734",
+      "nameZh": "友邦廣場",
+      "nameEn": "AIA Tower",
+      "address": "183 ELECTRIC ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "29102861-03b0-4bf0-a4af-6a4bf9a5e63b",
+      "nameZh": "友邦九龍大樓及安盛金融大樓",
+      "nameEn": "AIA Kowloon Tower and AXA Tower",
+      "address": "100 HOW MING STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "f17eec4c-e99b-49d7-b5c7-c6e50de1d1e7",
+      "nameZh": "嘉賓商業大廈",
+      "nameEn": "Champion Building",
+      "address": "301 NATHAN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "c603010f-0155-4f02-9754-9fd786dc56d2",
+      "nameZh": "聯合貨運中心",
+      "nameEn": "Allied Cargo Centre",
+      "address": "150-164 TEXACO ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "2adb6f7a-3c77-40f5-9930-e3435ce98762",
+      "nameZh": "亞洲貿易中心",
+      "nameEn": "Asia Trade Centre",
+      "address": "79 LEI MUK ROAD KWAI CHUNG",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "47ba1268-d884-49d7-b2ad-5c2cf2376acf",
+      "nameZh": "宏亞大廈",
+      "nameEn": "Asia One Tower",
+      "address": "8 FUNG YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "592e9785-44db-4417-907a-18f11df49aab",
+      "nameZh": "香港愉景灣酒店",
+      "nameEn": "Auberge Discovery Bay Hong Kong",
+      "address": "88 SIENA AVENUE",
+      "category": "hotel",
+      "network": false
+    },
+    {
+      "venueId": "5d0e8dd5-f9c0-41c0-8c82-01af7312f42b",
+      "nameZh": "柯士甸廣場",
+      "nameEn": "Austin Plaza",
+      "address": "83 AUSTIN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "a6b625d4-8b9e-4477-8ad9-0daeafccdcb0",
+      "nameZh": "百營中心",
+      "nameEn": "Bel Shine Center",
+      "address": "23 TAK KU LING ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "e61b6a80-19c6-404d-a8cb-fcb005966da8",
+      "nameZh": "安達中心",
+      "nameEn": "Auto Plaza",
+      "address": "65 MODY ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "68888d80-b345-44bc-a744-0ec5ed44abee",
+      "nameZh": "本利發工業大廈",
+      "nameEn": "Benefit Industrial Factory Building",
+      "address": "59-61 WONG CHUK HANG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "e90bf27e-8339-4d3f-988f-00fb8ed1e51e",
+      "nameZh": "時運中心",
+      "nameEn": "Charm Centre",
+      "address": "700 CASTLE PEAK ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "7b7c57d9-7e0c-4d7b-a76f-0dbcf3ec7170",
+      "nameZh": "億京廣場二期",
+      "nameEn": "Billion Plaza II",
+      "address": "10 CHEUNG YUE STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "c598bde2-fb35-427c-9ad6-8ffb6abbadf9",
+      "nameZh": "億京中心",
+      "nameEn": "Billion Centre",
+      "address": "1 WANG KWONG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "8bfd9167-e4eb-4121-b7df-113293af60fc",
+      "nameZh": "大生工業大廈",
+      "nameEn": "Blue Box Factory Building",
+      "address": "25 HING WO STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "dea31d0a-6019-4423-939d-0cded63838ed",
+      "nameZh": "鴻貿中心",
+      "nameEn": "Billion Trade Centre",
+      "address": "31 HUNG TO ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "5a62ba5e-29b5-4958-b975-2d501256436f",
+      "nameZh": "界限街一號體育館",
+      "nameEn": "Boundary Street Sports Centre No.1",
+      "address": "200 SAI YEE STREET",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "0e076e09-6fff-490a-ab80-7103798d593a",
+      "nameZh": "明愛白英奇專業學校",
+      "nameEn": "Caritas Bianchi College of Careers",
+      "address": "18 CHUI LING ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "e8a79b60-59af-4ca7-9bab-e7aeb6cb0332",
+      "nameZh": "界限街二號體育館",
+      "nameEn": "Boundary Street Sports Centre No.2",
+      "address": "200 SAI YEE STREET",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "2eeff29f-61bb-4c23-9b3e-17bca8aa7f33",
+      "nameZh": "金馬倫中心",
+      "nameEn": "Cameron Centre",
+      "address": "57 CHATHAM ROAD SOUTH",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "3a772c38-a2c6-4a2b-b877-f8c768cac918",
+      "nameZh": "京貿中心",
+      "nameEn": "Capital Trade Centre",
+      "address": "62 TSUN YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "d8a56ae7-c4e1-42f2-8295-75da2610f05a",
+      "nameZh": "金岸科技中心",
+      "nameEn": "Cameron Sino Technology Centre",
+      "address": "73 CHAI WAN KOK STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "5c532581-bc39-47ff-936b-335f0fb4e5c7",
+      "nameZh": "中國建設銀行中心",
+      "nameEn": "CCB Centre",
+      "address": "18 WANG CHIU ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "cc9e81fc-243e-44e0-99f8-dac2b26e8b69",
+      "nameZh": "明愛社區教育中心-沙田",
+      "nameEn": "Caritas Institute of Community Education - Shatin",
+      "address": "18-24 MAN LAI ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "4417a0b6-41b0-4bd3-b5dc-010ffc8b42d7",
+      "nameZh": "航空科技大廈",
+      "nameEn": "Catic Building",
+      "address": "44 TSUN YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "0822b71b-47a2-4d3d-b0a6-be41070aba29",
+      "nameZh": "中染大廈",
+      "nameEn": "CDW Building",
+      "address": "382-392 CASTLE PEAK ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "1f34d18c-05ea-42c3-9e1d-feae8ba41af7",
+      "nameZh": "中區健康院",
+      "nameEn": "Central District Health Centre",
+      "address": "1 KAU U FONG",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "21eb3f2a-ba74-4a25-830e-30ca54e8be4a",
+      "nameZh": "中環廣場",
+      "nameEn": "Central Plaza",
+      "address": "18 HARBOUR ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "fbd10033-ab55-4529-b67a-60f26541327b",
+      "nameZh": "中九龍家庭醫學診所",
+      "nameEn": "Central Kowloon Family Medicine Clinic",
+      "address": "147A ARGYLE STREET",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "1b741139-940a-4d57-8dcf-cb80dd83f5ad",
+      "nameZh": "陸佰中心",
+      "nameEn": "Centre 600",
+      "address": "82 KING LAM STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "7a890403-f137-4748-b0dc-c38d686b8321",
+      "nameZh": "新高聲工業大廈",
+      "nameEn": "Centro-Sound Industrial Building",
+      "address": "6 A KUNG NGAM VILLAGE ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "ee63fd48-9038-41c1-a96b-b9cbcfcfac97",
+      "nameZh": "環薈中心",
+      "nameEn": "CEO Tower",
+      "address": "77 WING HONG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "977d8685-8e45-4e83-947d-7425e97afa55",
+      "nameZh": "柴灣中心工業大廈",
+      "nameEn": "Chai Wan Industrial Centre",
+      "address": "20 LEE CHUNG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "a96bb866-f9b5-41d5-8d0c-b37b89b94443",
+      "nameZh": "柴灣工業城第一期",
+      "nameEn": "Chai Wan Industrial City Phase 1",
+      "address": "60 WING TAI ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "13449338-134e-4f62-95bf-31bde9624c6c",
+      "nameZh": "柴灣工業城第二期",
+      "nameEn": "Chai Wan Industrial City Phase 2",
+      "address": "70 WING TAI ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "8c440f43-504b-4d98-ae47-5ec2bde4fbd6",
+      "nameZh": "車公廟體育館",
+      "nameEn": "Che Kung Temple Sports Centre",
+      "address": "10 SHA TIN TAU ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "c09f168b-934c-4486-9a05-e00b1e4c1bdc",
+      "nameZh": "振業工廠大廈",
+      "nameEn": "Chen Yip Industrial Building",
+      "address": "5 LAI YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "34d94633-7e33-4aca-8da1-324230b2669c",
+      "nameZh": "柴灣市政大廈",
+      "nameEn": "Chai Wan Municipal Services Building",
+      "address": "338 CHAI WAN ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "fa301dd4-6c56-4558-bcbd-f0904bfc63c2",
+      "nameZh": "長達大廈",
+      "nameEn": "Champion Building",
+      "address": "1 CLEVERLY STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "13edf06f-8dc5-4e03-b12c-b90336bfaa52",
+      "nameZh": "昌泰工業大廈",
+      "nameEn": "Cheong Tai Industrial Building",
+      "address": "50-56 FUI YIU KOK STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "0ec60a90-7fb4-4046-ba5a-e1c25d45a638",
+      "nameZh": "長滙工業大廈",
+      "nameEn": "Cheong Wei Industrial Building",
+      "address": "42 LEE CHUNG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "838db8bc-737e-493c-8e91-32ca4dc29c08",
+      "nameZh": "長洲市政大廈",
+      "nameEn": "Cheung Chau Municipal Services Building",
+      "address": "2 TAI HING TAI ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "99c13927-d821-40f6-a49a-7143844b3444",
+      "nameZh": "祥興大廈",
+      "nameEn": "Chong Hing Building",
+      "address": "265-267 HENNESSY ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "059bf247-5449-4f7f-98a1-4487f6d3b05d",
+      "nameZh": "長洲體育館",
+      "nameEn": "Cheung Chau Sports Centre",
+      "address": "3 CHEUNG CHAU HOSPITAL ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "05fc1502-90e4-4b59-b126-e22870af00a7",
+      "nameZh": "長發工業大廈",
+      "nameEn": "Cheung Fat Industrial Building",
+      "address": "64 LARCH STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "a7475e26-510c-46e5-b9ed-d01bf738869e",
+      "nameZh": "祥利工業大廈",
+      "nameEn": "Cheung Lee Industrial Building",
+      "address": "9 CHEUNG LEE STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "2729eef3-a679-45f8-b21f-5c795b40f88b",
+      "nameZh": "昌隆工業大廈",
+      "nameEn": "Cheung Lung Industrial Building",
+      "address": "10 CHEUNG YEE STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "bd9576da-e2d9-47ff-9ab1-447a54ddff47",
+      "nameZh": "長沙灣政府合署",
+      "nameEn": "Cheung Sha Wan Government Offices",
+      "address": "303 CHEUNG SHA WAN ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "e6ebb315-8782-46b9-a898-a8e954738a4d",
+      "nameZh": "長沙灣體育館",
+      "nameEn": "Cheung Sha Wan Sports Centre",
+      "address": "620 CHEUNG SHA WAN ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "5cc6c102-e26f-4833-8fe2-746cb1899c89",
+      "nameZh": "長德工業大廈",
+      "nameEn": "Cheung Tak Industrial Building",
+      "address": "30 WONG CHUK HANG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "a9456b22-0c59-4d30-81b3-e8aaca77fb0b",
+      "nameZh": "其士商業中心",
+      "nameEn": "Chevalier Commercial Centre",
+      "address": "Wang Hoi Road, Kowloon Bay",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "c0f44c5a-428f-4aad-b685-e17cb03a9971",
+      "nameZh": "長華工業大廈",
+      "nameEn": "Cheung Wah Industrial Building",
+      "address": "12 SHIPYARD LANE",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "6a98fe14-3fd4-4c5d-a8a2-c68601ab4870",
+      "nameZh": "長益工業大廈",
+      "nameEn": "Cheung Yick Industrial Building",
+      "address": "12 ON YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "9dcff158-b1c5-4e21-b6cf-0e4e2e549f43",
+      "nameZh": "恒港中心",
+      "nameEn": "Everglory Centre",
+      "address": "1B KIMBERLEY STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "d312f3bf-5cba-4ee2-8232-30cd2ed33552",
+      "nameZh": "誌寶大廈",
+      "nameEn": "Chi Po Building",
+      "address": "311A HENNESSY ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "00b5b750-cce5-463e-a34e-2b9d95062a93",
+      "nameZh": "致高工業大廈",
+      "nameEn": "Chi Ko Industrial Building",
+      "address": "17 CHEUNG LEE STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "04107cb3-f41c-4a49-91b0-f0865f820b11",
+      "nameZh": "航天科技中心",
+      "nameEn": "China Aerospace Centre",
+      "address": "143 HOI BUN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "4b53416b-dc55-43ef-8fd7-87a94f835498",
+      "nameZh": "華懋金馬倫中心",
+      "nameEn": "Chinachem Cameron Centre",
+      "address": "42 CAMERON ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "78fc33c4-3ff8-48af-8ea6-58bb6b84c837",
+      "nameZh": "華懋廣場",
+      "nameEn": "Chinachem Golden Plaza",
+      "address": "77 MODY ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "0c3fa7c4-9b6c-4846-b893-23afd05d7f0d",
+      "nameZh": "彩虹道羽毛球中心",
+      "nameEn": "Choi Hung Road Badminton Centre",
+      "address": "150 CHOI HUNG ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "31eda3a0-12b1-4f9c-a444-bfa336ab7c7c",
+      "nameZh": "周大福商業中心",
+      "nameEn": "Chow Tai Fook Centre",
+      "address": "580A NATHAN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "16d95f92-e2b3-4588-a660-26a7773bc85f",
+      "nameZh": "莊士大廈",
+      "nameEn": "Chuang's Tower",
+      "address": "30-32 CONNAUGHT ROAD CENTRAL",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "0e7ab5a4-eda0-49a8-9244-598fbe1bb153",
+      "nameZh": "竹園體育館",
+      "nameEn": "Chuk Yuen Sports Centre",
+      "address": "10 CHUK YUEN ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "69b8745d-b093-44b8-a60b-1cadc813f787",
+      "nameZh": "中安工業大廈",
+      "nameEn": "Chung On Industrial Building",
+      "address": "28 LEE CHUNG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "82dc37b2-31fb-4cec-bb8b-7ba3dbd62173",
+      "nameZh": "振華道體育館",
+      "nameEn": "Chun Wah Road Sports Centre",
+      "address": "50 CHUN WAH ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "976ebe69-65b1-4c1b-a5e8-81a613b7f55c",
+      "nameZh": "中興大廈",
+      "nameEn": "Chung Hing Mansion",
+      "address": "1-3 PAN HOI STREET",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "c1eaa6e7-7361-4c6a-a523-ffb22aad542a",
+      "nameZh": "中滙大樓",
+      "nameEn": "Chung Wui Mansion",
+      "address": "114 WAN CHAI ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "acf07f1e-243c-4ab4-aa12-a6eef31f5660",
+      "nameZh": "基安大廈",
+      "nameEn": "Crayon Building",
+      "address": "66 BULKELEY STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "2577eccc-65c5-4e36-8b81-c8b6da338d93",
+      "nameZh": "城市大廈",
+      "nameEn": "City Mansion",
+      "address": "14 STEWART ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "a911dca1-5455-49f7-8b39-7bc49beb891f",
+      "nameZh": "兆萬中心",
+      "nameEn": "CTMA Centre",
+      "address": "1N SAI YEUNG CHOI STREET SOUTH",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "dc93de19-4393-42a4-a4d2-3615c1441556",
+      "nameZh": "香港中心",
+      "nameEn": "Clifford Centre",
+      "address": "782 CHEUNG SHA WAN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "882e3335-e881-487c-9eca-d4e55aafbec9",
+      "nameZh": "數碼港",
+      "nameEn": "Cyberport",
+      "address": "100 CYBERPORT ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "8cdc89db-0746-48e6-8f19-d26991324900",
+      "nameZh": "製衣業訓練局九龍灣訓練中心",
+      "nameEn": "Clothing Industry Training Authority Kowloon Bay Training Centre",
+      "address": "63 TAI YIP STREET",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "0194349d-23dd-4400-a7b3-68c0d9ca11ae",
+      "nameZh": "招商永隆銀行中心",
+      "nameEn": "Cmb Wing Lung Bank Centre",
+      "address": "636 NATHAN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "0a620f20-2c32-4bd1-b03e-916f308cb697",
+      "nameZh": "康福園",
+      "nameEn": "Comfort Gardens",
+      "address": "60 KING'S ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "5e59556f-c76b-4899-b71d-abfe3b81e634",
+      "nameZh": "數碼港三座",
+      "nameEn": "Cyberport 3",
+      "address": "100 CYBERPORT ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "59b1241a-be75-4760-be62-0c7700e7cbf1",
+      "nameZh": "經達廣場",
+      "nameEn": "Comweb Plaza",
+      "address": "12 CHEUNG YUE STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "075a0fba-a9b5-4ff1-9ac3-a76f7168991b",
+      "nameZh": "戴麟趾康復中心南翼車庫 (西)",
+      "nameEn": "David Trench Rehabilitation Centre South Wing West Garage",
+      "address": "1F HIGH STREET",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "b813e1f4-a827-4446-b625-cecda29f3886",
+      "nameZh": "康宏廣場",
+      "nameEn": "Concordia Plaza",
+      "address": "1 SCIENCE MUSEUM ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "b2539772-ef83-4ebf-a468-4a5c26fb8ef6",
+      "nameZh": "康大電業大廈",
+      "nameEn": "Continental Electric Building",
+      "address": "17 WANG CHIU ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "33fceadc-6016-47af-9286-8c2350431453",
+      "nameZh": "嘉栢中心III",
+      "nameEn": "Crown Data Centre III",
+      "address": "23 TAK YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "29c70b46-ec21-4dc0-97d6-96be4177c208",
+      "nameZh": "歌和老街壁球及乒乓球中心",
+      "nameEn": "Cornwall Street Squash and Table Tennis Centre",
+      "address": "17 CORNWALL STREET",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "d74d69ee-ed3c-4356-9c7f-bd30d964303c",
+      "nameZh": "企業中心",
+      "nameEn": "Corporation Park",
+      "address": "11 ON LAI STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "1da01e1d-e95c-4723-a70b-2550177cc732",
+      "nameZh": "商業廣場",
+      "nameEn": "Corporation Square",
+      "address": "8 LAM LOK STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "00fe3d57-a38d-4b5a-8f27-15045af7380b",
+      "nameZh": "中海日升中心",
+      "nameEn": "COS Centre",
+      "address": "56 TSUN YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "0df9817c-82d8-4df9-a87d-7bc9755f33d9",
+      "nameZh": "",
+      "nameEn": "DAN 6",
+      "address": "6 FUI YIU KOK STREET TSUEN WAN",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "a38c357f-38ea-43f2-b72c-d015127e267f",
+      "nameZh": "得利樓",
+      "nameEn": "David House",
+      "address": "37-39 LOCKHART ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "211aed22-c7ca-4fce-a6a5-76e487dae2e7",
+      "nameZh": "戴麟趾康復中心北翼",
+      "nameEn": "David Trench Rehabilitation Centre North Wing",
+      "address": "1F HIGH STREET",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "3f7b4f85-5c8f-48ca-829f-883b793de789",
+      "nameZh": "戴麟趾康復中心南翼",
+      "nameEn": "David Trench Rehabilitation Centre South Wing",
+      "address": "1F HIGH STREET",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "6a69a99e-b2ba-428d-8634-df53639f7417",
+      "nameZh": "戴麟趾康復中心南翼車庫 (東)",
+      "nameEn": "David Trench Rehabilitation Centre South Wing East Garage",
+      "address": "1F HIGH STREET",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "68e58447-caeb-4ab8-b710-be388703fffa",
+      "nameZh": "大昌行集團大廈",
+      "nameEn": "DCH Building",
+      "address": "20 KAI CHEUNG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "8efb2c3e-3007-4a87-926b-2040656d210b",
+      "nameZh": "達藝工業中心",
+      "nameEn": "Decca Industrial Centre",
+      "address": "12 KUT SHING STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "c200a393-4e7d-426f-803f-09bf44bfc863",
+      "nameZh": "得力工業大廈",
+      "nameEn": "Derrick Industrial Building",
+      "address": "49 WONG CHUK HANG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "9367b272-dfe4-4bce-8feb-279463866632",
+      "nameZh": "鑽石大樓",
+      "nameEn": "Diamond Mansion",
+      "address": "464 LOCKHART ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "5bdc1852-2eef-4b5f-ace6-0efaf6d71e9c",
+      "nameZh": "帝景峯１０座",
+      "nameEn": "Dynasty Heights Block 10",
+      "address": "2 YIN PING ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "fa47fa81-0e78-4757-a37d-41ad4d255e35",
+      "nameZh": "登打士廣場",
+      "nameEn": "Dundas Square",
+      "address": "43H DUNDAS STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "c20163df-2b69-4615-bc84-b4403de40c1a",
+      "nameZh": "帝景臺11座",
+      "nameEn": "Dynasty Heights Block 11",
+      "address": "2 YIN PING ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "3f0a405e-365d-4bb4-9cb2-57f209d2d54d",
+      "nameZh": "怡達工業大廈",
+      "nameEn": "E Tat Factory Building",
+      "address": "4 HEUNG YIP ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "04ce8007-fec1-4c2d-be49-ead606ef7af9",
+      "nameZh": "東九龍精神科中心",
+      "nameEn": "East Kowloon Psychiatric Centre",
+      "address": "160 HAMMER HILL ROAD",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "3b64c915-b346-4886-b3d8-bc371349aa19",
+      "nameZh": "怡華工業大廈",
+      "nameEn": "E. Wah Factory Building",
+      "address": "60 WONG CHUK HANG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "80d2867f-41f6-4568-bf29-f10ce0459e6d",
+      "nameZh": "東海商業中心",
+      "nameEn": "East Ocean Centre",
+      "address": "98 GRANVILLE ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "da3593ef-6d60-4fd6-9949-588d058bb91a",
+      "nameZh": "毅力工業中心",
+      "nameEn": "Everest Industrial Centre",
+      "address": "Kwun Tong Road",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "848672d2-7822-4400-9f00-3e7292064790",
+      "nameZh": "東南大廈",
+      "nameEn": "East South Building",
+      "address": "481 HENNESSY ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "6413b30a-d6d8-4493-b554-cfdf4e30cade",
+      "nameZh": "",
+      "nameEn": "Eastcore",
+      "address": "Kwun Tong Road, Kwun Tong",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "acb95191-2f94-4493-8de5-e8f5e57a38cf",
+      "nameZh": "東麗中心",
+      "nameEn": "Eastern Flower Centre",
+      "address": "22 CAMERON ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "8bcccaf5-06f8-4d6d-89dd-d45fd5a0d671",
+      "nameZh": "蟾宮大廈",
+      "nameEn": "Empire Court",
+      "address": "2-4 HYSAN AVENUE",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "efbcaae5-4aeb-4b2d-a6c1-12ff48a5ac7e",
+      "nameZh": "第一亞洲中心",
+      "nameEn": "First Asia Tower",
+      "address": "8 FUI YIU KOK STREET TSUEN WAN",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "8cb43ce5-339d-4403-b016-3b3422b42a30",
+      "nameZh": "心光恩望學校",
+      "nameEn": "Ebenezer New Hope School",
+      "address": "131 POK FU LAM ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "f7fcc6c6-68f7-4560-8b30-b446df5b1b24",
+      "nameZh": "起動九龍東辦事處",
+      "nameEn": "Energizing Kowloon East Office",
+      "address": "122 HOI BUN ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "b7f7dd7d-6787-47c9-892e-fb1c74b92630",
+      "nameZh": "心光盲人院暨學校",
+      "nameEn": "Ebenezer School & Home for the Visually Impaired",
+      "address": "131 POK FU LAM ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "39fd8dcc-dc48-4d2f-bdd4-7e56808112f3",
+      "nameZh": "港貿中心",
+      "nameEn": "Entrepot Centre",
+      "address": "117 HOW MING STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "cdb368e2-88b9-4a14-997f-c47f7ba58e96",
+      "nameZh": "永得利中心",
+      "nameEn": "Ever Gain Centre",
+      "address": "28 ON MUK STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "c22c3109-0a60-4495-af45-5114ccee8687",
+      "nameZh": "心光學校賽馬會新翼",
+      "nameEn": "Ebenezer School Jockey Club New Wing",
+      "address": "131 POK FU LAM ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "02825485-8763-4725-8448-ab6e0f176331",
+      "nameZh": "永得利廣場",
+      "nameEn": "Ever Gain Plaza",
+      "address": "88 CONTAINER PORT ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "83559e10-b750-4a3e-9a3c-17e0bb72fca6",
+      "nameZh": "松栢工業大廈",
+      "nameEn": "Evergreen Industrial Mansion",
+      "address": "12 YIP FAT STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "205fd72d-c305-4817-a87f-f27a6678f973",
+      "nameZh": "安泰國際中心",
+      "nameEn": "EW International Tower",
+      "address": "120 TEXACO ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "6cc2018e-6401-4007-86d0-f11be4e06ae6",
+      "nameZh": "恆勝中心",
+      "nameEn": "Everwin Centre",
+      "address": "72 HUNG TO ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "71e5d5d8-4706-40d7-a944-47074701b02f",
+      "nameZh": "恒生旺角大廈",
+      "nameEn": "Hang Seng Mong Kok Building",
+      "address": "677 NATHAN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "f95ef089-9cb4-435f-819b-f80b04695b3a",
+      "nameZh": "卓匯中心",
+      "nameEn": "Excel Centre",
+      "address": "483A CASTLE PEAK ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "5a8bfe7d-bfd8-4a4d-bc61-e0a431abf6a3",
+      "nameZh": "花園街市政大廈",
+      "nameEn": "Fa Yuen Street Municipal Services Building",
+      "address": "123A FA YUEN STREET",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "c3d11e9e-1f47-4985-8afb-b8b6fc434973",
+      "nameZh": "國際交易中心",
+      "nameEn": "Exchange Tower",
+      "address": "33 WANG CHIU ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "1b81b5cb-c92f-47a5-8cd2-b1839345c085",
+      "nameZh": "海迅中心一座",
+      "nameEn": "Hi-Speed Centre 1",
+      "address": "18 ON CHUEN STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "899373c9-869e-4658-90f5-f8a0e60a17b0",
+      "nameZh": "華爾大廈",
+      "nameEn": "Fairview Mansion",
+      "address": "51 PATERSON STREET",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "6c64835f-f54b-4e09-ad86-fc2590d6a42e",
+      "nameZh": "名駒中心",
+      "nameEn": "Famous Horse Centre",
+      "address": "1145 CANTON ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "8dea8d2a-d0a7-4792-a1dd-4249d882acba",
+      "nameZh": "粉嶺南政府綜合大樓",
+      "nameEn": "Fanling South Government Complex",
+      "address": "7 WO MING LANE",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "e40c278c-f1c9-46fa-8d4f-0989edd12806",
+      "nameZh": "興業中心",
+      "nameEn": "Hing Yip Centre",
+      "address": "37 BEECH STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "d9bf7167-cc99-42ff-887c-445f0c6c837e",
+      "nameZh": "遠東金融中心",
+      "nameEn": "Far East Finance Centre",
+      "address": "16 HARCOURT ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "8de4c644-116e-4522-bc61-0f990bfb3434",
+      "nameZh": "時穎中心",
+      "nameEn": "Fashion Centre",
+      "address": "51 WING HONG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "c7c7dfc3-c8ee-4329-be0e-2a06d633a23a",
+      "nameZh": "佛光街體育館",
+      "nameEn": "Fat Kwong Street Sports Centre",
+      "address": "18 GOOD SHEPHERD STREET",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "8e6756b1-7469-4c35-80c0-8b8a6afd2ca2",
+      "nameZh": "發達中心",
+      "nameEn": "Federal Centre",
+      "address": "77 SHEUNG ON STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "89dd795b-8985-45a0-813c-74bb17c3acc8",
+      "nameZh": "東方石油大廈",
+      "nameEn": "Feoso Building",
+      "address": "877 LAI CHI KOK ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "fe53296c-9a99-473d-8099-218894055815",
+      "nameZh": "飛達商業中心",
+      "nameEn": "Fee Tat Commercial Centre",
+      "address": "613 NATHAN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "bbaafa3c-ce1c-4db9-b1b6-08e26abad6d1",
+      "nameZh": "海桃灣第一座",
+      "nameEn": "Florient Rise Tower 1",
+      "address": "38 CHERRY STREET",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "03d52af1-3edc-4a60-a672-e83d9059fc9e",
+      "nameZh": "富華廣場",
+      "nameEn": "Florence Plaza",
+      "address": "23 CHEUNG WAH STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "2fe8c0c4-c114-4d22-9fd7-7372f55f7bea",
+      "nameZh": "宏力工業大廈",
+      "nameEn": "Flourish Industrial Building",
+      "address": "33 SHEUNG YEE ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "1a603121-5b8f-43a4-a15e-2015e3eec271",
+      "nameZh": "復興工廠大廈",
+      "nameEn": "Fook Hing Factory Building",
+      "address": "33 LEE CHUNG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "041df462-c9da-4155-b5a7-0334c3ae1ac1",
+      "nameZh": "富德樓",
+      "nameEn": "Foo Tak Building",
+      "address": "367 HENNESSY ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "cace7c28-cc05-45d0-9158-37dba20018c9",
+      "nameZh": "福源廣場",
+      "nameEn": "Ford Glory Plaza",
+      "address": "37 WING HONG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "5a6a7caf-9700-4085-8d6b-2e5f40f7eea8",
+      "nameZh": "幸運閣",
+      "nameEn": "Fortune Court",
+      "address": "33 MORRISON HILL ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "6f0c33ce-652b-45a0-b082-024215fd33a4",
+      "nameZh": "富嘉工業大廈",
+      "nameEn": "Fullagar Industrial Building",
+      "address": "234 ABERDEEN MAIN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "58ecf58f-3074-4752-80f3-578be98f074a",
+      "nameZh": "富誠工業大廈",
+      "nameEn": "Fortune Factory Building",
+      "address": "40 LEE CHUNG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "5c2b7594-25c7-4230-8986-47cd798971e7",
+      "nameZh": "富華工業大廈",
+      "nameEn": "Fou Wah Industrial Building",
+      "address": "10-16 PUN SHAN STREET TSUEN WAN",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "269514e6-693a-49ac-a6c4-e40406331acd",
+      "nameZh": "富利工業大廈",
+      "nameEn": "Fully Industrial Building",
+      "address": "6 TSUN YIP LANE",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "6b574303-48ec-435f-81fc-eab21a868475",
+      "nameZh": "九龍胸肺科診所",
+      "nameEn": "Kowloon Chest Clinic",
+      "address": "147A ARGYLE STREET",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "f7fa38c6-b62d-4073-b274-dfeb365e7936",
+      "nameZh": "建新中心",
+      "nameEn": "Franki Centre",
+      "address": "320 JUNCTION ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "cd2e7959-b3ed-4371-9fa8-24936c69814b",
+      "nameZh": "富恒工業大廈",
+      "nameEn": "Fu Hang Industrial Building",
+      "address": "1 HOK YUEN STREET EAST",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "36a26705-ee33-46bc-b408-5be573aa28e9",
+      "nameZh": "富源工業大廈",
+      "nameEn": "Fu Yuen Industrial Building",
+      "address": "18-22 FUI YIU KOK STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "f5493fd4-846b-409c-85e2-ceb5374e044c",
+      "nameZh": "豐景閣",
+      "nameEn": "Fung King Court",
+      "address": "288 QUEEN'S ROAD WEST",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "7d2e6703-683b-493b-b839-46edab096ba5",
+      "nameZh": "富運商業中心",
+      "nameEn": "Full Win Commercial Centre",
+      "address": "573 NATHAN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "1aeb5e54-5072-4576-b8bc-55a0e919f5ef",
+      "nameZh": "鳳琴街體育館",
+      "nameEn": "Fung Kam Street Sports Centre",
+      "address": "20 Fung Yau Street North, Yuen Long",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "9a68b5cd-e178-4e4a-bb23-c46bebc549fb",
+      "nameZh": "",
+      "nameEn": "Gardeneast Serviced Apartments",
+      "address": "222 QUEEN'S ROAD EAST",
+      "category": "hotel",
+      "network": false
+    },
+    {
+      "venueId": "195a0fd8-85a7-4466-b471-4a9f4e7304d9",
+      "nameZh": "志榮昌工業大廈",
+      "nameEn": "Gee Wing Chang Industrial Building",
+      "address": "6 FUNG YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "744cacbb-e6a4-4530-9572-ef7cef7adecc",
+      "nameZh": "高荔商業中心",
+      "nameEn": "Glory Centre",
+      "address": "8 HILLWOOD ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "8a2fc858-420e-4b39-9800-fb44e2779360",
+      "nameZh": "志同昌工業大廈",
+      "nameEn": "Gee Tung Chang Industrial Building",
+      "address": "4 FUNG YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "1bafab67-53f9-41b0-b2b9-201cc1a02e7a",
+      "nameZh": "銀城廣場",
+      "nameEn": "Ginza Plaza",
+      "address": "2A SAI YEUNG CHOI STREET SOUTH",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "f8c4e21f-20e4-4047-b031-916a2618f7be",
+      "nameZh": "銀座廣場",
+      "nameEn": "Ginza Square",
+      "address": "567 NATHAN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "18214e11-a296-4fc5-9255-8d20c9b56134",
+      "nameZh": "",
+      "nameEn": "Global Gateway Tower",
+      "address": "63 WING HONG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "5b5385db-0989-41b3-ad6b-9bcb2916a16b",
+      "nameZh": "九龍城政府合署",
+      "nameEn": "Kowloon City Government Offices",
+      "address": "42 BAILEY STREET",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "cff73741-3d0b-4fbc-86c1-d9badc875bdb",
+      "nameZh": "光榮工業大廈",
+      "nameEn": "Glory Industrial Building",
+      "address": "22 LEE CHUNG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "79d948d0-fca6-4944-8cf2-ffe0fe62d08a",
+      "nameZh": "金龍中心",
+      "nameEn": "Golden Dragon Centre",
+      "address": "38 CAMERON ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "185f2093-734e-48ea-ab34-8b9ffcab5034",
+      "nameZh": "高威工業中心",
+      "nameEn": "Gold Way Industrial Centre",
+      "address": "16-20 WING KIN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "0601e479-a031-44ab-8755-9e7f5660bda7",
+      "nameZh": "金雞廣場",
+      "nameEn": "Golden Era Plaza",
+      "address": "39 SAI YEE STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "5ab26708-7b0e-48c0-b125-8f2236865c8b",
+      "nameZh": "恒成大廈",
+      "nameEn": "Goldsland Building",
+      "address": "22 MINDEN AVENUE",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "064726af-9000-48e3-a709-409cff290d5c",
+      "nameZh": "好運工業大廈",
+      "nameEn": "Good Luck Industrial Building",
+      "address": "105 HOW MING STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "2520101b-ce21-40bb-90fb-90ade1e58d0d",
+      "nameZh": "嘉民達力中心",
+      "nameEn": "Goodman Dynamic Centre",
+      "address": "188 YEUNG UK ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "3632377b-8f3e-45f4-a425-51cc47545e0c",
+      "nameZh": "嘉民國際訊通中心",
+      "nameEn": "Goodman Global Gateway",
+      "address": "168 YEUNG UK ROAD,TSUEN WAN",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "d0e58160-a135-4cb2-9637-be72a5811866",
+      "nameZh": "裕景中心",
+      "nameEn": "Goodview Centre",
+      "address": "12 WU PAK STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "922c1659-5d60-4d36-bcba-4e5d9a95cbb2",
+      "nameZh": "嘉民德高中心",
+      "nameEn": "Goodman Texaco Centre",
+      "address": "126-140 TEXACO ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "0250ef39-cdb6-4785-988e-6586b0212560",
+      "nameZh": "嘉民荃灣中心",
+      "nameEn": "Goodman Tsuen Wan Centre",
+      "address": "68 WANG LUNG STREET TSUEN WAN",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "cb7017b1-1d04-4c77-951f-46fbd4a97a5e",
+      "nameZh": "瑰麗新村第1座及第4座",
+      "nameEn": "Grandeur Villa Block 1 and Block 4",
+      "address": "21 TAT CHEE AVENUE",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "2ad0ab38-defb-4e9a-8dca-fca4a1f823e0",
+      "nameZh": "合隆大廈",
+      "nameEn": "Ha Lung Building",
+      "address": "29 KO SHING STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "68a12688-4d9e-4d92-970b-fb9394efcb84",
+      "nameZh": "衛安中心",
+      "nameEn": "Guardforce Centre",
+      "address": "3 HOK YUEN STREET EAST",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "67c7c49a-52a1-4d7d-9eb5-dc0cb7e09a9c",
+      "nameZh": "利．港灣１８",
+      "nameEn": "L．Harbour 18",
+      "address": "18 CHI KIANG STREET",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "6189d718-e691-45f0-a767-7868d07a79d9",
+      "nameZh": "合隆工業大廈",
+      "nameEn": "Ha Lung Industrial Building",
+      "address": "52 WONG CHUK HANG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "3726914f-e4e4-40c1-b441-40010f3fdb54",
+      "nameZh": "寶源（東丞）工業樓",
+      "nameEn": "Haking (Tung Shing) Industrial Building",
+      "address": "34 LEE CHUNG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "cfb3202f-10c8-49b0-be19-319cb8c97695",
+      "nameZh": "恒生１１３",
+      "nameEn": "Hang Seng",
+      "address": "113 ARGYLE STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "7d625bf5-26fa-4f14-8462-568d10396fff",
+      "nameZh": "坑口體育館",
+      "nameEn": "Hang Hau Sports Centre",
+      "address": "38 PUI SHING ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "27942890-4fe2-454c-aed9-a59f3bada704",
+      "nameZh": "恒成大廈",
+      "nameEn": "Hang Shing Building",
+      "address": "363 NATHAN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "256d0ec3-ad8f-4bef-93d7-81aa55266a46",
+      "nameZh": "雙喜中心",
+      "nameEn": "Happy Centre",
+      "address": "178 CHEUNG SHA WAN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "d26294f7-a2ab-4b60-9980-6b5c8d689afa",
+      "nameZh": "港灣工貿中心",
+      "nameEn": "Harbour Industrial Centre",
+      "address": "10 LEE HING STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "22379a2c-e973-45b9-898d-fc8c6014fa57",
+      "nameZh": "港晶中心",
+      "nameEn": "Harbour Crystal Centre",
+      "address": "100 GRANVILLE ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "958f6729-dd58-48ed-9199-f630d88f91b0",
+      "nameZh": "同興花園第二座",
+      "nameEn": "Harmony Garden Block 2",
+      "address": "61 KOWLOON CITY ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "be7cde30-e5e8-41e3-9a1c-8a453762341c",
+      "nameZh": "恒豐大廈",
+      "nameEn": "Harvest Building",
+      "address": "31 WING KUT STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "8c12a0bd-5e5d-461e-8e0b-84f438bc3779",
+      "nameZh": "熙華大廈",
+      "nameEn": "Hay Wah Building",
+      "address": "71-85 HENNESSY ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "23b9bf75-0fe7-41f4-ad1d-6d352ba98f2c",
+      "nameZh": "海華大廈",
+      "nameEn": "Haywood Mansion",
+      "address": "57 PATERSON STREET",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "f27da4eb-59fe-4c0e-b621-5182cc1b163a",
+      "nameZh": "羲皇臺",
+      "nameEn": "Hee Wong Terrace",
+      "address": "1 HEE WONG TERRACE",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "ed1853b7-4090-4736-a762-c5c5cddaad86",
+      "nameZh": "恆利中心",
+      "nameEn": "Henley Industrial Centre",
+      "address": "9 BUTE STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "a8a204ab-12ec-4459-ba47-8a643f60a4a5",
+      "nameZh": "軒尼詩大廈",
+      "nameEn": "Hennessy Apartments",
+      "address": "52 PERCIVAL STREET",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "ddb93275-1d05-4ea9-aeeb-b44f66e827dc",
+      "nameZh": "香華工業大廈",
+      "nameEn": "Heung Wah Industrial Building",
+      "address": "12 WONG CHUK HANG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "faaa139e-0f1a-4333-95f2-98aef4df7290",
+      "nameZh": "曉盈",
+      "nameEn": "High One Grand",
+      "address": "188 FUK WING STREET",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "59570048-ea25-449f-92db-66edb717da82",
+      "nameZh": "曉珀御",
+      "nameEn": "High Park Grand",
+      "address": "68 BOUNDARY STREET",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "5c77a1cf-28cc-47e0-a0a5-a0bff0d63c11",
+      "nameZh": "富德中心",
+      "nameEn": "Hilder Centre",
+      "address": "2 SUNG PING STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "25ca20c2-1ace-45b5-b7c4-fa6478b3ce60",
+      "nameZh": "官涌市政大廈",
+      "nameEn": "Kwun Chung Municipal Services Building",
+      "address": "17 BOWRING STREET",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "06d8b9ef-ccac-4c40-810a-0dee7d4c71da",
+      "nameZh": "山林舍",
+      "nameEn": "Hillwood House",
+      "address": "17 HILLWOOD ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "d4a9b4a1-58c3-4df0-996d-6f139c001b50",
+      "nameZh": "海港花園第二座",
+      "nameEn": "Hill Top Gardens Block 2",
+      "address": "33 FUNG SHING STREET",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "068a16e0-0bb8-49e3-9a0c-ad01678a382c",
+      "nameZh": "興業大廈",
+      "nameEn": "Hing Yip Building",
+      "address": "68 YU CHAU STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "6cb72ff0-562c-46fa-aec1-797055cb27b7",
+      "nameZh": "觀塘碼頭熟食市場",
+      "nameEn": "Kwun Tong Ferry Concourse Cooked Food Market",
+      "address": "8 WING YIP STREET",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "77ad0e11-d1df-40df-82ee-da7d5580b399",
+      "nameZh": "曉光街體育館",
+      "nameEn": "Hiu Kwong Street Sports Centre",
+      "address": "2 HIU KWONG STREET",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "101af5f2-efbe-4333-8659-922d90c7a73b",
+      "nameZh": "何文田體育館",
+      "nameEn": "Ho Man Tin Sports Centre",
+      "address": "1 CHUNG YEE STREET",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "b8ed2833-3869-4d9e-a451-2f4957397d55",
+      "nameZh": "何文田政府合署",
+      "nameEn": "Ho Man Tin Government Offices",
+      "address": "88 CHUNG HAU STREET",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "8a81e5c4-ec44-40ab-a312-8ecbe62ed4dc",
+      "nameZh": "海殿大廈",
+      "nameEn": "Hoi Deen Court",
+      "address": "30-34 CANNON STREET",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "608d163b-b436-4e1c-bc01-f2e35fa87b72",
+      "nameZh": "荷李活商業中心",
+      "nameEn": "Hollywood Plaza",
+      "address": "610 NATHAN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "6629374d-1c52-4e58-bc57-e8bb6400f769",
+      "nameZh": "開聯工業中心",
+      "nameEn": "Hoi Luen Industrial Centre",
+      "address": "55 HOI YUEN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "9eab3d93-58f1-4727-9930-6745b3b286e6",
+      "nameZh": "民政事務總署秀茂坪社區會堂",
+      "nameEn": "Home Affairs Department Sau Mau Ping Community Hall",
+      "address": "100 SAU MING ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "01dba639-aa20-453a-80ab-e18a59822800",
+      "nameZh": "鴻江大廈",
+      "nameEn": "Hong Chiang Building",
+      "address": "141-147 JOHNSTON ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "19a6ad4a-25ec-4d02-87a1-b72867780862",
+      "nameZh": "香江大廈",
+      "nameEn": "Hong Kong Building",
+      "address": "4C O'BRIEN ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "6433feb9-51cd-47f1-aa80-f12a556bbd13",
+      "nameZh": "香港柴灣工業大廈",
+      "nameEn": "Hong Kong (Chai Wan) Industrial Building",
+      "address": "26 LEE CHUNG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "d929830a-a6a3-413b-b5f6-b251380f525e",
+      "nameZh": "香港浸會大學國際學院",
+      "nameEn": "Hong Kong Baptist University College of International Education",
+      "address": "8 ON MUK STREET",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "d0ee110f-6ef0-4651-9119-fb6664dd56f6",
+      "nameZh": "香港工業大廈",
+      "nameEn": "Hong Kong Industrial Building",
+      "address": "444-452 DES VOEUX ROAD WEST",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "b2e0a137-97b1-4558-9649-d1806c455fca",
+      "nameZh": "香港壁球中心",
+      "nameEn": "Hong Kong Squash Centre",
+      "address": "23 COTTON TREE DRIVE",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "3225d04a-ff78-4647-9136-2ed07f1c6941",
+      "nameZh": "香港紅十字會總部邵逸夫樓",
+      "nameEn": "Hong Kong Red Cross Headquarters Run Run Shaw Building",
+      "address": "19 HOI TING ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "a603fa4e-0185-4398-81d1-0a3dac23591c",
+      "nameZh": "香港網球中心",
+      "nameEn": "Hong Kong Tennis Centre",
+      "address": "133 WONG NAI CHUNG GAP RD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "b275e110-95b9-44ed-b3b3-36f4fd90df90",
+      "nameZh": "香港標準及檢定中心",
+      "nameEn": "Hong Kong Standards and Testing Centre",
+      "address": "10 DAI WANG STREET TAI PO INDUSTRIAL ESTATE, TAI PO",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "f8b0f19b-2465-4a57-94c3-a7b69179d575",
+      "nameZh": "豐隆工業中心",
+      "nameEn": "Hong Leong Industrial Complex",
+      "address": "4 WANG KWONG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "15a87a3e-fdd6-4a89-bcd1-8d3d041d56e8",
+      "nameZh": "合隆工廠大廈",
+      "nameEn": "Hop Lung Factory Building",
+      "address": "18 FACTORY STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "74754e0d-17b5-4f7d-8392-bf73b1a1e81f",
+      "nameZh": "香港貿易發展局展覽營運中心",
+      "nameEn": "Hong Kong Trade Development Council Exhibition Services & Logistics Centre",
+      "address": "83 CHUN YAT STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "c35ffdb7-b7f2-456a-a736-bc27fae5957b",
+      "nameZh": "安力工業中心",
+      "nameEn": "Honour Industrial Centre",
+      "address": "6 SUN YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "232c413a-e78d-45c0-b9ef-f853dfff6a1b",
+      "nameZh": "合明工業大廈",
+      "nameEn": "Hop Ming Factory Building",
+      "address": "10 ON YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "ff9eda00-ebc9-4a7e-80d8-deafde82b548",
+      "nameZh": "合興工業大廈",
+      "nameEn": "Hop Hing Industrial Building",
+      "address": "704 CASTLE PEAK ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "68877d9e-3439-4142-97b6-2642690f3784",
+      "nameZh": "合時工廠大廈",
+      "nameEn": "Hop Shi Factory Building",
+      "address": "31 LEE CHUNG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "15e972e7-5e5e-4124-968f-c9a77525ea67",
+      "nameZh": "堪富利廣場",
+      "nameEn": "Humphrey Plaza",
+      "address": "4 HUMPHREYS AVENUE",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "02f8e2f3-f9de-4bbc-a16c-aa716093424c",
+      "nameZh": "富洋工業中心",
+      "nameEn": "Hope Sea Industrial Centre",
+      "address": "20 LAM HING STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "48e858a0-8ac4-4a5f-b529-726a30e3abec",
+      "nameZh": "合力工業中心Ａ及Ｂ座",
+      "nameEn": "Hoplite Industrial Centre Block A and B",
+      "address": "5 WANG TAI ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "6c04a633-f56d-401a-8b7e-b5832ebbe7dd",
+      "nameZh": "醫院管理局資訊科技大樓",
+      "nameEn": "Hospital Authority Information Technology Block",
+      "address": "147A ARGYLE STREET",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "80247d39-d3f6-45aa-a97c-896755024630",
+      "nameZh": "唯港薈",
+      "nameEn": "Hotel Icon",
+      "address": "17 SCIENCE MUSEUM ROAD",
+      "category": "hotel",
+      "network": false
+    },
+    {
+      "venueId": "3bd45257-3605-4229-b18f-0832f634abb3",
+      "nameZh": "巧明工廠大廈",
+      "nameEn": "How Ming Factory Building",
+      "address": "99 HOW MING STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "1b5f901a-00eb-4931-811b-1d2aecaeb683",
+      "nameZh": "興盛工業大廈",
+      "nameEn": "Houston Industrial Building",
+      "address": "32-40 WANG LUNG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "1b3ec75c-0cc3-4f80-aab1-51dfca315587",
+      "nameZh": "環球工商大廈",
+      "nameEn": "International Plaza",
+      "address": "20 SHEUNG YUET ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "86be4edd-5b60-4f5a-8cd2-08a22ccdffae",
+      "nameZh": "紅磡市政大廈",
+      "nameEn": "Hung Hom Municipal Services Building",
+      "address": "11 MA TAU WAI ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "fb272ac1-7384-4b40-84a7-0cbda6462090",
+      "nameZh": "鴻泰工業大廈",
+      "nameEn": "Hung Tai Industrial Building",
+      "address": "37 HUNG TO ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "ddd46c10-ef0c-43d9-b1d8-ec263046b945",
+      "nameZh": "國際企業中心一期",
+      "nameEn": "International Enterprise Centre 1",
+      "address": "11CHAI WAN KOK STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "889dcb57-e012-4cb9-8180-8b33e76c83a8",
+      "nameZh": "達貿中心",
+      "nameEn": "International Trade Centre",
+      "address": "11 SHA TSUI ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "d166cfb5-8740-4ee7-9388-ac2bc1d0d42e",
+      "nameZh": "",
+      "nameEn": "iPLACE",
+      "address": "303 CASTLE PEAK ROAD,KWAI CHUNG",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "77ace740-796b-4346-a338-22a9cefc3d8d",
+      "nameZh": "渣華大樓",
+      "nameEn": "Java Mansion",
+      "address": "31A JAVA ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "7b4eaf5a-7c9e-47e5-8114-c9a5e09d9a2a",
+      "nameZh": "香島大廈",
+      "nameEn": "Island Building",
+      "address": "439-445 HENNESSY ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "763f24c2-de78-40e5-8f15-3fbc767a908c",
+      "nameZh": "港島東體育館",
+      "nameEn": "Island East Sports Centre",
+      "address": "52 LEI KING ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "6f2c1899-c5f1-4f42-8415-b18ae840b57a",
+      "nameZh": "渣華道市政大廈",
+      "nameEn": "Java Road Municipal Services Building",
+      "address": "99 JAVA ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "16ada729-122b-4995-8f92-e1ec7e32be61",
+      "nameZh": "正興工業大廈",
+      "nameEn": "Jing Hin Industrial Building",
+      "address": "5 WANG KEE STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "4ba33f4a-6ad7-48d0-b04a-bc9252455601",
+      "nameZh": "祥順中心",
+      "nameEn": "Johnson Centre",
+      "address": "13 HAU FOOK STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "05262a67-b2d7-450d-9f95-0dc03164d78d",
+      "nameZh": "嘉華國際中心",
+      "nameEn": "K. Wah Centre",
+      "address": "191 JAVA ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "eea8cfbe-a3f8-4017-9e4e-c069c8713359",
+      "nameZh": "德昌廣場",
+      "nameEn": "Johnson Place",
+      "address": "14-16 LEE CHUNG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "a92a263e-1544-4336-ac7a-e2e22800ef1a",
+      "nameZh": "啓福工業中心",
+      "nameEn": "Kai Fuk Industrial Centre",
+      "address": "1 WANG TUNG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "c217e0b5-6aeb-4873-a993-9ea7668600f5",
+      "nameZh": "悅目",
+      "nameEn": "La Lumiere",
+      "address": "9 LEE KUNG STREET",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "1c00c2c0-ae10-426f-8807-66d09e255bcf",
+      "nameZh": "",
+      "nameEn": "Kadooria Block B & D",
+      "address": "111 KADOORIE AVENUE",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "b33b3a8a-d5a5-4dc7-8898-f3f44003b4d1",
+      "nameZh": "騏生商業中心",
+      "nameEn": "Kai Seng Commercial Centre",
+      "address": "4 HANKOW ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "b227fbbc-0d0c-4f54-b22d-209680cfc677",
+      "nameZh": "啓力工業中心",
+      "nameEn": "Kailey Industrial Centre",
+      "address": "12 FUNG YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "41503c7a-a91d-4840-81ab-31c9c4b97a4f",
+      "nameZh": "金漢工業大廈",
+      "nameEn": "Kam Hon Industrial Building",
+      "address": "8 WANG KWUN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "8ebcb155-cc6c-44d3-96fb-7a48d8e2cb3a",
+      "nameZh": "東啓德體育館",
+      "nameEn": "Kai Tak East Sports Centre",
+      "address": "30 LUK HOP STREET",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "efc7447a-835d-4f6f-a984-b7b1bc825bb2",
+      "nameZh": "啓德花園",
+      "nameEn": "Kai Tak Garden",
+      "address": "121 CHOI HUNG ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "5fc18a9c-9319-4a4c-9c8f-57209745b17f",
+      "nameZh": "錦添工業大廈",
+      "nameEn": "Kam Teem Industrial Building",
+      "address": "135 CONNAUGHT ROAD WEST",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "5d83486a-78b2-4f12-ac21-2772d5b050ec",
+      "nameZh": "金萬豐工業大廈",
+      "nameEn": "Kam Man Fung Factory Building",
+      "address": "6 HONG MAN STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "8b3cba38-77d8-4de4-a318-e3720a02b63c",
+      "nameZh": "金山電腦大廈",
+      "nameEn": "Kingsun Computer Industrial Building",
+      "address": "40 SHEK PAI WAN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "269cb27c-170f-4362-a1a6-ac1bf4d02d86",
+      "nameZh": "嘉里危險品倉-九龍灣",
+      "nameEn": "Kerry D. G. Warehouse-Kowloon Bay",
+      "address": "7 KAI HING ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "b92875a4-d6dd-4238-a36d-222bcd31b290",
+      "nameZh": "堅尼地城社區綜合大樓",
+      "nameEn": "Kennedy Town Community Complex",
+      "address": "12 ROCK HILL STREET",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "7e0008eb-3aa5-4693-8655-418542381fee",
+      "nameZh": "金百盛中心",
+      "nameEn": "Kimberland Center",
+      "address": "55 WING HONG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "8a4e533a-52b8-4262-b96e-5bb704b4de7c",
+      "nameZh": "金濤閣",
+      "nameEn": "Kent Place",
+      "address": "8 YEN CHOW STREET",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "eafd0ff2-f187-4f19-af09-52c8f542bb62",
+      "nameZh": "建業中心",
+      "nameEn": "Kinox Centre",
+      "address": "9 HUNG TO ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "e81d648b-5d7d-4f26-9105-cb4a9e420450",
+      "nameZh": "嘉里貨倉（粉嶺１）",
+      "nameEn": "Kerry Warehouse (Fanling 1)",
+      "address": "39 ON LOK MUN STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "4e5051d7-b4a5-4ca2-850d-1fc292550d7e",
+      "nameZh": "九龍灣運動場",
+      "nameEn": "Kowloon Bay Sports Ground",
+      "address": "1 KAI LOK STREET",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "fcff1c2b-5f86-4f7c-8204-b479135c8d59",
+      "nameZh": "建德工業大廈",
+      "nameEn": "Kin Teck Industrial Building",
+      "address": "26 WONG CHUK HANG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "0b6cae3f-9902-43b4-857b-90217b0009cd",
+      "nameZh": "瓊華中心",
+      "nameEn": "King Wah Centre",
+      "address": "628 NATHAN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "0bbd8049-ec31-4f8a-9023-88fb5f81034f",
+      "nameZh": "金來工業大廈",
+      "nameEn": "Kingley Industrial Building",
+      "address": "33 YIP KAN STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "8fd1131a-814b-49f4-9b33-8371155d3bc0",
+      "nameZh": "英皇中心",
+      "nameEn": "King's Centre",
+      "address": "199 KING'S ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "e35a6aba-6d83-4a31-821e-d03fc66e7038",
+      "nameZh": "擎天廣場",
+      "nameEn": "Kings Tower",
+      "address": "111 KING LAM STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "d4c8f237-9119-414b-b8b7-0f6de09b6bae",
+      "nameZh": "京瑞廣場一期",
+      "nameEn": "Kings Wing Plaza 1",
+      "address": "3 ON KWAN STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "fc9b8a55-1cfe-44e4-92f1-e756638cc852",
+      "nameZh": "京瑞廣場二期",
+      "nameEn": "Kings Wing Plaza 2",
+      "address": "1 ON KWAN STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "5c7c9670-588e-4913-9a25-6a07da184c82",
+      "nameZh": "景發工業中心",
+      "nameEn": "Kingsford Industrial Centre",
+      "address": "13 WANG HOI ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "d8cd27d3-f86e-4adb-b9c9-e55cedae5194",
+      "nameZh": "僑康大廈",
+      "nameEn": "Kiu Hong Mansion",
+      "address": "5 TIN LOK LANE",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "ff1e2a80-2ae1-4702-adab-e58e5957caaf",
+      "nameZh": "金利豐國際中心",
+      "nameEn": "Kingston International Centre",
+      "address": "WANG CHIU ROAD, KOWLOON BAY",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "cd34bb2f-545f-443a-9b9b-2f4ade72cbd6",
+      "nameZh": "東港商業大廈",
+      "nameEn": "Knutsford Commercial Building",
+      "address": "4 KNUTSFORD TERRACE",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "f23d1e6a-d0fc-4e55-9d82-833b3fa9e843",
+      "nameZh": "開麟中心",
+      "nameEn": "Kolling Centre",
+      "address": "77 GRANVILLE ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "a85645ee-d624-4874-bf21-8ba3b74c8688",
+      "nameZh": "九龍灣工業中心",
+      "nameEn": "Kowloon Bay Industrial Centre",
+      "address": "15 WANG HOI ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "071781f0-9b64-4ec8-940a-5ad0c347f80a",
+      "nameZh": "九龍灣體育館",
+      "nameEn": "Kowloon Bay Sports Centre",
+      "address": "15 KAI LOK STREET",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "2b9f5d77-6a27-4dc3-bbc8-2c98e25fdb48",
+      "nameZh": "九龍城市政大廈",
+      "nameEn": "Kowloon City Municipal Services Building",
+      "address": "100 NGA TSIN WAI ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "31d5929e-99f6-4ded-b9e8-82640c19806e",
+      "nameZh": "勵豐中心",
+      "nameEn": "Laford Centre",
+      "address": "838 LAI CHI KOK ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "cb59dab0-c144-44e7-b596-a39260e31b02",
+      "nameZh": "九龍醫院G座",
+      "nameEn": "Kowloon Hospital Block G",
+      "address": "147A ARGYLE STREET",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "b53cef62-1da2-4142-8d7d-0d391e5b005b",
+      "nameZh": "九龍政府合署",
+      "nameEn": "Kowloon Government Offices",
+      "address": "405 NATHAN ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "b063ddcf-ceb9-4220-b895-bf2eb65b984c",
+      "nameZh": "九龍醫院Ｒ座",
+      "nameEn": "Kowloon Hospital Block R",
+      "address": "147A ARGYLE STREET",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "86cd3898-286f-4c07-9122-a418abc289b5",
+      "nameZh": "九龍醫院Ｍ座",
+      "nameEn": "Kowloon Hospital Block M",
+      "address": "147A ARGYLE STREET",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "1b0d9962-ad8e-4efb-9926-f38e6280365c",
+      "nameZh": "九龍公園體育館",
+      "nameEn": "Kowloon Park Sports Centre",
+      "address": "22 AUSTIN ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "6bc9cf2d-e6f5-407a-bf92-2998ac84f29d",
+      "nameZh": "海逸豪園第四座",
+      "nameEn": "Laguna Verde Tower 4",
+      "address": "8 LAGUNA VERDE AVENUE",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "1652598f-c2c2-458c-951f-64366586a5e1",
+      "nameZh": "葵興政府合署",
+      "nameEn": "Kwai Hing Government Offices",
+      "address": "166-174 HING FONG ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "62358697-2172-4e9e-b2b7-d4352222e21b",
+      "nameZh": "貴寶工業大廈",
+      "nameEn": "Kwai Bo Industrial Building",
+      "address": "40 WONG CHUK HANG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "d16fa5ba-76d3-4476-ac15-c5ba0a3de475",
+      "nameZh": "國基集團中心",
+      "nameEn": "Kwok Kee Group Centre",
+      "address": "107 HOW MING STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "d394d301-41ab-4029-9c23-34ce8719535d",
+      "nameZh": "林百欣中心",
+      "nameEn": "Lim Por Yen Centre",
+      "address": "110 BEECH STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "9a936456-c3bf-4c13-acd7-4b636988f448",
+      "nameZh": "廣基工廠大廈",
+      "nameEn": "Kwong Ga Factory Building",
+      "address": "64 VICTORIA ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "f0829480-137c-47ba-931b-3a24f3d7a269",
+      "nameZh": "廣華醫院一期",
+      "nameEn": "Kwong Wah Hospital Phase 1",
+      "address": "25 WATERLOO ROAD",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "933a0f1b-994c-4231-bb76-4dc86471870b",
+      "nameZh": "荔枝角政府合署",
+      "nameEn": "Lai Chi Kok Government Offices",
+      "address": "1 LAI WAN ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "4fb21584-f6e4-4bd3-b484-08129bdb5d5c",
+      "nameZh": "荔枝角公園體育館",
+      "nameEn": "Lai Chi Kok Park Sports Centre",
+      "address": "1 LAI WAN ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "dfc1875d-32cd-4359-9548-ce985f909e40",
+      "nameZh": "麗新元朗中心",
+      "nameEn": "Lai Sun Yuen Long Centre",
+      "address": "27 WANG YIP STREET EAST YUEN LONG",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "077d28d4-574b-419b-9280-26e00548dc4d",
+      "nameZh": "麗園大廈",
+      "nameEn": "Lai Yuen Apartment",
+      "address": "61 RUSSELL STREET",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "46ba0a17-4ee8-4cc3-b0c9-2a8d123441bd",
+      "nameZh": "藍田(南)體育館",
+      "nameEn": "Lam Tin South Sports Centre",
+      "address": "170 PIK WAN ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "a4f91665-193b-4c1d-ae27-f6c56b28931f",
+      "nameZh": "龍力工業大廈",
+      "nameEn": "Lucida Industrial Building",
+      "address": "43-47 WANG LUNG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "7f005294-17e1-4aa3-979d-cc03fcd3fd59",
+      "nameZh": "立德大廈",
+      "nameEn": "Lap Tak Building",
+      "address": "209 LOCKHART ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "21ba8320-de98-428c-bfc1-9bf172d4328f",
+      "nameZh": "立泰工業中心",
+      "nameEn": "Leader Industrial Centre",
+      "address": "188~202 TEXACO ROAD, TSUEN WAN",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "e6e77aba-6853-4c45-887e-2baeade6c3d4",
+      "nameZh": "利森工廠大廈",
+      "nameEn": "Lee Sum Factory Building",
+      "address": "23 SZE MEI STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "48728003-84ac-496e-92e4-2754f8e7aeab",
+      "nameZh": "數碼港艾美酒店",
+      "nameEn": "Le Meridien Cyberport",
+      "address": "100 CYBERPORT ROAD",
+      "category": "hotel",
+      "network": false
+    },
+    {
+      "venueId": "7209111c-ebc3-4139-9c5c-f3680ceeacc4",
+      "nameZh": "利達中心",
+      "nameEn": "Leader Centre",
+      "address": "37 WONG CHUK HANG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "7917d5bc-9bf8-4e41-b906-c7ddf0472533",
+      "nameZh": "",
+      "nameEn": "Legan Centre",
+      "address": "9 WANG KWONG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "c7524afe-a7f4-442a-85b1-bda718b6f278",
+      "nameZh": "聯昇工貿中心",
+      "nameEn": "Len Shing Industrial Centre",
+      "address": "4 A KUNG NGAM VILLAGE ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "8fdc0192-70b9-415d-a5dc-3cedd45f22f4",
+      "nameZh": "鯉魚門市政大廈",
+      "nameEn": "Lei Yue Mun Municipal Services Building",
+      "address": "6 LEI YUE MUN PATH",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "6234e50a-e633-4784-8b3d-3cefafdc38ad",
+      "nameZh": "利時工業大廈",
+      "nameEn": "Leitz Industrial Building",
+      "address": "55-57 WANG LUNG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "d692698a-5af9-4ee4-a03f-69b183665c7d",
+      "nameZh": "利寶時中心",
+      "nameEn": "Lemmi Centre",
+      "address": "50 HOI YUEN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "d8d416f5-9001-43d9-a192-739893ed12af",
+      "nameZh": "連豐中心",
+      "nameEn": "Lin Fung Centre",
+      "address": "184-186 TEXACO ROAD TSUEN WAN",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "3ea4aa41-c2d9-4234-a415-fd4d45048b2f",
+      "nameZh": "聯卓中心",
+      "nameEn": "Linkchart Centre",
+      "address": "2 TAI YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "ae1d3a31-03d0-4455-b2eb-b4fa9c318fff",
+      "nameZh": "駱克大樓 (東)",
+      "nameEn": "Lockhart House (East)",
+      "address": "457 LOCKHART ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "261ef508-f1fc-41ac-b409-f34d2e87a7e6",
+      "nameZh": "駱克大樓 (西)",
+      "nameEn": "Lockhart House (West)",
+      "address": "451 LOCKHART ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "d1ec5842-aa22-4e85-a52a-5473c892ba38",
+      "nameZh": "聯發隆工業大廈",
+      "nameEn": "Luen Fat Loong Industrial Building",
+      "address": "19 CHEUNG LEE STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "4cbfcf15-8170-4d99-8174-27e0b0909642",
+      "nameZh": "龍琛路體育館",
+      "nameEn": "Lung Sum Avenue Sports Centre",
+      "address": "155 JOCKEY CLUB ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "4b5ea14e-ee33-4544-bd8b-0bbef2a84059",
+      "nameZh": "隆盛工廠大廈",
+      "nameEn": "Lung Shing Factory Building",
+      "address": "142-148 TEXACO ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "f0284447-8625-4df1-aa50-75db337eec55",
+      "nameZh": "龍華國際貨運中心",
+      "nameEn": "Lung Wah International Godown",
+      "address": "72-76 WANG LUNG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "6287cf9d-684e-4232-9155-488ef293b630",
+      "nameZh": "馬鞍山體育館",
+      "nameEn": "Ma On Shan Sports Centre",
+      "address": "14 ON CHUN STREET",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "b3b239fb-950e-4855-98b0-69c6953533a1",
+      "nameZh": "馬頭角道政府合署",
+      "nameEn": "Ma Tau Kok Road Government Office",
+      "address": "1 MA TAU KOK ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "9bcf6817-95cd-4655-8234-b62e1dd67cf5",
+      "nameZh": "麥理浩復康院",
+      "nameEn": "Maclehose Medical Rehabilitation Centre",
+      "address": "7 SHA WAN DRIVE",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "4c625b7b-cb1d-4842-8ead-5c9fa107fc9b",
+      "nameZh": "萬峯工業大廈",
+      "nameEn": "Man Foong Industrial Building",
+      "address": "7 CHEUNG LEE STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "8311106b-ceba-45f3-8397-273c14cb2a46",
+      "nameZh": "萬輝工業中心",
+      "nameEn": "Mansfield Industrial Centre",
+      "address": "19 HONG YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "7e7dfe82-23c0-4183-b620-4e660a077dea",
+      "nameZh": "民興工業大廈",
+      "nameEn": "Manson Industrial Building",
+      "address": "8 A KUNG NGAM VILLAGE LANE",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "a9191cb2-a0e9-4ea5-938f-b3b0358d2d41",
+      "nameZh": "宏利廣場",
+      "nameEn": "Manulife Place",
+      "address": "348 KWUN TONG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "d508c1bd-8e79-49f8-952e-e0b938bb5895",
+      "nameZh": "海天廣場",
+      "nameEn": "Marina House",
+      "address": "68 HING MAN STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "bc56dc25-59a0-4680-8fdd-1aa7cddac725",
+      "nameZh": "豐樹青衣物流中心",
+      "nameEn": "Mapletree Logistics Hub - Tsing Yi",
+      "address": "30 TSING YI ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "9c13443b-4c4d-45c0-af86-f69ea6795bb5",
+      "nameZh": "萬昌中心",
+      "nameEn": "Max Trade Centre",
+      "address": "23 LUK HOP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "8371b7bb-5426-4adb-9bcd-3603958d9f0a",
+      "nameZh": "麥仕維中心",
+      "nameEn": "Maxwell Centre",
+      "address": "39 HANKOW ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "2d21a2db-8d4d-46e0-ae64-f4da47a586e6",
+      "nameZh": "美輪大廈",
+      "nameEn": "Maylun Apartments ",
+      "address": "13 SHU KUK STREET",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "cd7cb588-7722-44b0-9d69-bf9238c493a6",
+      "nameZh": "MCL德福戲院",
+      "nameEn": "MCL Telford Cinema",
+      "address": "33 WAI YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "fd3396de-a3b3-40ed-a0f4-34e8c9d950e7",
+      "nameZh": "時貿中心",
+      "nameEn": "Mega Trade Centre",
+      "address": "1 MEI WAN STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "7f585493-62ff-454d-95a6-e9ad08a29106",
+      "nameZh": "創豪坊",
+      "nameEn": "Megacube",
+      "address": "8 WANG KWONG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "5331c536-3f51-4d8d-870a-33a0d084a231",
+      "nameZh": "美孚政府綜合大樓",
+      "nameEn": "Mei Foo Government Complex",
+      "address": "33 MEI LAI ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "289272e7-490e-440d-a3dc-b84b8e63b7cb",
+      "nameZh": "美林體育館",
+      "nameEn": "Mei Lam Sports Centre",
+      "address": "30 MEI TIN ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "9e8e2c28-cc52-4812-94bb-f63f6f914a02",
+      "nameZh": "美德大廈",
+      "nameEn": "Metex House",
+      "address": "24-32 FUI YIU KOK STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "c8ed8117-6ae6-4a4a-adc9-abac15ddbdde",
+      "nameZh": "循道衛理大廈",
+      "nameEn": "Methodist House",
+      "address": "36 HENNESSY ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "24d10e45-1719-4ca2-8f00-139f510a577c",
+      "nameZh": "美羅中心",
+      "nameEn": "Metro Centre",
+      "address": "32 LAM HING STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "58ec1211-27db-4c09-bafd-e7ecb7d81fa0",
+      "nameZh": "都會坊",
+      "nameEn": "Metro Loft",
+      "address": "38 KWAI HEI STREET KWAI CHUNG",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "304a44c9-2c10-4a17-828b-6dbb59d1ddbf",
+      "nameZh": "美羅中心2期",
+      "nameEn": "Metro Centre II",
+      "address": "21 LAM HING STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "6e71641f-c3c9-4ab9-a09b-e78bc54ae851",
+      "nameZh": "京華工業貨倉大廈第二期",
+      "nameEn": "Metropolitan Industrial and Warehouse Building No.2",
+      "address": "216-218 TEXACO ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "30d25b46-7073-4d1e-9090-ca18bb92b288",
+      "nameZh": "萬兆豐中心",
+      "nameEn": "MG Tower",
+      "address": "133 HOI BUN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "1a9cbad0-969c-4944-90c0-67ed610eae38",
+      "nameZh": "勤達中心",
+      "nameEn": "Midas Plaza",
+      "address": "1 TAI YAU STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "00d66919-ec50-4ad8-be0c-537f875638ac",
+      "nameZh": "新都廣場",
+      "nameEn": "Metropole Square",
+      "address": "2 ON YIU STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "1090d7ac-c8fa-41a3-8f5c-28064429b15c",
+      "nameZh": "創紀之城一期",
+      "nameEn": "Millennium City 1",
+      "address": "Kwun Tong Road, Kwun Tong",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "59648329-3eea-450f-85f7-ad0dad3a72f0",
+      "nameZh": "茂盛大廈",
+      "nameEn": "Mosbert Mansion",
+      "address": "14-18 CHENGTU ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "806de935-490a-4c10-accb-f1006dd0a564",
+      "nameZh": "創紀之城六期",
+      "nameEn": "Millennium City 6",
+      "address": "392 KWUN TONG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "6fbe327d-d208-4734-85c8-40e5a3eb5d3b",
+      "nameZh": "創紀之城二期",
+      "nameEn": "Millennium City 2",
+      "address": "378 KWUN TONG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "dc5f1c9f-5aa6-4198-8492-b6513f922ca9",
+      "nameZh": "明華工業大廈",
+      "nameEn": "Ming Wah Industrial Building",
+      "address": "17-33 WANG LUNG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "aee60f37-fbb2-4b0c-8847-3952dc9a3e30",
+      "nameZh": "喜點",
+      "nameEn": "My Place",
+      "address": "123 PAK TAI STREET",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "92a2d71f-be25-4d06-ab82-04d17d4ae5d0",
+      "nameZh": "萬泰利廣場",
+      "nameEn": "Montery Plaza",
+      "address": "13 CHONG YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "79315a8b-fe9e-48c0-be8c-db28bc4b2060",
+      "nameZh": "旺角政府合署",
+      "nameEn": "Mongkok Government Offices",
+      "address": "30 LUEN WAN STREET",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "3aa6dba5-910a-419b-9e45-27b3919265b9",
+      "nameZh": "摩士公園體育館",
+      "nameEn": "Morse Park Sports Centre",
+      "address": "40 FUNG MO STREET",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "1c1c661b-1184-40ed-952e-28cbeff0a3a0",
+      "nameZh": "南昌中心",
+      "nameEn": "Nam Cheong Centre",
+      "address": "89 NAM CHEONG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "1b848f93-0218-4b83-9475-8c15c35b5fb6",
+      "nameZh": "茂盛中心",
+      "nameEn": "Mow Shing Centre",
+      "address": "118 BEDFORD ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "3f11079b-813e-4a8b-9f23-7e2026728b8b",
+      "nameZh": "明報工業中心",
+      "nameEn": "MP Industrial Centre",
+      "address": "18 KA YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "2fac308b-5fb7-4fdb-ba67-e3c425acb798",
+      "nameZh": "都大中心Ａ座",
+      "nameEn": "MU Tower A",
+      "address": "18 HUNG LUEN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "32f3679b-6f3c-4097-9032-2b95e6d77379",
+      "nameZh": "梅窩市政大廈",
+      "nameEn": "Mui Wo Municipal Services Building",
+      "address": "9 NGAN SHEK STREET",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "9487a3c2-6a0b-44a9-81f1-95ab36d784b7",
+      "nameZh": "北南丫普通科門診診所",
+      "nameEn": "North Lamma General Out-patient Clinic",
+      "address": "100 YUNG SHUE WAN MAIN STREET",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "8b355cdd-3ce8-4dff-98be-10d2a0e17d64",
+      "nameZh": "南山長者健康中心及南山普通科門診診所",
+      "nameEn": "Nam Shan Elderly Health Centre and Nam Shan General Out-patient Clinic",
+      "address": "111 TAI HANG TUNG ROAD",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "5c925080-8c16-4bb0-8f41-a1576426a251",
+      "nameZh": "南豐大廈",
+      "nameEn": "Nan Fung Tower",
+      "address": "88 CONNAUGHT ROAD CENTRAL",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "9aaca2de-f946-4e79-917a-5f490a1a1315",
+      "nameZh": "銀座３８",
+      "nameEn": "Nathanhill",
+      "address": "38 HILLWOOD ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "33303863-a079-4c5b-b785-a5a7133616ec",
+      "nameZh": "綠景",
+      "nameEn": "NEO",
+      "address": "123 HOI BUN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "c3605ce3-ea17-4306-9776-0f8e68f45a67",
+      "nameZh": "千禧新世界香港酒店",
+      "nameEn": "New World Millennium Hong Kong Hotel",
+      "address": "72 MODY ROAD",
+      "category": "hotel",
+      "network": false
+    },
+    {
+      "venueId": "61a8471d-e957-4b77-82e2-e58d62b6b69e",
+      "nameZh": "新貿中心",
+      "nameEn": "New Trade Plaza",
+      "address": "6 ON PING STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "bdb4edc7-d0c9-4860-935a-ab19a02c3436",
+      "nameZh": "牛頭角政府合署",
+      "nameEn": "Ngau Tau Kok Government Office",
+      "address": "21 ON WAH STREET",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "9b40771d-1586-4a88-baac-c5355551bba6",
+      "nameZh": "牛頭角道體育館",
+      "nameEn": "Ngau Tau Kok Road Sports Centre",
+      "address": "183 NGAU TAU KOK ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "e9fb6f2f-dff3-494e-8d08-62588cf5e68b",
+      "nameZh": "九龍東如心酒店",
+      "nameEn": "Nina Hotel Kowloon East",
+      "address": "38 CHONG YIP STREET",
+      "category": "hotel",
+      "network": false
+    },
+    {
+      "venueId": "68a15bf8-c1a9-4eed-aff1-26e3e72b5cda",
+      "nameZh": "北區政府合署",
+      "nameEn": "North District Government Offices",
+      "address": "3 PIK FUNG ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "324a188d-e444-49e4-aff0-b667578e4729",
+      "nameZh": "北葵涌街市及公共圖書館",
+      "nameEn": "North Kwai Chung Market and Public Library",
+      "address": "116 SHEK YAM ROAD KWAI CHUNG",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "b6fb3eae-9bcf-40f0-9eed-8871f50aa9f9",
+      "nameZh": "北角政府合署",
+      "nameEn": "North Point Government Offices",
+      "address": "333 JAVA ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "3279c3f9-11df-4d74-9482-f5ed4ba7cebf",
+      "nameZh": "北角工業大廈",
+      "nameEn": "North Point Industrial Building",
+      "address": "499 KING'S ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "ddb13f7d-e600-47a7-a968-35f1e783ec29",
+      "nameZh": "獻主會小學",
+      "nameEn": "Oblate Primary School",
+      "address": "1 SHUN FUNG STREET",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "a8cd8aad-7e09-4556-bd72-a226f43a11db",
+      "nameZh": "海灣工貿中心",
+      "nameEn": "Oceanic Industrial Centre",
+      "address": "2 LEE LOK STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "875902e6-9d2c-4af5-a71d-16dec707b39f",
+      "nameZh": "",
+      "nameEn": "One LaSalle",
+      "address": "1E LA SALLE ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "06057048-4efc-4467-a311-54cb97cf4827",
+      "nameZh": "嘉達環球中心",
+      "nameEn": "OCTAGON",
+      "address": "6 SHA TSUI ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "bffeb1b1-367a-4ebb-b171-e5514cfda2f4",
+      "nameZh": "安泰大廈",
+      "nameEn": "On Tai Building",
+      "address": "1-3 WU NAM STREET",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "79f83b25-3faa-457e-b5d6-e51f906e8043",
+      "nameZh": "雅蘭中心一期",
+      "nameEn": "One Grand Tower",
+      "address": "639 NATHAN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "f54b9cb6-73e0-482e-b8d6-8046fa32af1a",
+      "nameZh": "海濱廣場一座",
+      "nameEn": "One Harbourfront",
+      "address": "18 TAK FUNG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "babead08-af9a-401b-bf26-6f22c94fd6a1",
+      "nameZh": "一號九龍",
+      "nameEn": "One Kowloon",
+      "address": "Wang Yuen Street, Kowloon Bay",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "21cfce92-4fb6-40d0-8169-863c23db3fd2",
+      "nameZh": "",
+      "nameEn": "One Midtown",
+      "address": "11 HOI SHING ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "a23b70ab-5bb2-4f46-bd48-35fdf1fdace2",
+      "nameZh": "旺角道壹號商業中心",
+      "nameEn": "One Mong Kok Road Commercial Centre",
+      "address": "1 MONG KOK ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "e5eb8adf-b8bf-49c7-baca-b8892a11cd3b",
+      "nameZh": "北京道一號",
+      "nameEn": "One Peking",
+      "address": "1 PEKING ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "2da98d5c-cfb4-4563-a49f-12393e584ca0",
+      "nameZh": "宏基中心一期",
+      "nameEn": "One Portside",
+      "address": "29 TAI YAU STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "83a1b977-aa92-4819-915d-02d750cea2f5",
+      "nameZh": "林士德體育館",
+      "nameEn": "Osman Ramju Sadick Memorial Sports Centre",
+      "address": "176 HING FONG ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "1e305733-3a64-4c82-91bd-9286c9c7b8ca",
+      "nameZh": "荔景教學中心",
+      "nameEn": "OUHK - CITA Learning Centre",
+      "address": "201-203 LAI KING HILL ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "9484e2f5-e891-42ed-b6c3-97b9ff3d9300",
+      "nameZh": "聖母醫院",
+      "nameEn": "Our Lady of Maryknoll Hospital",
+      "address": "118 SHATIN PASS ROAD",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "1ff6d973-a47c-4d0c-b0fc-5557a84583a7",
+      "nameZh": "百樂門大廈",
+      "nameEn": "Paramount Building",
+      "address": "12 KA YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "be4604a3-a330-4131-91ed-d4d5c9d1f5dc",
+      "nameZh": "又一居第１５座",
+      "nameEn": "Parc Oasis Tower 15",
+      "address": "19 PARC OASIS ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "cb93334b-a4d8-428e-8fbe-f41ad1c61445",
+      "nameZh": "牛津工業大廈",
+      "nameEn": "Oxford Industrial Building",
+      "address": "42-46 WANG LUNG STREET TSUEN WAN",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "19823318-cb64-45dd-8d3d-b9bfe25a888e",
+      "nameZh": "海外大廈",
+      "nameEn": "Overseas Building",
+      "address": "419 HENNESSY ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "3cfae32d-758c-43ab-be58-aa31c1ffa948",
+      "nameZh": "始創中心",
+      "nameEn": "Pioneer Centre",
+      "address": "750 NATHAN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "61f55315-a44b-47ed-9201-7da2e5bcf1c1",
+      "nameZh": "北河街市政大廈",
+      "nameEn": "Pei Ho Street Municipal Services Building",
+      "address": "333 KI LUNG STREET",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "5edd174a-b01b-49e4-839b-c638a67cec7c",
+      "nameZh": "太平洋貿易中心",
+      "nameEn": "Pacific Trade Centre",
+      "address": "Kai Hing Road",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "97390be8-174d-47a0-b013-f04a7276e15d",
+      "nameZh": "白田社區綜合大樓",
+      "nameEn": "Pak Tin Community Complex",
+      "address": "51 PAK TIN STREET",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "269db3c0-84c1-44fa-a5f0-97a52490fd64",
+      "nameZh": "１８廣場",
+      "nameEn": "Place 18",
+      "address": "18 CHEONG LOK STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "1b5a957e-cfb6-4e19-97c2-7cebe05612be",
+      "nameZh": "半島大廈",
+      "nameEn": "Peninsula Tower",
+      "address": "538 CASTLE PEAK ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "100682ee-b054-4f6f-aceb-b7a4a5d66e40",
+      "nameZh": "宏基資本大廈",
+      "nameEn": "Rykadan Capital Tower",
+      "address": "135 HOI BUN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "97c5c7f2-51b9-4bc1-8fcb-44cb42ef6d7b",
+      "nameZh": "巴富街運動場",
+      "nameEn": "Perth Street Sports Ground",
+      "address": "3 SHEK KU STREET",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "54d6e229-82a1-42d1-9c1b-3dbacf90a462",
+      "nameZh": "兆年大廈",
+      "nameEn": "Siu Nin Building",
+      "address": "32 TSAT TSZ MUI ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "4caa7c56-f650-46e6-a697-728cd3f02793",
+      "nameZh": "保濟工業大廈",
+      "nameEn": "Po Chai Industrial Building",
+      "address": "28 WONG CHUK HANG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "fa1aabb6-39a7-4335-89e8-fa3b525982d9",
+      "nameZh": "又一居第２座",
+      "nameEn": "Parc Oasis Tower 2",
+      "address": "41 TAT CHEE AVENUE",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "3800db65-9036-4daa-b421-a87cb368e4b5",
+      "nameZh": "翠景花園",
+      "nameEn": "Parkview Garden",
+      "address": "8 PIK TIN STREET",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "0fb79277-84ae-4623-8b6d-23779756d388",
+      "nameZh": "蒲崗村道體育館",
+      "nameEn": "Po Kong Village Road Sports Centre",
+      "address": "120 PO KONG VILLAGE ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "93094eeb-dd5b-441f-8f3d-f08359be2823",
+      "nameZh": "兆威工業大廈",
+      "nameEn": "Siu Wai Industrial Centre",
+      "address": "29 WING HONG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "d4b896f0-9df7-4b50-bf76-b074b2524b56",
+      "nameZh": "保榮路體育館",
+      "nameEn": "Po Wing Road Sports Centre",
+      "address": "19 pak wo road",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "95a19ec6-601b-40da-a2a0-f1f644b094d3",
+      "nameZh": "寶隆中心",
+      "nameEn": "Po Lung Centre",
+      "address": "11 WANG CHIU ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "34f95759-1155-42e0-9f25-8e9836e02517",
+      "nameZh": "德業大廈",
+      "nameEn": "Prime Mansion",
+      "address": "183-185 JOHNSTON ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "8d2950e4-6bd8-43b0-94df-100927757ed8",
+      "nameZh": "保安道市政大廈 (平台)",
+      "nameEn": "Po On Road Municipal Services Building (Podium)",
+      "address": "329 PO ON ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "ab3e1be8-9a8b-4427-970c-6f6777478e21",
+      "nameZh": "寶田樓",
+      "nameEn": "Po Tin Building",
+      "address": "113-115 ELECTRIC ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "8c2165d8-18fc-413d-a7f0-0ba16cbcee80",
+      "nameZh": "聖公會聖十架小學",
+      "nameEn": "SKH Holy Cross Primary School",
+      "address": "9 MUK HUNG STREET",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "63e7d8cb-eee6-4144-bca0-bb61e5016212",
+      "nameZh": "時豐中心",
+      "nameEn": "Premier Centre",
+      "address": "20 CHEUNG SHUN STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "a7e471d4-086f-4368-986c-7da32d5792b8",
+      "nameZh": "王子工業大廈",
+      "nameEn": "Prince Industrial Building",
+      "address": "5 SUN YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "19a7e218-20ee-4507-a87e-b52edef0fe5a",
+      "nameZh": "鴻力工業中心Ａ及Ｂ座",
+      "nameEn": "Proficient Industrial Centre Block A and B",
+      "address": "6 WANG KWUN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "d35035da-9d10-48bf-9844-03b43e9c66fd",
+      "nameZh": "工務中央試驗所大樓",
+      "nameEn": "Public Works Central Laboratory Building",
+      "address": "2B CHEUNG YIP STREET",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "d6c67bed-b569-4960-ab8c-0c10d0055335",
+      "nameZh": "駿發花園第三座",
+      "nameEn": "Prosperous Garden Block 3",
+      "address": "3 PUBLIC SQUARE STREET",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "5bd3bc50-831b-42ee-8369-00290fa2a16d",
+      "nameZh": "派龍中心",
+      "nameEn": "Pylon Tower",
+      "address": "12-16 FUI YIU KOK STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "b20660aa-e70c-4f68-9976-ad43e189af2d",
+      "nameZh": "滙城集團大廈",
+      "nameEn": "Reason Group Tower",
+      "address": "403 CASTLE PEAK ROAD KWAI CHUNG, KWAI CHUNG",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "ce45a9e8-ec35-476a-9b87-7c579ad4a7fd",
+      "nameZh": "",
+      "nameEn": "QRE Plaza",
+      "address": "202 QUEEN'S ROAD EAST",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "5f12c094-b75f-41c1-bd43-99d1c002b67f",
+      "nameZh": "伊利沙伯醫院綜合服務區",
+      "nameEn": "Queen Elizabeth Hospital Multi-Service Centre",
+      "address": "42 GASCOIGNE ROAD",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "2cb9b129-acbe-4c75-b9cc-ec89ebc009b7",
+      "nameZh": "冠榮中心",
+      "nameEn": "Reality Tower",
+      "address": "4 SUN ON STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "ae26827b-0222-4564-b620-a0cfe790aa02",
+      "nameZh": "利美中心",
+      "nameEn": "Remex Centre",
+      "address": "42 WONG CHUK HANG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "e9fed75a-c8f3-4009-a518-b0cabb571e91",
+      "nameZh": "興富中心",
+      "nameEn": "Rightful Centre",
+      "address": "12 TAK HING STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "5b3101aa-a9f2-4732-99b3-c152393afb10",
+      "nameZh": "富時中心",
+      "nameEn": "Righteous Centre",
+      "address": "585 NATHAN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "84b522db-4591-4c3c-8214-e0cc482ec2f0",
+      "nameZh": "富利工業大廈",
+      "nameEn": "Richwealth Industrial Building",
+      "address": "77-87 WANG LUNG STREET TSUEN WAN",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "41ba5bc6-e693-4a3e-b552-875fbbddcde4",
+      "nameZh": "華基中心",
+      "nameEn": "Ricky Centre",
+      "address": "36 CHONG YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "ec6635ee-17de-4a02-b3f5-7c16f29b5f38",
+      "nameZh": "樂聲工業中心",
+      "nameEn": "Roxy Industrial Centre",
+      "address": "58-66 TAI LIN PAI ROAD KWAI CHUNG",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "378a6cb2-6d88-4eed-988f-4fe04b978789",
+      "nameZh": "儲存易集團中心",
+      "nameEn": "Storefriendly Tower",
+      "address": "8 A KUNG NGAM VILLAGE ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "29616d30-2d87-42d9-a7f7-22b6e9dbc134",
+      "nameZh": "半島豪庭第二座",
+      "nameEn": "Royal Peninsula Block 2",
+      "address": "8 HUNG LAI ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "831b8a42-db43-42c6-9afd-19070d5e8cb8",
+      "nameZh": "安全貨倉工業大廈 ",
+      "nameEn": "Safety Godown Industrial Building",
+      "address": "56 KA YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "4c52117d-9f24-4d66-ba0a-092c05e4b7a7",
+      "nameZh": "太興商業大廈",
+      "nameEn": "Tern Commercial Building",
+      "address": "39 GRANVILLE ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "ad0fd620-bb19-482b-87bf-97d82e67e82d",
+      "nameZh": "山德士中心",
+      "nameEn": "Sandoz Centre",
+      "address": "178-182 TEXACO ROAD TSUEN WAN",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "90fcd12d-86c9-4406-a330-381e15884511",
+      "nameZh": "海景大廈A座及B座",
+      "nameEn": "Sea View Estate Block A & Block B",
+      "address": "2 WATSON ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "f415348b-1618-4174-bcbd-19705ff7bf70",
+      "nameZh": "西貢政府合署",
+      "nameEn": "Sai Kung Government Offices",
+      "address": "34 CHAN MAN STREET",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "468dc65e-e6fd-4312-9925-59016a938d36",
+      "nameZh": "西營盤社區綜合大樓",
+      "nameEn": "Sai Ying Pun Community Complex",
+      "address": "2 HIGH STREET",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "5f68aed7-cf38-4e57-a35d-c95198ef3789",
+      "nameZh": "永富大廈",
+      "nameEn": "Wing Fu Building",
+      "address": "18 WING KUT STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "7b82e8d9-dc3d-4877-9d2a-e1639f8cb9a4",
+      "nameZh": "海濱中心",
+      "nameEn": "Seaview Centre",
+      "address": "139 HOI BUN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "96c7a6b3-d097-4f56-af8a-8483a3204d17",
+      "nameZh": "聖方濟各大學",
+      "nameEn": "Saint Francis University",
+      "address": "2 CHUI LING LANE",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "55d72553-c7d9-424f-9efd-f477eff1ae11",
+      "nameZh": "沙頭角診所",
+      "nameEn": "Sha Tau Kok Clinic",
+      "address": "58 SHA TAU KOK ROAD",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "f5f3be3c-c5fa-49a9-9803-0ad1c79dc9b0",
+      "nameZh": "海景大廈C座",
+      "nameEn": "Sea View Estate Block C",
+      "address": "8 WATSON ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "e21f525b-a021-4f56-a997-e78d93b07026",
+      "nameZh": "海暉中心",
+      "nameEn": "Seapower Centre",
+      "address": "73 LEI MUK ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "13bf925f-387d-4559-a5c1-db10e9981fea",
+      "nameZh": "沙田政府合署",
+      "nameEn": "Sha Tin Government Offices",
+      "address": "1 SHEUNG WO CHE ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "68691d66-629e-44ea-a256-202c026cb4cc",
+      "nameZh": "深水埗政府合署",
+      "nameEn": "Sham Shui Po Government Offices",
+      "address": "55 UN CHAU STREET",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "7b0cfab6-1456-4b5a-a2ff-3d518ed65e5a",
+      "nameZh": "石硤尾公園體育館",
+      "nameEn": "Shek Kip Mei Park Sports Centre",
+      "address": "290 NAM CHEONG STREET",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "0409d24b-80aa-4de5-adc5-ab0aa2864176",
+      "nameZh": "石硤尾邨服務設施大樓",
+      "nameEn": "Shek Kip Mei Estate Ancillary Facilities Block",
+      "address": "100 WOH CHAI STREET",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "69f155a8-14e0-454a-b7a5-b3e70eaa1be8",
+      "nameZh": "上環市政大廈",
+      "nameEn": "Sheung Wan Municipal Services Building",
+      "address": "345 QUEEN'S ROAD CENTRAL",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "a4821498-4544-4a3a-a351-c942c2e93671",
+      "nameZh": "勝華樓",
+      "nameEn": "Shing Wah Mansion",
+      "address": "457 HENNESSY ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "09bd8b80-5231-4fae-9de6-702fa83f9d19",
+      "nameZh": "蜆殼工業大廈",
+      "nameEn": "Shell Industrial Building",
+      "address": "12 LEE CHUNG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "5ce73fff-f5d8-4bf0-baba-957c0db4d504",
+      "nameZh": "石湖墟市政大廈及石湖墟街市",
+      "nameEn": "Shek Wu Hui Municipal Services Building and Shek Wu Hui Market",
+      "address": "13 CHI CHEONG ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "96b05004-5957-442c-9f9e-8b41fa51994f",
+      "nameZh": "瑞興中心",
+      "nameEn": "Shui Hing Centre",
+      "address": "13 SHEUNG YUET ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "2dca8fe2-e050-45ed-971c-9312596f344c",
+      "nameZh": "城都工業大廈",
+      "nameEn": "Shing Dao Industrial Building",
+      "address": "232 ABERDEEN MAIN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "8215790f-90ed-4447-8584-171f291b7dd5",
+      "nameZh": "順利邨體育館",
+      "nameEn": "Shun Lee Tsuen Sports Centre",
+      "address": "33 SHUN LEE TSUEN ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "520bf930-a4f3-4cc4-9f4c-47bcb3662acb",
+      "nameZh": "勝景工業大廈",
+      "nameEn": "Shing King Industrial Building",
+      "address": "45 KUT SHING STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "1f1aad66-f3fa-47f1-b438-7dc927c26bbf",
+      "nameZh": "瑞琪工業大廈",
+      "nameEn": "Shui Ki Industrial Building",
+      "address": "18 WONG CHUK HANG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "9e65d172-0ac1-4359-97ee-1fbb62a6b9d3",
+      "nameZh": "瑞安中心",
+      "nameEn": "Shui On Centre",
+      "address": "6-8 HARBOUR ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "9d5032cd-7f3d-4fa7-b34d-ec1c398cf6fa",
+      "nameZh": "瑞和街市政大廈",
+      "nameEn": "Shui Wo Street Municipal Services Building",
+      "address": "9 SHUI WO STREET",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "ca34d8c6-2672-471d-a984-89e2c2506dda",
+      "nameZh": "信德中心及招商局大廈",
+      "nameEn": "Shun Tak Centre and China Merchants Tower",
+      "address": "202 CONNAUGHT ROAD CENTRAL",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "691d658a-e47c-4c29-a59b-0064e6479d2e",
+      "nameZh": "順發工業大廈",
+      "nameEn": "Shun Fat Industrial Building",
+      "address": "17 WANG HOI ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "01c43377-ed89-458e-ae82-6ac9d93c8922",
+      "nameZh": "信誼工廠大廈",
+      "nameEn": "Shun Yee Factory Building",
+      "address": "32 LEE CHUNG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "9af91fdf-05c1-4e97-94b7-b946c80c979f",
+      "nameZh": "海景絲麗酒店",
+      "nameEn": "Silka Seaview Hotel",
+      "address": "268 SHANGHAI STREET",
+      "category": "hotel",
+      "network": false
+    },
+    {
+      "venueId": "227e0b32-4d88-48ba-b42c-37c6db323e63",
+      "nameZh": "盛德工業大廈",
+      "nameEn": "Sing Teck Factory Building",
+      "address": "44 WONG CHUK HANG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "b05cc64e-77c8-4d86-a954-1f0aa95e4a85",
+      "nameZh": "信和工商中心",
+      "nameEn": "Sino Industrial Plaza",
+      "address": "9 KAI CHEUNG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "a9219cc3-a911-40fa-a01a-45af1c0bfa9c",
+      "nameZh": "新寶廣場",
+      "nameEn": "Sino Cheer Plaza",
+      "address": "23 JORDAN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "7c470c30-ee39-40e0-bfaf-378a4fde9d5f",
+      "nameZh": "友愛體育館",
+      "nameEn": "Yau Oi Sports Centre",
+      "address": "3 Hing On Lane",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "8bf972d5-7e79-4407-b85c-ab4a169ee3f8",
+      "nameZh": "宏天廣場",
+      "nameEn": "Skyline Tower",
+      "address": "WANG KWONG ROAD, KOWLOON BAY",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "3afda682-4791-46c4-af35-d9fb6ca19193",
+      "nameZh": "長洲醫院門診大樓",
+      "nameEn": "St. John Hospital Out-patient Department Block",
+      "address": "CHEUNG CHAU HOSPITAL ROAD",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "4f338db9-8f93-4824-8ac0-b31b1dd5c8d1",
+      "nameZh": "赤柱市政大廈",
+      "nameEn": "Stanley Municipal Services Building",
+      "address": "6 STANLEY MARKET ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "b75fe0a4-728c-49b3-8a47-5cc88edc7f81",
+      "nameZh": "瑞英工業大廈",
+      "nameEn": "Sui Ying Industrial Building",
+      "address": "1 YUK YAT STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "a8d5d938-39f6-4a22-a07d-1ec749550e10",
+      "nameZh": "星華大廈",
+      "nameEn": "Starlight House",
+      "address": "32 LEIGHTON ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "08450831-f5a6-42ac-8c30-097acdc3e0c0",
+      "nameZh": "赤柱公立醫局",
+      "nameEn": "Stanley Public Dispensary",
+      "address": "14 WONG MA KOK ROAD",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "180cdee7-47ae-4655-8731-3a357d6fc179",
+      "nameZh": "定豐中心",
+      "nameEn": "Sterling Centre",
+      "address": "11 CHEUNG YUE STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "e498c0de-1b6d-419e-997f-e85666e9f9de",
+      "nameZh": "森龍工業大廈",
+      "nameEn": "Sum Lung Industrial Building",
+      "address": "11 SUN YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "6d734840-243c-4ea5-ba37-015c49edf599",
+      "nameZh": "新業大廈",
+      "nameEn": "Summit Industrial Building",
+      "address": "9 SUN YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "280e1d03-b44b-4722-ab04-8710b03bf1bd",
+      "nameZh": "新豐工業大廈",
+      "nameEn": "Sun Fung Industrial Building",
+      "address": "8-12 MA KOK STREET TSUEN WAN",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "47a86ce5-37ea-4621-ae67-d45d9d0337b9",
+      "nameZh": "新禧大樓",
+      "nameEn": "Sun Hey Mansion",
+      "address": "74 HENNESSY ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "5a2a3f71-f4cb-4af6-8421-d634211f7bf6",
+      "nameZh": "新興工業大廈",
+      "nameEn": "Sun Hing Industrial Building",
+      "address": "46 WONG CHUK HANG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "6fddbab1-99c9-4b03-bb71-4960a9672ece",
+      "nameZh": "新基大廈",
+      "nameEn": "Sun Kai Mansion",
+      "address": "38 HENNESSY ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "9fa59b4b-966b-49c0-ae18-5733aa9dcd16",
+      "nameZh": "新成大樓",
+      "nameEn": "Sun Sing Building",
+      "address": "290 SHAU KEI WAN ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "ba87d3c6-07a3-4e71-bd1d-fe274070ef66",
+      "nameZh": "泗興工業大樓",
+      "nameEn": "Sze Hing Industrial Building",
+      "address": "37 LEE CHUNG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "26aacc27-d07c-449b-b499-3aaf59937534",
+      "nameZh": "中山紀念公園體育館",
+      "nameEn": "Sun Yat Sen Memorial Park Sports Centre",
+      "address": "18 EASTERN STREET NORTH",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "c5433d60-f011-4368-a05e-9aec55145672",
+      "nameZh": "中山紀念公園游泳池",
+      "nameEn": "Sun Yat Sen Memorial Park Swimming Pool",
+      "address": "16 EASTERN STREET NORTH",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "d9614b70-7025-467a-a4ca-4d8cde598243",
+      "nameZh": "新英工業中心",
+      "nameEn": "Sun Ying Industrial Centre",
+      "address": "9 TIN WAN CLOSE",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "a7a4d93f-ae60-48a6-b036-cbe6d4ff08b2",
+      "nameZh": "英基工業中心",
+      "nameEn": "Sungib Industrial Centre",
+      "address": "53 WONG CHUK HANG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "299fcaec-91ab-4f63-ae2b-d3250f31e78b",
+      "nameZh": "新力工業大廈",
+      "nameEn": "Sunrise Industrial Building",
+      "address": "10 HONG MAN STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "23e62fc2-fb76-4f81-9f96-51bf873065ff",
+      "nameZh": "三湘九龍灣貨運中心",
+      "nameEn": "Sunshine Kowloon Bay Cargo Centre",
+      "address": "59 TAI YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "29a3cfd4-36a8-4e46-a3e7-ee05fdb205a7",
+      "nameZh": "新藝工業大廈",
+      "nameEn": "Sunview Industrial Building",
+      "address": "3 ON YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "6e0674c7-f535-46c5-878b-e4f7fb5a1052",
+      "nameZh": "詩禮大廈",
+      "nameEn": "Sze Lai Building",
+      "address": "241-243 HENNESSY ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "98159dfe-3866-4cd7-8e67-410ecaaaea23",
+      "nameZh": "四興隆工業大廈",
+      "nameEn": "Sze Hing Loong Industrial Building",
+      "address": "44 LEE CHUNG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "8964cd47-52dc-4981-bf94-e48f1cd2d045",
+      "nameZh": "泰發大廈",
+      "nameEn": "Tai Fat Building",
+      "address": "43D KO SHING STREET",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "0979d7ad-a491-4372-8d02-d572e6aed251",
+      "nameZh": "大觀樓",
+      "nameEn": "Tai Kwun Mansion",
+      "address": "452 LOCKHART ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "abfbb23e-6a17-439d-bd11-7fb5f932b576",
+      "nameZh": "大興體育館",
+      "nameEn": "Tai Hing Sports Centre",
+      "address": "38 TSING CHUNG KOON ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "7d0e5926-4c5e-46ef-a373-a0a7b01edabf",
+      "nameZh": "太平工業中心第一座",
+      "nameEn": "Tai Ping Industrial Centre Block I",
+      "address": "57 TING KOK ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "041b5eab-9240-4562-b96b-b0de6c0027da",
+      "nameZh": "德景工業大廈",
+      "nameEn": "Tak King Industrial Building",
+      "address": "27 LEE CHUNG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "a07da408-7b93-4eb6-9b0f-bc023588deab",
+      "nameZh": "太平工業中心第二座",
+      "nameEn": "Tai Ping Industrial Centre Block II",
+      "address": "55 TING KOK ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "10a0edb1-c6da-4c6b-adfd-0dd863bdb2b0",
+      "nameZh": "太平工業中心第三座",
+      "nameEn": "Tai Ping Industrial Centre Block III",
+      "address": "53 TING KOK ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "6ecc0fcd-524c-4d1b-b6a6-2ff43c0ba4c4",
+      "nameZh": "達利廣場",
+      "nameEn": "Technology Park",
+      "address": "18 ON LAI STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "91fdf20d-3344-499c-adef-a254b16608ca",
+      "nameZh": "大埔政府合署",
+      "nameEn": "Tai Po Government Offices",
+      "address": "1 TING KOK ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "7abc627a-9f72-4547-a021-f6dcb814138c",
+      "nameZh": "大埔墟街市及熟食中心",
+      "nameEn": "Tai Po Hui Market and Cooked Food Centre",
+      "address": "8 HEUNG SZE WUI STREET",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "d0ac2427-b2df-403f-a16a-77e6915cc0d0",
+      "nameZh": "大埔體育館",
+      "nameEn": "Tai Po Sports Centre",
+      "address": "13 TING TAI ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "315d694e-012f-4fa8-86a7-6577736b08ce",
+      "nameZh": "德士古道工業中心",
+      "nameEn": "Texaco Road Industrial Centre",
+      "address": "14-22 WANG LUNG STREET TSUEN WAN",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "61dd2189-2344-4d87-a1cb-1e0fea4c5600",
+      "nameZh": "電訊一代廣場",
+      "nameEn": "TG Place",
+      "address": "10 SHING YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "68e58c6d-9d51-4a9c-8ebb-eaca0313e26b",
+      "nameZh": "太豐匯",
+      "nameEn": "The Bay Hub",
+      "address": "17 KAI CHEUNG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "70fef6ca-f36d-4c40-a5d5-b9ea5d4ebb50",
+      "nameZh": "",
+      "nameEn": "The Austine Place",
+      "address": "38 KWUN CHUNG STREET",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "b0e1055f-9bf6-449e-85d8-18a334b460c1",
+      "nameZh": "香港佛教醫院D座",
+      "nameEn": "The Hong Kong Buddhist Hospital Block D",
+      "address": "10 HENG LAM STREET",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "510e2966-3b91-4d38-907a-eacc1a59c6e3",
+      "nameZh": "",
+      "nameEn": "The Cameron",
+      "address": "33 CAMERON ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "b7536c97-eed6-4d1f-84b7-2fa09a98ea49",
+      "nameZh": "天際中心",
+      "nameEn": "The Galaxy",
+      "address": "313 CASTLE PEAK ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "b0c9f4a3-65a6-4a48-a63c-77ac0049fafc",
+      "nameZh": "中環中心",
+      "nameEn": "The Center",
+      "address": "99 QUEEN'S ROAD CENTRAL",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "20b8a8ad-c47f-4b16-b706-bf3e8ddaa56f",
+      "nameZh": "創匯國際中心",
+      "nameEn": "The Globe",
+      "address": "79 WING HONG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "e93a12d0-ba09-4ce4-babd-c89716065aa4",
+      "nameZh": "",
+      "nameEn": "W212",
+      "address": "212 TEXACO ROAD TSUEN WAN",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "ce1e490b-7bd7-4739-a6d1-bd3b90c1365d",
+      "nameZh": "香港佛教醫院",
+      "nameEn": "The Hong Kong Buddhist Hospital",
+      "address": "10 HENG LAM STREET",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "3f4f2ab0-b02a-418f-b2bf-f90400a57867",
+      "nameZh": "九龍酒店",
+      "nameEn": "The Kowloon Hotel",
+      "address": "19 NATHAN ROAD",
+      "category": "hotel",
+      "network": false
+    },
+    {
+      "venueId": "f2a471ce-00d8-4181-9bf7-7205d24175ce",
+      "nameZh": "香港中文大學賽馬會公共衞生及基層醫療學院",
+      "nameEn": "The Jockey Club School of Public Health and Primary Care CUHK",
+      "address": "30-32 NGAN SHING STREET SHA TIN",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "98c473d9-9b9d-461f-b856-3b1a15ce2754",
+      "nameZh": "賽馬會屯門蝴蝶灣體育館",
+      "nameEn": "The Jockey Club Tuen Mun Butterfly Beach Sports Centre",
+      "address": "11 WU SHAN ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "68a77557-68ac-434e-8b9f-e3c357f00937",
+      "nameZh": "海濱匯",
+      "nameEn": "The Quayside",
+      "address": "77 HOI BUN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "9679db81-20f6-4583-8cc6-c2ac3fce9821",
+      "nameZh": "天鑽",
+      "nameEn": "The Regent",
+      "address": "8 SHAN TONG ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "17ae2d1c-8d08-4a4c-996e-c205944c11fa",
+      "nameZh": "虹方",
+      "nameEn": "The Rainbow",
+      "address": "22 WANG YIP STREET SOUTH",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "85278f1c-a729-4e94-9e0c-28ec75b7e680",
+      "nameZh": "星星中心",
+      "nameEn": "The Star",
+      "address": "18 YIP SHING STREET KWAI CHUNG",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "09be1e10-77c3-4426-a430-3c8b9be0614b",
+      "nameZh": "蔚林第一座",
+      "nameEn": "The Woodside Tower 1",
+      "address": "512 CASTLE PEAK ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "da011dff-4fb1-4925-9f4b-694de32826be",
+      "nameZh": "蔚林第五座",
+      "nameEn": "The Woodside Tower 5",
+      "address": "512 CASTLE PEAK ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "e66ef373-298c-4131-9e43-f26b921b40c4",
+      "nameZh": "荃灣西約體育館",
+      "nameEn": "Tsuen Wan West Sports Centre",
+      "address": "68 HOI ON ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "9e4abd95-9139-4abc-b265-10082188c262",
+      "nameZh": "天暉路體育館及天暉路社區會堂",
+      "nameEn": "Tin Fai Road Sports Centre and Tin Fai Road Community Hall",
+      "address": "63 TIN SHUI ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "8c242e9f-6e79-4adb-ac81-daf44100fde2",
+      "nameZh": "天豐工業大廈",
+      "nameEn": "Tin Fung Industrial Mansion",
+      "address": "63 WONG CHUK HANG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "2bd4ecfd-ead3-4385-b08f-276066df5aea",
+      "nameZh": "天瑞體育館",
+      "nameEn": "Tin Shui Sports Centre",
+      "address": "7 TIN SHUI ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "3fc90041-0ee1-4411-97bd-5f11b6f948c4",
+      "nameZh": "天水圍（天業路）家庭醫學綜合中心",
+      "nameEn": "Tin Shui Wai (Tin Yip Road) Family Medicine Integrated Centre",
+      "address": "3 TIN YIP ROAD TIN SHUI WAI",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "ab442276-2daf-48de-a290-92d816b76de3",
+      "nameZh": "天水圍體育館",
+      "nameEn": "Tin Shui Wai Sports Centre",
+      "address": "1 Tin Pak Road, Tin Shui Wai, Yuen Long, New Territories",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "ce32ebc3-c3cf-4b8a-925e-1d76ea5c567f",
+      "nameZh": "ＴＭＬ廣場",
+      "nameEn": "TML Tower",
+      "address": "3 HOI SHING ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "33d36445-2c0a-4dae-b7d6-6242d5f1388f",
+      "nameZh": "通利大廈",
+      "nameEn": "Tung Lee Building",
+      "address": "1043 TUNG CHAU WEST STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "e82ec75f-5b51-48a6-bfe0-c4f039e58420",
+      "nameZh": "土瓜灣市政大廈暨政府合署",
+      "nameEn": "To Kwa Wan Market and Government Offices",
+      "address": "165 MA TAU WAI ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "3de6764f-f7a0-4978-b8eb-bc2d0a7d12e0",
+      "nameZh": "東南工廠大廈及聯明興工廠大廈",
+      "nameEn": "Tung Nam Factory Building and Luen Ming Hing Factory Building",
+      "address": "40 MA TAU KOK ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "52e48e86-0a05-4db9-9dda-f5de5dd2bcc5",
+      "nameZh": "時信中心",
+      "nameEn": "Trust Centre",
+      "address": "912 CHEUNG SHA WAN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "5bcd76ed-f757-43ff-a625-db871955178c",
+      "nameZh": "土瓜灣體育館",
+      "nameEn": "To Kwa Wan Sports Centre",
+      "address": "66 HA HEUNG ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "75437500-7c6b-40f9-82d8-14861cd9fe73",
+      "nameZh": "東華三院黃大仙醫院",
+      "nameEn": "Tung Wah Group of Hospitals Wong Tai Sin Hospital",
+      "address": "124 SHATIN PASS ROAD",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "25a6a73a-ae6b-48bb-8ea5-3c3f9738b69b",
+      "nameZh": "青衣市政大廈",
+      "nameEn": "Tsing Yi Municipal Services Building",
+      "address": "38 TSING LUK STREET",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "83c08911-281e-4376-9f9f-12463ad54926",
+      "nameZh": "青衣西南體育館",
+      "nameEn": "Tsing Yi Southwest Sports Centre",
+      "address": "70 CHUNG MEI ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "73781d50-e171-4155-8fda-997b7d1d7308",
+      "nameZh": "青衣市區家庭醫學診所",
+      "nameEn": "Tsing Yi Town Family Medicine Clinic",
+      "address": "21 TSING LUK STREET",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "53d83f75-4dfa-4146-b90a-3b64ab4a45cd",
+      "nameZh": "雅蘭中心二期",
+      "nameEn": "Two Grand Tower",
+      "address": "625 NATHAN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "b496cb15-700e-4132-b8b8-93adca93b05f",
+      "nameZh": "荃景圍體育館",
+      "nameEn": "Tsuen King Circuit Sports Centre",
+      "address": "38 Mei Wan Street, Tsuen Wan, N.T.",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "76c12a58-59e9-409c-8bbe-c6d89cc97a54",
+      "nameZh": "荃興工業大廈",
+      "nameEn": "Tsuen Hing Factory Building",
+      "address": "36-40 FUI YIU KOK STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "917eae48-71d1-4a44-bae2-b86b6ddc2055",
+      "nameZh": "荃灣政府合署",
+      "nameEn": "Tsuen Wan Government Offices",
+      "address": "38 SAI LAU KOK ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "69a313f8-9a53-4936-99fe-bd509753d24a",
+      "nameZh": "荃灣工業大廈",
+      "nameEn": "Tsuen Wan Industrial Building",
+      "address": "59-71 WANG LUNG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "9e82e2fe-029e-434d-bc10-146e27e91f0d",
+      "nameZh": "荃灣多層停車場大廈",
+      "nameEn": "Tsuen Wan Multi-storey Carpark Building",
+      "address": "174-208 CASTLE PEAK ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "e35f0547-8c62-432e-bce4-75c045ac493d",
+      "nameZh": "荃灣工業中心",
+      "nameEn": "Tsuen Wan Industrial Centre",
+      "address": "220-248 TEXACO ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "8836f735-9c4a-4d9e-b609-dd480d0fe4a9",
+      "nameZh": "荃灣體育館",
+      "nameEn": "Tsuen Wan Sports Centre",
+      "address": "53 WING SHUN STREET",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "73b593dd-cf1a-40e5-ade0-59d07782aee3",
+      "nameZh": "晉美工業大廈",
+      "nameEn": "Tsun Mee Industrial Building",
+      "address": "8 WANG YIP STREET EAST",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "3888753b-c0af-4509-aa0e-4aff4d63cbc2",
+      "nameZh": "屯門政府合署",
+      "nameEn": "Tuen Mun Government Offices",
+      "address": "1 TUEN HI ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "6174f786-a3b9-4a9e-b896-1fa8f7fe9ef3",
+      "nameZh": "駿業熟食市場",
+      "nameEn": "Tsun Yip Cooked Food Market",
+      "address": "67 TSUN YIP STREET",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "c2f951aa-c6bd-4ed7-a2f3-24d59ad41eab",
+      "nameZh": "通州街公園壁球中心",
+      "nameEn": "Tung Chau Street Park Squash Centre",
+      "address": "163 TUNG CHAU STREET",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "a410c5b3-b71b-4c28-876d-6d55f6aef328",
+      "nameZh": "同昌商業大廈",
+      "nameEn": "Tung Chiong Commercial Building",
+      "address": "221 NATHAN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "9aaa57da-ce6f-41e2-9227-956386d2554e",
+      "nameZh": "東祥工廠大廈",
+      "nameEn": "Tung Chong Factory Building",
+      "address": "653 KING'S ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "f78bb4cd-42d2-4009-85de-004d5095cbbb",
+      "nameZh": "東涌市政大樓",
+      "nameEn": "Tung Chung Municipal Services Building",
+      "address": "39 MAN TUNG ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "809ada84-dcce-4429-b574-67eb371f31ce",
+      "nameZh": "東建工廠大廈",
+      "nameEn": "Tung Kin Factory Building",
+      "address": "196 TSAT TSZ MUI ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "cfa3871a-bc8c-42d6-b291-494322cdc5ef",
+      "nameZh": "東方大廈",
+      "nameEn": "Tung Fong Building",
+      "address": "153-155 JOHNSTON ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "9827dc54-a962-48fb-aa33-4b4d43aab7a0",
+      "nameZh": "海濱廣場二座",
+      "nameEn": "Two Harbourfront",
+      "address": "22 TAK FUNG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "2edd70e6-bcc0-4c18-a2f3-050158ff263b",
+      "nameZh": "",
+      "nameEn": "UML Tower",
+      "address": "42-44 FUI YIU KOK STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "54fa7e2a-2f1a-4700-882b-6073a0fa7e27",
+      "nameZh": "元州街市政大廈",
+      "nameEn": "Un Chau Street Municipal Services Building",
+      "address": "59 UN CHAU STREET",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "4c2f9107-87ff-48f8-836b-98c4f4926d8e",
+      "nameZh": "協發工商大廈",
+      "nameEn": "Unify Commercial-Industrial Building",
+      "address": "31 TAI YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "6a9fb891-c2bf-413c-9ca7-c93431c983dc",
+      "nameZh": "聯合工業大廈",
+      "nameEn": "Union Industrial Building",
+      "address": "48 WONG CHUK HANG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "b893bbad-21c6-4c7a-9fbf-43173e631813",
+      "nameZh": "時采中心",
+      "nameEn": "Vogue Centre",
+      "address": "696 CASTLE PEAK ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "63b846f4-5d8e-40e1-bf31-8ded1009b412",
+      "nameZh": "協興工業大廈",
+      "nameEn": "Unison Industrial Building",
+      "address": "7 SUN YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "cf9d1409-0c13-4916-970a-0b6279c3930e",
+      "nameZh": "基督教聯合醫院陳國本大樓",
+      "nameEn": "United Christian Hospital Chen Kou Bun Building",
+      "address": "130 HIP WO STREET",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "6a123f6d-8caa-4be5-9718-db4c84c47206",
+      "nameZh": "基督教聯合醫院",
+      "nameEn": "United Christian Hospital",
+      "address": "130 HIP WO STREET",
+      "category": "healthcarefacility",
+      "network": false
+    },
+    {
+      "venueId": "44c251ca-f906-4df3-a5d2-175a493d9e4d",
+      "nameZh": "合群商業大廈",
+      "nameEn": "United Commercial Building",
+      "address": "449 HENNESSY ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "568db52f-aecb-4086-90af-8f2a4586780d",
+      "nameZh": "聯益工業大廈",
+      "nameEn": "United Industrial Building",
+      "address": "50 HEUNG YIP ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "15f6a609-d6bd-49df-b953-cdea8e987e6b",
+      "nameZh": "聯僑廣場",
+      "nameEn": "United Overseas Plaza",
+      "address": "11 LAI YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "14f3c78b-786c-4487-9709-468dc91f619b",
+      "nameZh": "",
+      "nameEn": "W LUXE",
+      "address": "5 ON YIU STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "b277dfcd-3818-4c19-a5dc-f6964835bf52",
+      "nameZh": "尚居生活",
+      "nameEn": "Upper Living",
+      "address": "165 HOI BUN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "68b996db-af64-425d-812b-b8cd5969bf8e",
+      "nameZh": "勝利工廠大廈",
+      "nameEn": "Victory Factory Building",
+      "address": "16 WONG CHUK HANG ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "e81ab528-6080-4093-abaa-ab6dfac0a69b",
+      "nameZh": "華基工業大廈",
+      "nameEn": "Vigor Industrial Building",
+      "address": "49-53 TA CHUEN PING STREET KWAI CHUNG",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "b4bc50d9-57e3-4987-9a9c-01eba74e4666",
+      "nameZh": "華興工業大廈",
+      "nameEn": "Wah Hing Industrial Building",
+      "address": "2-6 MA KOK STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "7e812b07-5110-4bad-9e19-e9ddc7e4905f",
+      "nameZh": "華興工業大廈",
+      "nameEn": "Wah Hing Industrial Mansions",
+      "address": "36 TAI YAU STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "9ae857c4-0b43-444b-8e25-8b4ae77bfef0",
+      "nameZh": "華隆工業大廈",
+      "nameEn": "Wah Lung Industrial Building",
+      "address": "49-53 WANG LUNG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "e9edb39d-6d8b-4ce8-825d-4e748a05820d",
+      "nameZh": "華盛中心",
+      "nameEn": "Wah Shing Centre",
+      "address": "5 FUNG YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "25e363e0-a1e5-4410-a742-89c7a40bcdd1",
+      "nameZh": "蕙荃體育館",
+      "nameEn": "Wai Tsuen Sports Centre",
+      "address": "6 MIU KONG STREET",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "5dd081ef-530f-4574-9e42-97f0638d9296",
+      "nameZh": "宏龍工業大廈",
+      "nameEn": "Wang Lung Industrial Building",
+      "address": "48-56 WANG LUNG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "ce591a36-35e3-4cc9-a0d5-a21662e246ad",
+      "nameZh": "西港都會中心",
+      "nameEn": "West Gate Tower",
+      "address": "7 WING HONG STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "28d640c0-921a-4203-b46d-fc77b09d3848",
+      "nameZh": "宏業工貿中心",
+      "nameEn": "Wang Yip Centre",
+      "address": "18 WANG YIP STREET EAST",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "8b062e56-d6f4-4f34-b0e3-e2719da489c4",
+      "nameZh": "宏業工業大廈",
+      "nameEn": "Wang Yip Industrial Building",
+      "address": "50 ANCHOR STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "12c75597-84df-4f97-89a8-eab059bc55db",
+      "nameZh": "和益中心",
+      "nameEn": "Wardley Centre",
+      "address": "9 PRAT AVENUE",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "797fc2c4-b1e9-48c1-80ad-217dfbdbd415",
+      "nameZh": "榮發工業大廈",
+      "nameEn": "Wing Fat Industrial Building",
+      "address": "12 WANG TAI ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "dd34aace-046b-4921-a98b-b3353e83d42b",
+      "nameZh": "水務署九龍東區大樓",
+      "nameEn": "Water Supplies Department Kowloon East Regional Building",
+      "address": "11 TAI YIP LANE",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "2a918273-0bc6-476e-b874-3facadaf3a81",
+      "nameZh": "富裕中心",
+      "nameEn": "Wealthy Plaza",
+      "address": "138 SHAU KEI WAN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "b18ac9e5-241c-4a25-8a03-e35a244f67cb",
+      "nameZh": "琪恒中心",
+      "nameEn": "Win Century Centre",
+      "address": "2A MONG KOK ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "1273aca6-5427-48a6-ab8b-a0f5d44d9649",
+      "nameZh": "會德豐大廈",
+      "nameEn": "Wheelock House",
+      "address": "20 PEDDER STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "a1314530-192e-41eb-9658-1d6eec2461f5",
+      "nameZh": "盈豐商業大廈",
+      "nameEn": "Winfield Commercial Building",
+      "address": "6 PRAT AVENUE",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "a4825b3d-8e73-4f4f-901d-6178fee9e620",
+      "nameZh": "榮昌工業大廈",
+      "nameEn": "Wing Cheung Industrial Building",
+      "address": "109 HOW MING STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "d4c77569-124c-48d3-8588-72fa18b23131",
+      "nameZh": "榮興工業大廈",
+      "nameEn": "Wing Hing Industrial Building",
+      "address": "83-93 CHAI WAN KOK STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "98a19277-d4c6-4586-9598-171580ca8945",
+      "nameZh": "華富工貿中心",
+      "nameEn": "Winful Center",
+      "address": "30 SHING YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "e8048eaf-20b8-49c1-9fe5-7be7b3eda0ac",
+      "nameZh": "永安中心",
+      "nameEn": "Wing On Centre",
+      "address": "110 CONNAUGHT ROAD CENTRAL",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "3cba8442-159b-46cd-b0d9-98c217a6425b",
+      "nameZh": "永泰中心",
+      "nameEn": "Wing Tai Centre",
+      "address": "12 HING YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "ca055f28-72ab-441d-815b-744b30c27084",
+      "nameZh": "榮山工業大廈",
+      "nameEn": "Wing Shan Industrial Building",
+      "address": "428 CHA KWO LING ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "9f18f0e3-c7fb-4396-89de-bed011a450e9",
+      "nameZh": "榮華工業大廈",
+      "nameEn": "Wing Wah Industrial Building",
+      "address": "677 KING'S ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "1e9ab5e8-06b9-40aa-a782-715f32c8541b",
+      "nameZh": "和興體育館",
+      "nameEn": "Wo Hing Sports Centre",
+      "address": "8 WO MING LANE",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "a492e9eb-2a50-4f5b-acec-882dab690a76",
+      "nameZh": "黃竹坑體育館",
+      "nameEn": "Wong Chuk Hang Sports Centre",
+      "address": "168 WONG CHUK HANG ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "7ec1f49d-5c1f-47a1-a535-ace02321063c",
+      "nameZh": "和富大廈",
+      "nameEn": "Wofoo Building",
+      "address": "204-210 TEXACO ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "4b8d8ce2-da5e-4369-a635-7f5243619676",
+      "nameZh": "王子大廈",
+      "nameEn": "Wong Tze Building",
+      "address": "71 HOI YUEN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "dc9f87d8-c0c2-4540-b2d3-7f039b1a01a0",
+      "nameZh": "旺景工業大廈",
+      "nameEn": "Wong King Industrial Building",
+      "address": "2 TAI YAU STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "d273f118-504a-4c9f-8f0d-700353244ac7",
+      "nameZh": "華邦商業中心",
+      "nameEn": "Workingbond Commercial Centre",
+      "address": "162 PRINCE EDWARD ROAD WEST",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "816784ce-08f0-4e90-9bc3-42bda8f1c287",
+      "nameZh": "世貿大樓",
+      "nameEn": "World Interests Building",
+      "address": "8 TSUN YIP LANE",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "9fe97dbc-b337-46bc-9961-38108ebbfe9c",
+      "nameZh": "豐貿廣場",
+      "nameEn": "World Trade Square",
+      "address": "21 ON LOK MUN STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "911fe169-eb7e-4156-a12d-99e462b5cf1b",
+      "nameZh": "環球大廈",
+      "nameEn": "World-wide House",
+      "address": "19 DES VOEUX ROAD CENTRAL",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "5b14bc7a-1058-41ac-a9fa-8d9bd1316570",
+      "nameZh": "恩福中心",
+      "nameEn": "Yan Fook Centre",
+      "address": "789 CHEUNG SHA WAN ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "f5a76b83-2882-4ac1-8aad-1e647c940d1e",
+      "nameZh": "陽安大廈",
+      "nameEn": "Yeung On Building",
+      "address": "50-54 SHAU KEI WAN ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "d15e869a-6033-4cdc-b65c-e3c8a325b4a4",
+      "nameZh": "楊屋道市政大廈",
+      "nameEn": "Yeung Uk Road Municipal Services Building",
+      "address": "45 YEUNG UK ROAD",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "c9340cb0-e494-4f53-95a8-df8bdc16f7c9",
+      "nameZh": "楊耀松第七工業大廈",
+      "nameEn": "Yeung Yiu Chung No.7 Industrial Building",
+      "address": "2 FUNG YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "10b07ec2-770c-47a0-b7c4-2fbaedfcd2ce",
+      "nameZh": "楊耀松第八工業大廈",
+      "nameEn": "Yeung Yiu Chung No.8 Industrial Building",
+      "address": "20 WANG HOI ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "7fb5d114-5c43-4d8d-870b-db22d93b56fb",
+      "nameZh": "恩浩國際中心",
+      "nameEn": "YHC Tower",
+      "address": "1 SHEUNG YUET ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "0e25f572-5e5c-445f-ad28-9f34c96aa226",
+      "nameZh": "益高工業大廈",
+      "nameEn": "Yiko Industrial Building",
+      "address": "10 KA YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "779b2a4a-92a0-4524-8ec5-62e621ad59b7",
+      "nameZh": "英發新樓",
+      "nameEn": "Ying Fat House",
+      "address": "2 BURROWS STREET",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "55b3b17c-9453-4aa6-9170-dbcf3731d40a",
+      "nameZh": "英京大廈",
+      "nameEn": "Ying King Mansion",
+      "address": "192 HENNESSY ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "fe09b0e0-0798-451b-97d0-18ba622b4d58",
+      "nameZh": "英利大廈",
+      "nameEn": "Ying Lee Building",
+      "address": "323-325 HENNESSY ROAD",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "76685106-8aec-428b-a129-21fcd0c68842",
+      "nameZh": "業昌中心",
+      "nameEn": "Yip Cheung Centre",
+      "address": "10 FUNG YIP STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "99342462-dd0f-4a43-9a33-1cf3f0c3bdbc",
+      "nameZh": "業運工業大廈",
+      "nameEn": "Yip Win Factory Building",
+      "address": "10 TSUN YIP LANE",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "cbfad728-de2e-48a0-8e5c-c936acbb1eab",
+      "nameZh": "耀基工廠大廈",
+      "nameEn": "Yiuga Factory Building",
+      "address": "62 VICTORIA ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "a7bfc99d-8b67-4ce3-a3e0-369abe7e44a3",
+      "nameZh": "香港基督教青年會（港青）",
+      "nameEn": "YMCA of Hong Kong",
+      "address": "41 SALISBURY ROAD",
+      "category": "hotel",
+      "network": false
+    },
+    {
+      "venueId": "b2aee058-3913-43a2-a496-eb4f3666a834",
+      "nameZh": "源發工業大廈",
+      "nameEn": "Yuen Fat Industrial Building",
+      "address": "25 WANG CHIU ROAD",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "872ffffe-d194-4375-862e-a21100d40798",
+      "nameZh": "元朗物流中心",
+      "nameEn": "Yuen Long Logistics Centre",
+      "address": "19 TAK YIP STREET YUEN LONG",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "b1941e64-e1ee-4244-9297-984d43afd6cf",
+      "nameZh": "元朗貿易中心",
+      "nameEn": "Yuen Long Trading Centre",
+      "address": "No. 33, Wang Yip Street West",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "d2ddf915-af92-4f96-9313-5392d778bdf7",
+      "nameZh": "源禾路體育館",
+      "nameEn": "Yuen Wo Road Sports Centre",
+      "address": "8 YUEN WO ROAD",
+      "category": "stadium",
+      "network": false
+    },
+    {
+      "venueId": "55520e2e-1ba0-4450-a5b4-6e3a8fbb2691",
+      "nameZh": "毓光工業大廈",
+      "nameEn": "Yuet Kwong Industrial Building",
+      "address": "34 FUI YIU KOK STREET",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "7611088f-9a6e-4bc0-8e55-595bba73d65c",
+      "nameZh": "福康工業大廈",
+      "nameEn": "Fook Hong Industrial Building",
+      "address": "Sheung Yuet Road, Kowloon Bay",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "88afc3c2-6e63-4456-a29b-378fca459c13",
+      "nameZh": "富利廣場",
+      "nameEn": "Futura Plaza",
+      "address": "How Ming Street, Kwun Tong",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "75b6b472-224f-4d3e-a49a-66ba2d2c42bb",
+      "nameZh": "啟匯平台",
+      "nameEn": "Harbourside HQ Podium",
+      "address": "Lam Chak Street, Kowloon Bay",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "c3580187-54a2-4844-9a5e-d19c1ff38c8e",
+      "nameZh": "",
+      "nameEn": "Manhattan Place",
+      "address": "Wang Tai Road, Kowloon Bay",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "3effdac4-e456-42e7-9b3d-25941cff9b30",
+      "nameZh": "南豐商業中心",
+      "nameEn": "Nan Fung Commercial Centre",
+      "address": "Lam Lok Street, Kowloon Bay",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "b3dd37cf-85ad-40cb-a08e-0769e8b490ce",
+      "nameZh": "",
+      "nameEn": "ONE BAY EAST",
+      "address": "HOI BUN ROAD, KWUN TONG",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "fc60e842-9b6a-43e7-b673-d3d96d887490",
+      "nameZh": "保良局何壽南小學",
+      "nameEn": "Po Leung Kuk Stanley Ho Sau Nan Primary School",
+      "address": "11 MUK HUNG STREET",
+      "category": "governmentfacility",
+      "network": false
+    },
+    {
+      "venueId": "aafe1203-e0f3-4496-8371-ada76f86800b",
+      "nameZh": "柏秀中心平台",
+      "nameEn": "Po Shau Centre Podium",
+      "address": "How Ming Street, Kwun Tong",
+      "category": "businesscampus",
+      "network": false
+    },
+    {
+      "venueId": "e2753c75-d19b-495d-af05-4a406ec4b898",
+      "nameZh": "德福花園M1座",
+      "nameEn": "Telford Gardens Block M1",
+      "address": "Wai Yip Street, Kowloon Bay",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "5d434a73-3e09-4475-9e2d-525c38e842de",
+      "nameZh": "德福花園M2座",
+      "nameEn": "Telford Gardens Block M2",
+      "address": "Wai Yip Street, Kowloon Bay",
+      "category": "resort",
+      "network": false
+    },
+    {
+      "venueId": "1aa5dea2-db49-4a17-bd23-5086eedd6486",
+      "nameZh": "同利工業大廈",
+      "nameEn": "Tung Lee Industrial Building",
+      "address": "Lai Yip Street",
+      "category": "businesscampus",
+      "network": false
     }
   ],
   "outdoorPlaces": [

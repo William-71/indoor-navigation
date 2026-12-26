@@ -33,8 +33,25 @@ assert(catalog.indoorVenues.some((venue) => venue.nameZh === "都會廣場"), "c
 assert(catalog.indoorVenues.some((venue) => venue.nameZh === "屯門中央廣場"), "catalog includes Tuen Mun Central Square");
 assert(catalog.indoorVenues.some((venue) => venue.nameZh === "名城"), "catalog includes Festival City");
 assert(catalog.indoorVenues.some((venue) => venue.nameZh === "譽．港灣"), "catalog includes the Lands name for Mikiki");
-assert(!catalog.indoorVenues.some((venue) => /太古城中心|又一城|圓方|奧海城|新城市廣場/.test(`${venue.nameZh} ${venue.nameEn}`)), "malls absent from the Lands indoor list are not added");
+assert(!catalog.indoorVenues.some((venue) => /太古城中心|又一城|圓方|奧海城|新城市廣場/.test(`${venue.nameZh} ${venue.nameEn}`)), "malls absent from the Lands indoor list are not added as indoor units");
+for (const [file, name] of [
+  ["cityplaza.json", "太古城中心"],
+  ["times-square.json", "時代廣場"],
+  ["new-town-plaza.json", "新城市廣場"],
+  ["festival-walk.json", "又一城"],
+  ["elements.json", "圓方"],
+  ["olympian-city.json", "奧海城"],
+  ["whampoa.json", "黃埔"],
+]) {
+  const graph = JSON.parse(fs.readFileSync(path.join(root, "public/data", file), "utf8"));
+  assert(graph.venue.nameZh === name, `${name} path graph keeps the mall name`);
+  assert(graph.nodes.length > 1 && graph.edges.length > 0, `${name} path graph keeps the source segments`);
+  assert(!graph.units.some((unit) => unit.unitNumber), `${name} paths do not invent shop numbers`);
+}
 assert(catalog.indoorVenues.every((venue) => venue.nameZh || venue.nameEn), "every catalog venue keeps a source name");
+assert(catalog.indoorVenues.some((venue) => venue.nameZh === "中環廣場"), "catalog includes Central Plaza");
+assert(catalog.indoorVenues.some((venue) => venue.nameZh === "富利廣場"), "catalog includes Futura Plaza so the page can say its units cannot be walked");
+assert(catalog.indoorVenues.filter((venue) => venue.nameZh === "恒成大廈").length === 2, "two Lands venues share the name 恒成大廈");
 assert(!catalog.indoorVenues.some((venue) => /海港城|Harbour City/i.test(`${venue.nameZh} ${venue.nameEn}`)), "Harbour City is not in the Lands shopping list");
 assert(harbour.venue.nameZh === "海港城", "Harbour City graph keeps the mall name");
 assert(harbour.floors.map((floor) => floor.labelZh).join(",") === "地下,1樓,2樓,3樓", "Harbour City paths only name the floors present in the pedestrian network");
@@ -112,5 +129,24 @@ assert(pekingRoute.ok, pekingRoute.message || "Peking Garden route should follow
 const harbourMissing = understand(harbour, "去 Gucci");
 assert(!harbourMissing.ok, "a shop far from the mapped path is not invented");
 assert((harbourMissing.message || "").includes("Gucci"), "missing Harbour City shop is named");
+
+for (const [file, query] of [
+  ["cityplaza.json", "我在地下 誠品書店 the eslite bookstore附近，去地下 扶手電梯 E1"],
+  ["times-square.json", "我在地庫一層 扶手電梯 E1附近，去地庫一層 樓梯 S1"],
+  ["new-town-plaza.json", "我在2樓 扶手電梯 E1附近，去2樓 扶手電梯 E2"],
+  ["festival-walk.json", "我在低層地下一樓 Apple Store附近，去低層地下一樓 麥當勞 McDonald's"],
+  ["elements.json", "我在圓方地下附近，去地下 九龍站總站 Kowloon Station Terminus · OSM 10797096818"],
+  ["olympian-city.json", "我在高層地下 Moshi Ron附近，去高層地下 The Korner"],
+  ["whampoa.json", "我在1樓 茶木 TeaWood附近，去1樓 升降機 L1"],
+]) {
+  const graph = JSON.parse(fs.readFileSync(path.join(root, "public/data", file), "utf8"));
+  const trip = understand(graph, query);
+  assert(trip.ok, trip.message || query);
+  const route = planRoute(buildIndex(graph), trip.start.place.nodeId, trip.dest.place.nodeId, [], {
+    start: trip.start.place.label,
+    end: trip.dest.place.label,
+  });
+  assert(route.ok, route.message || query);
+}
 
 console.log("venue tests passed");

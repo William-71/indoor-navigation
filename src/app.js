@@ -519,6 +519,13 @@ function prebuiltPath(name) {
   if (["淘大商場", "淘大", "amoyplaza", "amoy"].includes(key)) return "./public/data/amoy-plaza.json";
   if (["海趣坊", "oceanwalk"].includes(key)) return "./public/data/ocean-walk.json";
   if (["海港城", "harbourcity", "harborcity"].includes(key)) return "./public/data/harbour-city.json";
+  if (["太古城中心", "cityplaza"].includes(key)) return "./public/data/cityplaza.json";
+  if (["時代廣場", "timessquare"].includes(key)) return "./public/data/times-square.json";
+  if (["新城市廣場", "新城市廣場第三期", "newtownplaza"].includes(key)) return "./public/data/new-town-plaza.json";
+  if (["又一城", "festivalwalk"].includes(key)) return "./public/data/festival-walk.json";
+  if (["圓方", "elements"].includes(key)) return "./public/data/elements.json";
+  if (["奧海城", "olympiancity"].includes(key)) return "./public/data/olympian-city.json";
+  if (["黃埔", "黃埔天地", "黃埔廣場", "whampoa"].includes(key)) return "./public/data/whampoa.json";
   return null;
 }
 
@@ -526,14 +533,18 @@ function venueKeys(venue) {
   return [venue.nameZh, venue.nameEn].map(normalizeName).filter(Boolean);
 }
 
-function findCatalogVenue(name) {
+function findCatalogVenues(name) {
   const key = normalizeName(name);
-  if (!key || !state.catalog) return null;
+  if (!key || !state.catalog) return [];
   const venues = state.catalog.indoorVenues || [];
-  const exact = venues.find((venue) => venueKeys(venue).includes(key));
-  if (exact) return exact;
-  const partial = venues.filter((venue) => venueKeys(venue).some((label) => label.startsWith(key) || key.startsWith(label)));
-  return partial.length === 1 ? partial[0] : null;
+  const exact = venues.filter((venue) => venueKeys(venue).includes(key));
+  if (exact.length) return exact;
+  return venues.filter((venue) => venueKeys(venue).some((label) => label.startsWith(key) || key.startsWith(label)));
+}
+
+function findCatalogVenue(name) {
+  const matches = findCatalogVenues(name);
+  return matches.length === 1 ? matches[0] : null;
 }
 
 function findOutdoorPlace(name) {
@@ -548,6 +559,13 @@ function examplesFor(venue) {
   if (venue?.venue?.nameZh === "海港城") {
     return ["我在地下 Hermès 附近，去地下 Van Cleef & Arpels", "我在3樓北京樓附近，去3樓 星光行扶手電梯 E22", "去 Gucci", "去洗手間"];
   }
+  if (venue?.venue?.nameZh === "太古城中心") return ["我在地下 誠品書店 the eslite bookstore附近，去地下 扶手電梯 E1"];
+  if (venue?.venue?.nameZh === "時代廣場") return ["我在地庫一層 扶手電梯 E1附近，去地庫一層 樓梯 S1"];
+  if (venue?.venue?.nameZh === "新城市廣場") return ["我在2樓 扶手電梯 E1附近，去2樓 扶手電梯 E2"];
+  if (venue?.venue?.nameZh === "又一城") return ["我在低層地下一樓 Apple Store附近，去低層地下一樓 麥當勞 McDonald's"];
+  if (venue?.venue?.nameZh === "圓方") return ["我在圓方地下附近，去地下 九龍站總站 Kowloon Station Terminus · OSM 10797096818"];
+  if (venue?.venue?.nameZh === "奧海城") return ["我在高層地下 Moshi Ron附近，去高層地下 The Korner"];
+  if (venue?.venue?.nameZh === "黃埔") return ["我在1樓 茶木 TeaWood附近，去1樓 升降機 L1"];
   if (venue?.venue?.nameZh === "淘大商場") return EXAMPLES;
   return ["去洗手間", "我在入口附近", "去升降機"];
 }
@@ -691,7 +709,9 @@ async function loadNamedPlace(name) {
         ? "淘大商場用地政總署三維室內地圖。公開資料沒有商戶名稱、真實車位編號、課室、教師目錄或即時維修。示範車位、示範上車點和示範課室都已標明。可以說舖號，也可以說附近的洗手間或升降機。路線預設升降機和扶手電梯可用，請以現場指示為準。"
         : name === "海港城"
           ? "海港城用地政總署三維行人道路網。圖上畫的是已測路徑，不是商舖輪廓。室內路徑目前只有地下至3樓。地下也畫了商場附近的廣東道和海防道。OpenStreetMap 點只有在標了一個樓層、而且距離路徑 12 米內，才會放到圖上，例如地下 Van Cleef & Arpels、地下 Piaget 和3樓北京樓。路徑別名裏的星光行、港威商場和奧麗香港酒店行人道也可以用來定位。Gucci、Chanel 等 OpenStreetMap 點離路徑太遠，所以沒有放上圖。沒有樓層的商戶點也不能定位。商場內的地下路徑並未全部相連。如果來源資料裏的室外行人道比較短，路線會走那段街，不會改走沒有畫出來的室內通道。沒有即時狀態。"
-          : "海趣坊用地政總署三維室內地圖。公開圖沒有舖號，但有單位名稱和佔用點，例如萬寧、麥當勞。這些名稱不是即時商戶狀態。圖上沒有出口。路線由單位位置推算，不是官方路徑網。";
+          : name === "海趣坊"
+            ? "海趣坊用地政總署三維室內地圖。公開圖沒有舖號，但有單位名稱和佔用點，例如萬寧、麥當勞。這些名稱不是即時商戶狀態。圖上沒有出口。路線由單位位置推算，不是官方路徑網。"
+            : `${name} 不在地政總署三維室內地圖的場地名單裏。頁面改用地政總署三維行人道路網。${venue.venue.graphNote} OpenStreetMap 點只有在標了一個樓層、而且距離路徑 12 米內，才會放到圖上。`;
     showIndoor(venue, banner);
     return;
   }
@@ -703,7 +723,16 @@ async function loadNamedPlace(name) {
     );
     return;
   }
-  const listed = findCatalogVenue(query);
+  const listedMatches = findCatalogVenues(query);
+  const exactMatches = listedMatches.filter((venue) => venueKeys(venue).includes(normalizeName(query)));
+  if (exactMatches.length > 1) {
+    showOutdoor(
+      null,
+      `地政總署室內地圖有多於一個「${query}」：${exactMatches.map((venue) => `${venue.nameEn || venue.nameZh}（${venue.address || "來源沒有寫地址"}）`).join("；")}。請改用其中一個英文名稱。`,
+    );
+    return;
+  }
+  const listed = exactMatches[0] || (listedMatches.length === 1 ? listedMatches[0] : null);
   if (listed) {
     els.banner.textContent = `地政總署室內地圖有「${listed.nameZh || listed.nameEn}」。正在下載樓層和單位…`;
     try {
