@@ -2,9 +2,12 @@
 """Build a Harbour City walk graph from the Lands 3D Pedestrian Network.
 
 Shop points come from OpenStreetMap only when the point names one mapped floor
-and sits within 12 m of a mapped path. Named path aliases from the pedestrian
-network are kept as places. The official floor-plan PDF is a drawing, not a
-coordinate path network, and is not traced into this graph.
+and sits within 12 m of a mapped path. Outdoor 廣東道 and 海防道 segments from
+the same network are added on 地下 when the whole segment stays within 40 m of
+the mall outline.
+Named path aliases from the pedestrian network are kept as places. The
+official floor-plan PDF is a drawing, not a coordinate path network, and is
+not traced into this graph.
 """
 
 import json
@@ -24,6 +27,9 @@ SCHEMA = "csdi_landsd_rcd_1637222018065_52265"
 OSM_WAY = 1445402642
 SNAP_M = 12
 JOIN_M = 1.8
+OUTDOOR_M = 40
+OUTDOOR_WALK = {1, 5, 6, 15, 30, 32}
+OUTDOOR_STREETS = ("廣東道", "海防道")
 
 TO_HK = Transformer.from_crs(4326, 2326, always_xy=True)
 TO_WGS = Transformer.from_crs(2326, 4326, always_xy=True)
@@ -45,6 +51,41 @@ def get_json(url, headers=None):
     req = urllib.request.Request(url, headers=headers or UA)
     with urllib.request.urlopen(req, timeout=60) as resp:
         return json.loads(resp.read())
+
+
+def fetch_route_pages(bbox, location, select):
+    """Download every matching pedestrian segment. Offset pages are unordered unless asked."""
+    headers = {**UA, "Accept-Profile": SCHEMA, "Prefer": "count=exact"}
+    rows = []
+    expected = None
+    offset = 0
+    while True:
+        query = urllib.parse.urlencode(
+            {
+                "shape": f"ov.{bbox}",
+                "location": location,
+                "order": "pedestrianrouteid.asc",
+                "limit": "100",
+                "offset": str(offset),
+                "select": select,
+            }
+        )
+        req = urllib.request.Request(f"{PED}?{query}", headers=headers)
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            batch = json.loads(resp.read())
+            content_range = resp.headers.get("Content-Range") or ""
+        if "/" in content_range and content_range.rsplit("/", 1)[1].isdigit():
+            expected = int(content_range.rsplit("/", 1)[1])
+        rows.extend(batch)
+        if len(batch) < 100:
+            break
+        offset += 100
+    unique = {}
+    for row in rows:
+        unique[row["pedestrianrouteid"]] = row
+    if expected is not None and len(unique) != expected:
+        raise RuntimeError(f"pedestrian fetch location={location} got {len(unique)} of {expected} segments")
+    return list(unique.values())
 
 
 def harbour_polygon():
@@ -71,24 +112,7 @@ def fetch_indoor(poly):
     miny = min(p[1] for p in poly) - 20
     maxy = max(p[1] for p in poly) + 20
     bbox = f"POLYGON(({minx} {miny},{maxx} {miny},{maxx} {maxy},{minx} {maxy},{minx} {miny}))"
-    headers = {**UA, "Accept-Profile": SCHEMA}
-    rows = []
-    offset = 0
-    while True:
-        query = urllib.parse.urlencode(
-            {
-                "shape": f"ov.{bbox}",
-                "location": "eq.2",
-                "limit": "100",
-                "offset": str(offset),
-                "select": "pedestrianrouteid,aliasnameen,aliasnametc,floorid,buildingid_1,featuretype,shape,enabled",
-            }
-        )
-        batch = get_json(f"{PED}?{query}", headers)
-        rows.extend(batch)
-        if len(batch) < 100:
-            break
-        offset += 100
+    rows = fetch_route_pages(bbox, "eq.2", "pedestrianrouteid,aliasnameen,aliasnametc,floorid,buildingid_1,featuretype,shape,enabled")
     kept = []
     for row in rows:
         pts = [p for line in row["shape"]["coordinates"] for p in line]
@@ -97,6 +121,40 @@ def fetch_indoor(poly):
         mx = sum(p[0] for p in pts) / len(pts)
         my = sum(p[1] for p in pts) / len(pts)
         if inside(mx, my, poly) and row.get("enabled", 1) == 1:
+            kept.append(row)
+    return kept
+
+
+def dist_to_poly(x, y, poly):
+    if inside(x, y, poly):
+        return 0
+    best = float("inf")
+    for i, (ax, ay) in enumerate(poly):
+        bx, by = poly[(i + 1) % len(poly)]
+        gap, _ = dist_point_seg(x, y, ax, ay, bx, by)
+        best = min(best, gap)
+    return best
+
+
+def fetch_outdoor(poly):
+    minx = min(p[0] for p in poly) - OUTDOOR_M
+    maxx = max(p[0] for p in poly) + OUTDOOR_M
+    miny = min(p[1] for p in poly) - OUTDOOR_M
+    maxy = max(p[1] for p in poly) + OUTDOOR_M
+    bbox = f"POLYGON(({minx} {miny},{maxx} {miny},{maxx} {maxy},{minx} {maxy},{minx} {miny}))"
+    rows = fetch_route_pages(bbox, "eq.1", "pedestrianrouteid,aliasnameen,aliasnametc,floorid,buildingid_1,featuretype,shape,enabled")
+    kept = []
+    for row in rows:
+        if row.get("enabled", 1) != 1 or row.get("featuretype") not in OUTDOOR_WALK:
+            continue
+        alias = (row.get("aliasnametc") or "").strip()
+        if not any(street in alias for street in OUTDOOR_STREETS):
+            continue
+        pts = [p for line in row["shape"]["coordinates"] for p in line]
+        if len(pts) < 2:
+            continue
+        # Keep the source segment only when every point stays near the mall.
+        if max(dist_to_poly(p[0], p[1], poly) for p in pts) <= OUTDOOR_M:
             kept.append(row)
     return kept
 
@@ -236,6 +294,7 @@ def osm_shops(poly_hk):
 def main():
     poly = harbour_polygon()
     rows = fetch_indoor(poly)
+    outdoor_rows = fetch_outdoor(poly)
     floor_ids = {row["floorid"] for row in rows if row.get("floorid")}
     building_ids = {row["buildingid_1"] for row in rows if row.get("buildingid_1")}
     floors = lookup_table("pedrouterelfloorpoly", "floorid", floor_ids, "floorid,buildingid,chinesename,englishname")
@@ -276,10 +335,31 @@ def main():
             "floorId": floor_id,
             "buildingZh": building_zh,
             "coords": coords,
+            "outdoor": False,
         }
         prepared.append(item)
         if floor_id:
             heights[floor_id].append(sum(p[2] for p in coords) / len(coords))
+
+    for row in outdoor_rows:
+        coords = []
+        for line in row["shape"]["coordinates"]:
+            for p in line:
+                coords.append((p[0], p[1], p[2] if len(p) > 2 else 0))
+        if len(coords) < 2:
+            continue
+        prepared.append(
+            {
+                "id": row["pedestrianrouteid"],
+                "kind": "walk",
+                "alias": (row.get("aliasnametc") or "").strip() or "室外行人道",
+                "aliasEn": (row.get("aliasnameen") or "").strip(),
+                "floorId": "G",
+                "buildingZh": "",
+                "coords": coords,
+                "outdoor": True,
+            }
+        )
 
     floor_z = {fid: median(vals) for fid, vals in heights.items() if vals}
 
@@ -320,6 +400,12 @@ def main():
                 floor_id = item["floorId"] or nearest_floor(z)
             nid = node_id(floor_id, x, y)
             node = next(n for n in nodes if n["id"] == nid)
+            if item.get("outdoor"):
+                # A shared indoor node stays indoor so shops still snap to the mall path.
+                if node.get("unitId") is None and node.get("label") == "通道":
+                    node["outdoor"] = True
+            else:
+                node["outdoor"] = False
             if prev and prev != nid:
                 a = next(n for n in nodes if n["id"] == prev)
                 b = node
@@ -364,7 +450,7 @@ def main():
                         node["label"] = item["alias"] or KIND_ZH.get(item["kind"], "通道")
 
         alias = item["alias"]
-        if item["kind"] == "walk" and alias and alias not in GENERIC_PATH_ALIAS:
+        if item["kind"] == "walk" and alias and alias not in GENERIC_PATH_ALIAS and not item.get("outdoor"):
             for fid in floors_touched:
                 unit_ids = [f"u-{item['id']}-{fid}"]
                 landing = next((n for n in nodes if n["floorId"] == fid and n["unitId"] in unit_ids), None)
@@ -466,7 +552,7 @@ def main():
     places = deduped
     shop_notes = []
     for shop in osm_shops(poly):
-        floor_nodes = [n for n in nodes if n["floorId"] == shop["floorId"]]
+        floor_nodes = [n for n in nodes if n["floorId"] == shop["floorId"] and not n.get("outdoor")]
         if not floor_nodes:
             continue
         sx, sy = local(*shop["hk"])
@@ -519,11 +605,11 @@ def main():
             "nameZh": "海港城",
             "nameEn": "Harbour City",
             "addressZh": "尖沙咀廣東道 3–27 號",
-            "source": "地政總署三維行人道路網的室內線段，以及 OpenStreetMap 上有樓層標記的商戶點",
+            "source": "地政總署三維行人道路網的室內線段和商場附近的室外行人道，以及 OpenStreetMap 上有樓層標記的商戶點",
             "sourceUrl": "https://data.gov.hk/tc-data/dataset/hk-landsd-openmap-3d-pedestrian-network",
             "retrieved": "2026-12-26",
             "attribution": "路徑來自地政總署三維行人道路網。商戶點來自 OpenStreetMap。",
-            "graphNote": "圖上畫的是公開行人路徑，不是商舖單位輪廓，也不是官方平面圖描出來的舖位。路徑只覆蓋地下至3樓已測的線段。沒有即時狀態。",
+            "graphNote": "圖上畫的是公開行人路徑，不是商舖單位輪廓，也不是官方平面圖描出來的舖位。室內路徑只覆蓋地下至3樓已測的線段。地下也畫了商場附近、來源資料裏的室外行人道。沒有即時狀態。",
         },
         "geo": {
             "lon0": lon0,

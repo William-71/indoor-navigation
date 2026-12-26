@@ -79,8 +79,11 @@ const harbourNodeIds = new Set(harbour.nodes.map((node) => node.id));
 assert(harbourNearbyRoute.nodeIds.length > 1, "the nearby Harbour City route has path nodes");
 assert(harbourNearbyRoute.nodeIds.every((id) => harbourNodeIds.has(id)), "the nearby Harbour City route only uses mapped path nodes");
 assert(harbourNearbyRoute.edges.every((edge) => harbourNodeIds.has(edge.from) && harbourNodeIds.has(edge.to)), "each drawn Harbour City route segment joins mapped path nodes");
-assert(harbourNearbyRoute.floors.length > 1, "Hermès and Van Cleef are on disconnected ground paths, so the route uses another floor");
-assert(harbourNearbyRoute.connectorsUsed.length > 0, "a Harbour City floor change names the mapped lift or escalator");
+assert(harbourNearbyRoute.floors.every((floor) => floor === "G"), "the shorter Harbour City route stays on the ground and uses the mapped street path");
+assert(harbourNearbyRoute.connectorsUsed.length === 0, "the street route does not climb the four lifts");
+assert(harbourNearbyRoute.walkMeters < 120, "the outdoor ground route is shorter than the earlier four-lift route");
+assert(harbour.nodes.some((node) => harbourNearbyRoute.nodeIds.includes(node.id) && node.outdoor), "the route uses an outdoor path node from the pedestrian network");
+assert(harbour.nodes.some((node) => harbourNearbyRoute.nodeIds.includes(node.id) && String(node.label || "").includes("廣東道")), "the shorter route walks the mapped 廣東道 path");
 
 const peking = understand(harbour, "我在3樓北京樓附近，去3樓 星光行扶手電梯 E22");
 assert(peking.ok, peking.message);
