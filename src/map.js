@@ -201,6 +201,27 @@ export function createMap(svg, venue) {
     return venue.nodes.filter((n) => ids.has(n.id) && n.floorId === floorId);
   }
 
+  function floorStayBox(floorId) {
+    const xs = [];
+    const ys = [];
+    for (const outline of venue.outlines || []) {
+      if (outline.floorId !== floorId) continue;
+      for (const ring of outline.rings || []) {
+        for (const [x, y] of ring.exterior || []) {
+          xs.push(x);
+          ys.push(y);
+        }
+      }
+    }
+    if (!xs.length) return null;
+    return {
+      left: Math.min(...xs),
+      right: Math.max(...xs),
+      top: yFlip(bounds, Math.max(...ys)),
+      bottom: yFlip(bounds, Math.min(...ys)),
+    };
+  }
+
   function applyView(floorId, labelBoxes = []) {
     const pts = state.focusRoute ? routePoints(floorId) : [];
     if (state.startNode?.floorId === floorId && state.route?.ok && state.focusRoute) pts.push(state.startNode);
@@ -450,14 +471,14 @@ export function createMap(svg, venue) {
         ];
         const spot = askingFocus
           ? placeSeparatedLabel(bounds, item.node, caption, markerFont, used, Math.max(1.8, markerFont * 0.42))
-          : placeLabel(bounds, item.node, caption, markerFont, used, neighbors);
+          : placeLabel(bounds, item.node, caption, markerFont, used, neighbors, routeActive && state.focusRoute ? floorStayBox(floorId) : null);
         used.push(spot.box);
         boxes.push(spot.box);
         chunks.push(marker(bounds, item.node, item.color, caption, spot, markerFont, askingFocus));
       }
       for (const item of connectorNodes) {
         if (markerIds.has(item.node.id)) continue;
-        const spot = placeLabel(bounds, item.node, item.connector.nameZh, connectorFont, used, markers.map((m) => m.node));
+        const spot = placeLabel(bounds, item.node, item.connector.nameZh, connectorFont, used, markers.map((m) => m.node), routeActive && state.focusRoute ? floorStayBox(floorId) : null);
         used.push(spot.box);
         boxes.push(spot.box);
         chunks.push(
@@ -795,7 +816,11 @@ function placeSeparatedLabel(bounds, node, text, fontSize, occupied, gap) {
   return best;
 }
 
-function placeLabel(bounds, node, text, fontSize, occupied, neighbors) {
+function boxInside(box, area) {
+  return box.left >= area.left && box.right <= area.right && box.top >= area.top && box.bottom <= area.bottom;
+}
+
+export function placeLabel(bounds, node, text, fontSize, occupied, neighbors, stayInside = null) {
   const y = yFlip(bounds, node.y);
   const nearest = neighbors
     .filter((other) => other && other.floorId === node.floorId)
@@ -812,9 +837,12 @@ function placeLabel(bounds, node, text, fontSize, occupied, neighbors) {
     }
     candidates.push({ x: node.x, y: y + shift, anchor: "middle" });
   }
+  const ordered = stayInside
+    ? [...candidates.filter((candidate) => boxInside(labelBox(candidate.x, candidate.y, text, fontSize, candidate.anchor), stayInside)), ...candidates]
+    : candidates;
   let best = null;
   let bestOverlap = Infinity;
-  for (const candidate of candidates) {
+  for (const candidate of ordered) {
     const box = labelBox(candidate.x, candidate.y, text, fontSize, candidate.anchor);
     const overlap = occupied.reduce((sum, other) => sum + overlapArea(box, other), 0);
     if (overlap === 0) return { ...candidate, box };

@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildIndex, planRoute } from "../src/route.js";
 import { detectFloor, groupRestroomChoices, prepareVenueLabels, readablePlaceLabel, understand } from "../src/parse.js";
-import { floorViewBox, focusViewBox, layoutAskLabels, nearbyEscalatorName, unitMapLabel, wrapMapLabel } from "../src/map.js";
+import { floorViewBox, focusViewBox, layoutAskLabels, nearbyEscalatorName, placeLabel, unitMapLabel, wrapMapLabel } from "../src/map.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ocean = JSON.parse(fs.readFileSync(path.join(root, "public/data/ocean-walk.json"), "utf8"));
@@ -494,5 +494,28 @@ const whampoaRoute = planRoute(buildIndex(whampoa), whampoaPlain.start.place.nod
   end: readablePlaceLabel(whampoa, whampoaPlain.dest.place),
 });
 assert(whampoaRoute.ok, whampoaRoute.message || "the mapped Whampoa shop should route to the mapped lift");
+const whampoaFloor = floorViewBox(whampoa, "1");
+const whampoaRouteNodes = whampoaRoute.nodeIds.map((id) => whampoa.nodes.find((node) => node.id === id)).filter((node) => node?.floorId === "1");
+const whampoaFit = focusViewBox(whampoa, whampoaRouteNodes);
+assert(whampoaFit.width < whampoaFloor.width, "the Whampoa route view fits the walk instead of the whole first floor");
+for (const node of whampoaRouteNodes) {
+  const viewY = whampoa.bounds.maxY + whampoa.bounds.minY - node.y;
+  assert(node.x >= whampoaFit.x && node.x <= whampoaFit.x + whampoaFit.width, "each Whampoa route point stays inside the fitted route view");
+  assert(viewY >= whampoaFit.y && viewY <= whampoaFit.y + whampoaFit.height, "each Whampoa route height stays inside the fitted route view");
+}
+const whampoaOutline = whampoa.outlines.find((outline) => outline.floorId === "1");
+const whampoaXs = whampoaOutline.rings[0].exterior.map((point) => point[0]);
+const whampoaYs = whampoaOutline.rings[0].exterior.map((point) => point[1]);
+const whampoaStay = {
+  left: Math.min(...whampoaXs),
+  right: Math.max(...whampoaXs),
+  top: whampoa.bounds.maxY + whampoa.bounds.minY - Math.max(...whampoaYs),
+  bottom: whampoa.bounds.maxY + whampoa.bounds.minY - Math.min(...whampoaYs),
+};
+const whampoaEnd = whampoa.nodes.find((node) => node.id === whampoaPlain.dest.place.nodeId);
+const whampoaStart = whampoa.nodes.find((node) => node.id === whampoaPlain.start.place.nodeId);
+const endSpot = placeLabel(whampoa.bounds, whampoaEnd, "終 1樓 升降機 L1", 4.6, [], [whampoaStart], whampoaStay);
+assert(endSpot.box.left >= whampoaStay.left && endSpot.box.right <= whampoaStay.right, "the Whampoa lift name stays over the first-floor plan instead of pulling the route view into empty space");
+assert(endSpot.box.top >= whampoaStay.top && endSpot.box.bottom <= whampoaStay.bottom, "the Whampoa lift name stays inside the first-floor height");
 
 console.log("venue tests passed");
