@@ -171,9 +171,8 @@ function showChoices(resolution, role) {
     const buttons = document.createElement("div");
     buttons.className = "choice-buttons";
     for (const place of candidates) {
-      const near = nearbyEscalatorName(state.venue, place);
-      const shortLabel = near ? `${place.connectorCode}，近${near}` : place.connectorCode;
-      buttons.appendChild(choiceButton(place, role, shortLabel));
+      // The ask map labels each choice with this same name, including a mapped landmark such as 柏景灣扶手電梯.
+      buttons.appendChild(choiceButton(place, role, shownName(place)));
     }
     els.choices.appendChild(buttons);
     return;
@@ -474,7 +473,10 @@ function applyUnderstanding(result) {
     }
     showChoices(result.clarify, result.clarify.role);
     const shown = state.start || state.dest;
+    const choiceFloors = [...new Set((result.clarify.candidates || []).map((place) => place.floorId).filter(Boolean))];
+    // A floor named in the question, such as 去平台 扶手電梯, should open that floor so the choice labels are visible.
     if (shown) showChosenPlace(shown);
+    else if (choiceFloors.length === 1) showMapFloor(choiceFloors[0]);
     focusAskNodes(result);
     revealQueryMessage();
     return;

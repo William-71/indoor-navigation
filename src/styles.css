@@ -160,7 +160,7 @@ button.active { background: var(--route-dark); color: white; border-color: var(-
 .choices.grouped { gap: 10px; }
 .choice-group h3 { margin: 0 0 6px; font-size: 13px; }
 .choice-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
-.choice-buttons button { min-width: 44px; padding: 8px 12px; text-align: center; }
+.choice-buttons button { min-width: 44px; max-width: 100%; padding: 8px 12px; text-align: center; white-space: normal; line-height: 1.3; }
 .tools { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 10px; }
 .tools summary { cursor: pointer; font-weight: 650; }
 .closures { display: grid; gap: 6px; max-height: 240px; overflow: auto; }

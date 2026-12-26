@@ -547,6 +547,13 @@ function connectorPrefix(text) {
   return "L";
 }
 
+function uniqueNamedConnector(venue, text, floorId) {
+  const matches = findPlaces(venue, text, floorId).filter((place) => place.kind === "connector");
+  const nodes = new Set(matches.map((place) => place.nodeId).filter(Boolean));
+  if (matches.length && nodes.size === 1) return matches[0];
+  return null;
+}
+
 function resolveUnnamedConnector(venue, text, role, floorId, spoken, nearby) {
   const prefix = connectorPrefix(text);
   const candidates = venue.places
@@ -586,6 +593,8 @@ function resolveNearby(venue, text, role, floorId) {
   const landmarkFloor = detectFloor(landmark, venue);
   const useFloor = floorId || (landmarkFloor.length === 1 ? landmarkFloor[0] : null);
   if (/升降機|升降机|電梯|电梯|扶手電梯|扶手电梯|樓梯|楼梯|lift|escalator/i.test(landmark) && !extractConnectorCode(landmark)) {
+    const named = uniqueNamedConnector(venue, landmark, useFloor);
+    if (named) return nearbyHit(venue, named, text);
     const asked = resolveUnnamedConnector(venue, landmark, role, useFloor, text, true);
     if (asked.status === "ok") return nearbyHit(venue, asked.place, text);
     return asked;
@@ -638,6 +647,8 @@ function resolveSide(venue, text, role) {
   }
 
   if (wantsUnnamedConnector(text)) {
+    const named = uniqueNamedConnector(venue, text, floorId);
+    if (named) return { status: "ok", place: named };
     return resolveUnnamedConnector(venue, text, role, floorId, text, false);
   }
 

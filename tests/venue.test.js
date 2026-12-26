@@ -465,6 +465,22 @@ assert((olympianEscalator.clarify.floors || []).join(",") === "UG,P", "奧海城
 const olympianUgEscalators = understand(olympian, "去高層地下 扶手電梯");
 assert((olympianUgEscalators.clarify?.candidates || []).map((place) => place.connectorCode).join(",") === "E1,E2", "高層地下 escalator choices stay E1 and E2");
 assert(olympianUgEscalators.clarify.candidates.every((place) => nearbyEscalatorName(olympian, place) === ""), "no mapped landmark within 8 m tells 高層地下 E1 and E2 apart");
+assert(olympianUgEscalators.clarify.candidates.map((place) => readablePlaceLabel(olympian, place)).join("|") === "高層地下 扶手電梯 E1|高層地下 扶手電梯 E2", "高層地下 escalator choice names match the map labels");
+const olympianPlatformEscalators = understand(olympian, "去平台 扶手電梯");
+assert(!olympianPlatformEscalators.ok && olympianPlatformEscalators.clarify?.role === "dest", "去平台 扶手電梯 asks which platform escalator");
+const olympianPlatformChoices = olympianPlatformEscalators.clarify?.candidates || [];
+assert(olympianPlatformChoices.map((place) => place.connectorCode).join(",") === "E3,E4,E5", "platform escalator choices stay E3, E4, and E5");
+const olympianPlatformNames = olympianPlatformChoices.map((place) => readablePlaceLabel(olympian, place));
+assert(olympianPlatformNames.join("|") === "平台 扶手電梯 E3|平台 柏景灣扶手電梯|平台 扶手電梯 E5", "platform escalator choice names match the map labels");
+assert(olympianPlatformNames.some((name) => name.includes("柏景灣扶手電梯")), "one platform choice is named 柏景灣扶手電梯");
+assert(olympianPlatformChoices.every((place) => place.floorId === "P"), "去平台 扶手電梯 keeps every choice on 平台");
+const namedParkEscalator = understand(olympian, "去平台 柏景灣扶手電梯");
+assert(namedParkEscalator.dest?.place?.connectorCode === "E4", "the map name 平台 柏景灣扶手電梯 selects that platform escalator");
+const namedParkNearby = understand(olympian, "我在平台 柏景灣扶手電梯附近");
+assert(namedParkNearby.start?.place?.connectorCode === "E4", "平台 柏景灣扶手電梯附近 stays on that mapped escalator");
+const appSource = fs.readFileSync(path.join(root, "src/app.js"), "utf8");
+assert(appSource.includes("choiceButton(place, role, shownName(place))"), "escalator choice buttons use the same name as the map label");
+assert(!/shortLabel = near \? `\$\{place\.connectorCode\}/.test(appSource), "escalator choice buttons are not shortened to the connector code");
 const olympianAskNodes = olympian.places
   .filter((place) => place.floorId === "UG" && /^E\d+$/.test(place.connectorCode || ""))
   .map((place) => olympian.nodes.find((node) => node.id === place.nodeId))
