@@ -182,6 +182,7 @@ export function createMap(svg, venue) {
     focusRoute: true,
     focusNodes: null,
     askChoices: null,
+    askPins: null,
     onPick: null,
   };
 
@@ -461,18 +462,19 @@ export function createMap(svg, venue) {
       const connectorFont = fontSize * 0.92;
       const scale = Math.max(1, fontSize / 3.2);
       const markerScale = Math.min(scale, 1.15);
-      for (const item of markers) used.push(pinBox(bounds, item.node, 4.6 * markerScale));
+      for (const item of markers) used.push(pinBox(bounds, item.pin || item.node, 4.6 * markerScale));
       for (const item of connectorNodes) used.push(pinBox(bounds, item.node, 4.2 * markerScale));
       const placedMarkers = [];
       for (const item of markers) {
         const caption = wrapMapLabel(item.text && item.label ? `${item.text} ${item.label}` : item.label || item.text);
+        const pin = item.pin || item.node;
         const neighbors = [
           ...connectorNodes.map((c) => c.node),
-          ...markers.filter((other) => other.node.id !== item.node.id).map((other) => other.node),
+          ...markers.filter((other) => other.node.id !== item.node.id).map((other) => other.pin || other.node),
         ];
         const spot = askingFocus
-          ? placeSeparatedLabel(bounds, item.node, caption, markerFont, used, Math.max(1.8, markerFont * 0.42))
-          : placeLabel(bounds, item.node, caption, markerFont, used, neighbors, routeActive && state.focusRoute ? floorStayBox(floorId) : null);
+          ? placeSeparatedLabel(bounds, pin, caption, markerFont, used, Math.max(1.8, markerFont * 0.42))
+          : placeLabel(bounds, pin, caption, markerFont, used, neighbors, routeActive && state.focusRoute ? floorStayBox(floorId) : null);
         used.push(spot.box);
         placedMarkers.push({ item, caption, spot });
       }
@@ -490,9 +492,19 @@ export function createMap(svg, venue) {
           current.spot = spot;
         }
       }
-      for (const entry of placedMarkers) {
+      const drawnMarkers = askingFocus && placedMarkers.some((entry) => entry.item.pin)
+        ? untangleAskLabels(bounds, placedMarkers.map((entry) => ({
+          node: entry.item.node,
+          pin: entry.item.pin || entry.item.node,
+          spot: entry.spot,
+          entry,
+        })))
+        : placedMarkers.map((entry) => ({ spot: entry.spot, entry }));
+      for (const item of drawnMarkers) {
+        const entry = item.entry;
+        entry.spot = item.spot;
         boxes.push(entry.spot.box);
-        chunks.push(marker(bounds, entry.item.node, entry.item.color, entry.caption, entry.spot, markerFont, askingFocus));
+        chunks.push(marker(bounds, entry.item.node, entry.item.color, entry.caption, entry.spot, markerFont, askingFocus, entry.item.pin || null));
       }
       for (const item of connectorNodes) {
         if (markerIds.has(item.node.id)) continue;
@@ -528,6 +540,43 @@ export function createMap(svg, venue) {
     }
     labelBoxes.push(...placed.boxes);
     const markerScale = Math.min(Math.max(1, labelFont / 3.2), 1.15);
+    if (askingFocus) {
+      const box = svg.viewBox.baseVal;
+      const rect = svg.getBoundingClientRect();
+      const scale = Math.min((rect.width || 360) / (box.width || 1), (rect.height || 420) / (box.height || 1)) || 1;
+      const provisional = visibleAskPinRadius(floorId, 4.2 * markerScale);
+      const minGap = provisional * 2 + Math.max(1.8, 12 / scale);
+      const spread = spreadAskPins(markers.map((item) => item.node), minGap);
+      let moved = false;
+      state.askPins = new Map();
+      for (const item of markers) {
+        const pin = spread.find((point) => point.id === item.node.id);
+        if (!pin || (pin.x === item.node.x && pin.y === item.node.y)) continue;
+        item.pin = { ...item.node, x: pin.x, y: pin.y };
+        state.askPins.set(item.node.id, item.pin);
+        moved = true;
+      }
+      if (moved) {
+        placed = placeRouteLabels(labelFont);
+        applyView(floorId, viewLabels());
+        const view = svg.viewBox.baseVal;
+        let viewX = view.x;
+        let viewY = view.y;
+        let viewW = view.width;
+        let viewH = view.height;
+        for (const item of markers) {
+          const pin = item.pin || item.node;
+          const pinY = yFlip(bounds, pin.y);
+          viewX = Math.min(viewX, pin.x - 3);
+          viewY = Math.min(viewY, pinY - 3);
+          viewW = Math.max(viewX + viewW, pin.x + 3) - viewX;
+          viewH = Math.max(viewY + viewH, pinY + 3) - viewY;
+        }
+        svg.setAttribute("viewBox", `${viewX} ${viewY} ${Math.max(12, viewW)} ${Math.max(12, viewH)}`);
+        labelBoxes.length = 0;
+        labelBoxes.push(...placed.boxes);
+      }
+    }
     const pinRadius = askingFocus ? visibleAskPinRadius(floorId, 4.2 * markerScale) : fittedMarkerRadius(floorId, 4.2 * markerScale);
     const connectorRadius = fittedMarkerRadius(floorId, 2.6);
     if (state.route?.ok) parts.push(...routeLineMarkup(floorId, pinRadius, connectorRadius));
@@ -549,7 +598,9 @@ export function createMap(svg, venue) {
       if (asking) {
         for (const choice of state.askChoices || []) {
           const node = venue.nodes.find((item) => item.id === choice.nodeId);
-          if (node?.floorId === floorId) points.push(node);
+          if (node?.floorId !== floorId) continue;
+          const pin = state.askPins?.get(node.id);
+          points.push(pin || node);
         }
       }
       if (state.route?.ok) {
@@ -699,6 +750,7 @@ export function createMap(svg, venue) {
       state.focusRoute = Boolean(route?.ok);
       state.focusNodes = null;
       state.askChoices = null;
+      state.askPins = null;
       if (!route) state.highlightIds = null;
       render();
     },
@@ -706,6 +758,7 @@ export function createMap(svg, venue) {
       const ids = new Set(nodeIds || []);
       state.focusNodes = venue.nodes.filter((node) => ids.has(node.id));
       state.askChoices = (choices || []).filter((choice) => choice?.nodeId && choice.label);
+      state.askPins = null;
       render();
     },
     setFullFloor(full) {
@@ -792,6 +845,99 @@ function pinBox(bounds, node, radius) {
 
 function inflateBox(box, pad) {
   return { left: box.left - pad, right: box.right + pad, top: box.top - pad, bottom: box.bottom + pad };
+}
+
+export function spreadAskPins(points, minGap) {
+  const placed = (points || [])
+    .filter((point) => point && Number.isFinite(point.x) && Number.isFinite(point.y))
+    .map((point) => ({ id: point.id, x: point.x, y: point.y, anchorX: point.x, anchorY: point.y }));
+  if (placed.length < 2 || !(minGap > 0)) return placed;
+  let close = false;
+  for (let i = 0; i < placed.length && !close; i += 1) {
+    for (let j = i + 1; j < placed.length; j += 1) {
+      if (Math.hypot(placed[i].x - placed[j].x, placed[i].y - placed[j].y) < minGap) close = true;
+    }
+  }
+  if (!close) return placed;
+  const cx = placed.reduce((sum, point) => sum + point.anchorX, 0) / placed.length;
+  const cy = placed.reduce((sum, point) => sum + point.anchorY, 0) / placed.length;
+  let ax = 1;
+  let ay = 0;
+  let farthest = -1;
+  for (let i = 0; i < placed.length; i += 1) {
+    for (let j = i + 1; j < placed.length; j += 1) {
+      const dx = placed[j].anchorX - placed[i].anchorX;
+      const dy = placed[j].anchorY - placed[i].anchorY;
+      const dist = Math.hypot(dx, dy);
+      if (dist > farthest) {
+        farthest = dist;
+        ax = dx / (dist || 1);
+        ay = dy / (dist || 1);
+      }
+    }
+  }
+  const px = -ay;
+  const py = ax;
+  const ordered = placed.slice().sort((a, b) => (
+    ((a.anchorX - cx) * ax + (a.anchorY - cy) * ay) - ((b.anchorX - cx) * ax + (b.anchorY - cy) * ay)
+  ));
+  const start = -((ordered.length - 1) * minGap) / 2;
+  const clear = minGap * 0.85;
+  for (let step = 1; step <= 4; step += 1) {
+    const shift = minGap * step;
+    ordered.forEach((point, index) => {
+      const offset = start + index * minGap;
+      point.x = cx + px * (offset + shift);
+      point.y = cy + py * (offset + shift);
+    });
+    const apart = ordered.every((pin) => ordered.every((other) => (
+      Math.hypot(pin.x - other.anchorX, pin.y - other.anchorY) >= clear
+    )));
+    if (apart) break;
+  }
+  return placed;
+}
+
+function segmentPoint(pin, spot) {
+  const y = pin.viewY;
+  const tx = spot.anchor === "end" ? spot.box.right : spot.anchor === "start" ? spot.box.left : (spot.box.left + spot.box.right) / 2;
+  const ty = Math.max(spot.box.top, Math.min(y, spot.box.bottom));
+  return { x1: pin.x, y1: y, x2: tx, y2: ty };
+}
+
+function segmentsCross(a, b) {
+  const orient = (px, py, qx, qy, rx, ry) => (qx - px) * (ry - py) - (qy - py) * (rx - px);
+  const d1 = orient(a.x1, a.y1, a.x2, a.y2, b.x1, b.y1);
+  const d2 = orient(a.x1, a.y1, a.x2, a.y2, b.x2, b.y2);
+  const d3 = orient(b.x1, b.y1, b.x2, b.y2, a.x1, a.y1);
+  const d4 = orient(b.x1, b.y1, b.x2, b.y2, a.x2, a.y2);
+  return d1 * d2 < 0 && d3 * d4 < 0;
+}
+
+export function untangleAskLabels(bounds, placed) {
+  const items = placed.map((entry) => ({
+    ...entry,
+    pin: {
+      x: (entry.pin || entry.node).x,
+      viewY: bounds.maxY + bounds.minY - (entry.pin || entry.node).y,
+    },
+  }));
+  for (let pass = 0; pass < 6; pass += 1) {
+    let swapped = false;
+    for (let i = 0; i < items.length; i += 1) {
+      for (let j = i + 1; j < items.length; j += 1) {
+        const left = segmentPoint(items[i].pin, items[i].spot);
+        const right = segmentPoint(items[j].pin, items[j].spot);
+        if (!segmentsCross(left, right)) continue;
+        const swap = items[i].spot;
+        items[i].spot = items[j].spot;
+        items[j].spot = swap;
+        swapped = true;
+      }
+    }
+    if (!swapped) break;
+  }
+  return items;
 }
 
 export function layoutAskLabels(bounds, items, fontSize, gap = Math.max(1.8, fontSize * 0.42)) {
@@ -921,8 +1067,10 @@ function overlapArea(a, b) {
   return width * height;
 }
 
-function marker(bounds, node, color, caption, spot, fontSize = 3.2, withLeader = false) {
-  const y = yFlip(bounds, node.y);
+function marker(bounds, node, color, caption, spot, fontSize = 3.2, withLeader = false, pin = null) {
+  const drawn = pin || node;
+  const y = yFlip(bounds, drawn.y);
+  const trueY = yFlip(bounds, node.y);
   const lines = labelLines(caption);
   const body = lines.length === 1
     ? escapeXml(caption)
@@ -931,11 +1079,15 @@ function marker(bounds, node, color, caption, spot, fontSize = 3.2, withLeader =
   if (withLeader && spot.box) {
     const tx = spot.anchor === "end" ? spot.box.right : spot.anchor === "start" ? spot.box.left : (spot.box.left + spot.box.right) / 2;
     const ty = Math.max(spot.box.top, Math.min(y, spot.box.bottom));
-    if (Math.hypot(tx - node.x, ty - y) > 2.4) {
-      lead = `<line x1="${node.x}" y1="${y}" x2="${tx.toFixed(2)}" y2="${ty.toFixed(2)}" stroke="${color}" stroke-width="0.55"/>`;
+    if (Math.hypot(tx - drawn.x, ty - y) > 2.4) {
+      lead = `<line x1="${drawn.x}" y1="${y}" x2="${tx.toFixed(2)}" y2="${ty.toFixed(2)}" stroke="${color}" stroke-width="0.55"/>`;
     }
   }
-  return `<g>${lead}<circle cx="${node.x}" cy="${y}" r="__PIN__" fill="#ffffff"/><circle cx="${node.x}" cy="${y}" r="__PIN_CORE__" fill="${color}"/><text x="${spot.x}" y="${spot.y}" text-anchor="${spot.anchor}" font-size="${fontSize.toFixed(2)}" font-weight="700" fill="${color}" stroke="#ffffff" stroke-width="${Math.max(0.8, fontSize * 0.22).toFixed(2)}" paint-order="stroke">${body}</text></g>`;
+  let tether = "";
+  if (pin && Math.hypot(pin.x - node.x, pin.y - node.y) > 0.4) {
+    tether = `<line x1="${node.x}" y1="${trueY}" x2="${pin.x}" y2="${y}" stroke="${color}" stroke-width="0.45"/><circle cx="${node.x}" cy="${trueY}" r="0.85" fill="${color}"/>`;
+  }
+  return `<g>${tether}${lead}<circle cx="${drawn.x}" cy="${y}" r="__PIN__" fill="#ffffff"/><circle cx="${drawn.x}" cy="${y}" r="__PIN_CORE__" fill="${color}"/><text x="${spot.x}" y="${spot.y}" text-anchor="${spot.anchor}" font-size="${fontSize.toFixed(2)}" font-weight="700" fill="${color}" stroke="#ffffff" stroke-width="${Math.max(0.8, fontSize * 0.22).toFixed(2)}" paint-order="stroke">${body}</text></g>`;
 }
 
 export function renderStack(el, venue, route) {

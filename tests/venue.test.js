@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildIndex, planRoute } from "../src/route.js";
 import { detectFloor, groupRestroomChoices, prepareVenueLabels, readablePlaceLabel, understand } from "../src/parse.js";
-import { floorViewBox, focusViewBox, layoutAskLabels, nearbyEscalatorName, placeLabel, separateRouteLabel, unitMapLabel, wrapMapLabel } from "../src/map.js";
+import { floorViewBox, focusViewBox, layoutAskLabels, nearbyEscalatorName, placeLabel, separateRouteLabel, spreadAskPins, unitMapLabel, untangleAskLabels, wrapMapLabel } from "../src/map.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ocean = JSON.parse(fs.readFileSync(path.join(root, "public/data/ocean-walk.json"), "utf8"));
@@ -478,6 +478,48 @@ const namedParkEscalator = understand(olympian, "去平台 柏景灣扶手電梯
 assert(namedParkEscalator.dest?.place?.connectorCode === "E4", "the map name 平台 柏景灣扶手電梯 selects that platform escalator");
 const namedParkNearby = understand(olympian, "我在平台 柏景灣扶手電梯附近");
 assert(namedParkNearby.start?.place?.connectorCode === "E4", "平台 柏景灣扶手電梯附近 stays on that mapped escalator");
+const olympianPlatformNodes = olympianPlatformChoices.map((place) => olympian.nodes.find((node) => node.id === place.nodeId));
+assert(olympianPlatformNodes.every(Boolean), "each platform escalator choice has a map point");
+let olympianPlatformGap = Infinity;
+for (let i = 0; i < olympianPlatformNodes.length; i += 1) {
+  for (let j = i + 1; j < olympianPlatformNodes.length; j += 1) {
+    olympianPlatformGap = Math.min(olympianPlatformGap, Math.hypot(olympianPlatformNodes[i].x - olympianPlatformNodes[j].x, olympianPlatformNodes[i].y - olympianPlatformNodes[j].y));
+  }
+}
+assert(olympianPlatformGap < 2, "the three platform escalators sit closer than 2 m, so their pins would overlap");
+const olympianPlatformPins = spreadAskPins(olympianPlatformNodes, 4);
+assert(olympianPlatformPins.length === 3, "the platform ask keeps one pin for each escalator");
+assert(olympianPlatformPins.every((pin) => {
+  const node = olympianPlatformNodes.find((item) => item.id === pin.id);
+  return pin.anchorX === node.x && pin.anchorY === node.y;
+}), "each spread pin stays tied to its mapped escalator");
+assert(olympianPlatformPins.every((pin) => Math.hypot(pin.x - pin.anchorX, pin.y - pin.anchorY) > 1), "each close platform pin moves off its mapped point");
+assert(olympianPlatformPins.every((pin) => olympianPlatformPins.every((other) => Math.hypot(pin.x - other.anchorX, pin.y - other.anchorY) >= 3)), "each spread pin stays clear of every mapped platform escalator");
+for (let i = 0; i < olympianPlatformPins.length; i += 1) {
+  for (let j = i + 1; j < olympianPlatformPins.length; j += 1) {
+    const gap = Math.hypot(olympianPlatformPins[i].x - olympianPlatformPins[j].x, olympianPlatformPins[i].y - olympianPlatformPins[j].y);
+    assert(gap >= 4 - 1e-6, "spread platform pins stay far enough apart to tell the three choices apart");
+  }
+}
+const alreadyApart = spreadAskPins([{ id: "a", x: 0, y: 0 }, { id: "b", x: 20, y: 0 }], 4);
+assert(alreadyApart[0].x === 0 && alreadyApart[1].x === 20, "pins that are already apart stay on their mapped points");
+const crossed = untangleAskLabels({ minY: -20, maxY: 20 }, [
+  { node: { x: 0, y: 0 }, pin: { x: 0, y: 0 }, spot: { x: 8, y: -8, anchor: "middle", box: { left: 5, right: 11, top: -10, bottom: -6 } } },
+  { node: { x: 8, y: 0 }, pin: { x: 8, y: 0 }, spot: { x: 0, y: -8, anchor: "middle", box: { left: -3, right: 3, top: -10, bottom: -6 } } },
+]);
+assert(crossed[0].spot.box.left === -3 && crossed[1].spot.box.left === 5, "crossed ask labels swap so each name stays with its own pin");
+const olympianParkStart = olympian.places.find((place) => place.label === "平台 柏景灣");
+assert(olympianParkStart?.nodeId, "平台 柏景灣 is a mapped platform landmark");
+for (const name of ["平台 扶手電梯 E3", "平台 柏景灣扶手電梯", "平台 扶手電梯 E5"]) {
+  const trip = understand(olympian, `我在平台 柏景灣附近，去${name}`);
+  assert(trip.ok && readablePlaceLabel(olympian, trip.dest.place) === name, `${name} stays the destination`);
+  const planned = planRoute(buildIndex(olympian), trip.start.place.nodeId, trip.dest.place.nodeId, [], {
+    start: readablePlaceLabel(olympian, trip.start.place),
+    end: readablePlaceLabel(olympian, trip.dest.place),
+  });
+  assert(planned.ok && planned.walkMeters > 1, `${name} has a walking route from 平台 柏景灣`);
+  assert(planned.steps.at(-1).text.includes(name), `the last step names ${name}`);
+}
 const appSource = fs.readFileSync(path.join(root, "src/app.js"), "utf8");
 assert(appSource.includes("choiceButton(place, role, shownName(place))"), "escalator choice buttons use the same name as the map label");
 assert(!/shortLabel = near \? `\$\{place\.connectorCode\}/.test(appSource), "escalator choice buttons are not shortened to the connector code");
