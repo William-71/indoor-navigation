@@ -36,8 +36,14 @@ function floorMentioned(text, floor, floors) {
     if (new RegExp(`${n}\\s*\\/\\s*f|\\b${n}f\\b`, "i").test(spoken)) return true;
   }
   if (floor.labelEn) {
-    const escaped = String(floor.labelEn).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    if (escaped && new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, "i").test(spoken)) return true;
+    const raw = String(floor.labelEn).trim();
+    const escaped = raw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    // A bare number is a place index, such as 女洗手間 1. It is a floor only with F.
+    if (/^\d+$/.test(raw)) {
+      if (escaped && new RegExp(`(^|[^a-z0-9])${escaped}\\s*(?:/\\s*f|f)(?![a-z0-9])`, "i").test(spoken)) return true;
+    } else if (escaped && new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, "i").test(spoken)) {
+      return true;
+    }
   }
   return false;
 }

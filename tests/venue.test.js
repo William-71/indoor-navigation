@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildIndex, planRoute } from "../src/route.js";
 import { detectFloor, groupRestroomChoices, prepareVenueLabels, readablePlaceLabel, understand } from "../src/parse.js";
-import { floorViewBox, focusViewBox, layoutAskLabels, nearbyEscalatorName, placeLabel, separateRouteLabel, spreadAskPins, unitMapLabel, untangleAskLabels, wrapMapLabel } from "../src/map.js";
+import { floorPlaceCaption, floorViewBox, focusViewBox, layoutAskLabels, layoutFloorLabels, nearbyEscalatorName, placeLabel, separateRouteLabel, spreadAskPins, unitMapLabel, untangleAskLabels, wrapMapLabel } from "../src/map.js";
 import { COMPACT_FLOOR_LIMIT, usesCompactFloorBar } from "../src/floors.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -347,6 +347,15 @@ const stackedFloors = {
 assert(detectFloor("22樓 升降機 L1", stackedFloors).join(",") === "22", "22樓 does not also count as 2樓");
 assert(detectFloor("2樓 斜道 R1", stackedFloors).join(",") === "2", "2樓 still matches its own label");
 assert(detectFloor("22 樓", stackedFloors).join(",") === "22", "a spaced 22 樓 does not count as 2樓");
+const apmFloors = {
+  floors: [
+    { id: "LG", labelZh: "LG樓", labelEn: "LG" },
+    { id: "1", labelZh: "1樓", labelEn: "1" },
+  ],
+};
+assert(detectFloor("LG樓 女洗手間 1", apmFloors).join(",") === "LG", "女洗手間 1 on LG樓 does not also count as 1樓");
+assert(detectFloor("1樓 莎莎", apmFloors).join(",") === "1", "1樓 still matches the APM first floor");
+assert(detectFloor("1/F 莎莎", apmFloors).join(",") === "1", "1/F still matches the APM first floor");
 
 const cityplaza = JSON.parse(fs.readFileSync(path.join(root, "public/data/cityplaza.json"), "utf8"));
 const eslitePlain = understand(cityplaza, "我在地下 誠品書店附近，去地下 扶手電梯 E1");
@@ -655,5 +664,25 @@ const whampoaStart = whampoa.nodes.find((node) => node.id === whampoaPlain.start
 const endSpot = placeLabel(whampoa.bounds, whampoaEnd, "終 1樓 升降機 L1", 4.6, [], [whampoaStart], whampoaStay);
 assert(endSpot.box.left >= whampoaStay.left && endSpot.box.right <= whampoaStay.right, "the Whampoa lift name stays over the first-floor plan instead of pulling the route view into empty space");
 assert(endSpot.box.top >= whampoaStay.top && endSpot.box.bottom <= whampoaStay.bottom, "the Whampoa lift name stays inside the first-floor height");
+
+assert(floorPlaceCaption({ label: "LG樓 超級市場" }, null, "LG樓") === "超級市場", "the floor map does not repeat LG樓 on the supermarket name");
+assert(floorPlaceCaption({ label: "LG樓 停車位( 一般) 5" }, null, "LG樓") === "停車位( 一般) 5", "a parking bay keeps its mapped name without the repeated floor");
+const closeFloorPlaces = [
+  { id: "bay-5", x: 10, y: 10, text: "停車位( 一般) 5" },
+  { id: "bay-13", x: 12, y: 11, text: "停車位( 一般) 13" },
+  { id: "lift", x: 11, y: 10.4, text: "L2" },
+  { id: "steps", x: 13, y: 9.5, text: "梯級 3" },
+  { id: "bay-10", x: 14, y: 10.2, text: "停車位( 一般) 10" },
+];
+const closeFloorLabels = layoutFloorLabels({ minX: 0, minY: 0, maxX: 40, maxY: 40 }, closeFloorPlaces, 3.2);
+assert(closeFloorLabels.length === closeFloorPlaces.length, "every close floor place keeps a map label");
+for (let i = 0; i < closeFloorLabels.length; i += 1) {
+  for (let j = i + 1; j < closeFloorLabels.length; j += 1) {
+    const a = closeFloorLabels[i].box;
+    const b = closeFloorLabels[j].box;
+    const overlap = Math.min(a.right, b.right) > Math.max(a.left, b.left) && Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top);
+    assert(!overlap, `${closeFloorLabels[i].text} and ${closeFloorLabels[j].text} stay apart on the floor map`);
+  }
+}
 
 console.log("venue tests passed");

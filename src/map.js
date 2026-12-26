@@ -56,6 +56,13 @@ export function unitMapLabel(unit, places = []) {
   return realPlaceName(named, unit) || realPlaceName(null, unit) || unit.unitNumber || "";
 }
 
+export function floorPlaceCaption(place, unit, floorLabel) {
+  const caption = realPlaceName(place, unit) || place?.unitNumber || plainName(place?.label) || String(place?.label || "").replace(/^\S+\s/, "");
+  const prefix = floorLabel ? `${floorLabel} ` : "";
+  if (prefix && caption.startsWith(prefix)) return caption.slice(prefix.length);
+  return caption;
+}
+
 function pointOf(venue, place) {
   const node = venue.nodes.find((item) => item.id === place.nodeId);
   const x = Number.isFinite(place.x) ? place.x : node?.x;
@@ -294,6 +301,8 @@ export function createMap(svg, venue) {
     const floorId = state.floorId;
     const parts = [];
     const floorLabelBoxes = [];
+    const floorPlaces = [];
+    const floorName = venue.floors.find((floor) => floor.id === floorId)?.labelZh || "";
     const routeActive = Boolean(state.route?.ok);
     const askingFocus = !routeActive && Boolean(state.focusNodes?.length);
     const tightFocus = (routeActive && state.focusRoute) || askingFocus;
@@ -344,8 +353,13 @@ export function createMap(svg, venue) {
       const focused = focusIds.has(unit.id);
       if (focused && routeActive) continue;
       if (tightFocus && !focused) continue;
-      const caption = unitMapLabel(unit, venue.places || []);
+      let caption = unitMapLabel(unit, venue.places || []);
+      if (floorName && caption.startsWith(`${floorName} `)) caption = caption.slice(floorName.length + 1);
       if (!caption) continue;
+      if (!tightFocus) {
+        floorPlaces.push({ id: `unit-${unit.id}`, x: cx, y: cy, text: caption, mark: false });
+        continue;
+      }
       parts.push(
         `<text x="${cx}" y="${yFlip(bounds, cy)}" text-anchor="middle" dominant-baseline="middle" font-size="${focused ? 3.2 : 2.2}" fill="${focused ? "#202124" : "#9aa0a6"}">${escapeXml(caption)}</text>`,
       );
@@ -375,13 +389,10 @@ export function createMap(svg, venue) {
       const y = Number.isFinite(place.y) ? place.y : venue.nodes.find((n) => n.id === place.nodeId)?.y;
       if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
       const unit = place.unitId ? units.find((item) => item.id === place.unitId) : null;
-      const caption = realPlaceName(place, unit) || place.unitNumber || plainName(place.label) || String(place.label || "").replace(/^\S+\s/, "");
+      const caption = floorPlaceCaption(place, unit, floorName);
       if (unit && (unit.category === "room" || unit.category === "foodservice") && unitMapLabel(unit, venue.places || [])) continue;
       if (!caption) continue;
-      floorLabelBoxes.push(labelBox(x + 2.3, yFlip(bounds, y), caption, 2.5, "start"));
-      parts.push(
-        `<g><circle cx="${x}" cy="${yFlip(bounds, y)}" r="1.7" fill="#9334e6"/><text x="${x + 2.3}" y="${yFlip(bounds, y)}" font-size="2.5" fill="#681da8">${escapeXml(caption)}</text></g>`,
-      );
+      floorPlaces.push({ id: place.id, x, y, text: caption, mark: true });
     }
     for (const place of venue.places.filter((p) => p.floorId === floorId && p.kind === "pickup")) {
       const node = venue.nodes.find((n) => n.id === place.nodeId);
@@ -587,6 +598,35 @@ export function createMap(svg, venue) {
     }
     parts.push(...placed.chunks.map((chunk) => chunk.replaceAll("__PIN__", pinRadius.toFixed(2)).replaceAll("__PIN_CORE__", (pinRadius * 0.74).toFixed(2))));
 
+    if (!tightFocus && floorPlaces.length) {
+      applyView(floorId, viewLabels());
+      const floorFont = readableFloorFont(svg);
+      const laid = untangleAskLabels(bounds, layoutFloorLabels(bounds, floorPlaces, floorFont).map((item) => ({
+        node: { x: item.pinX, y: item.pinY },
+        pin: { x: item.pinX, y: item.pinY },
+        spot: item,
+        item,
+      }))).map((entry) => ({ ...entry.item, ...entry.spot, pinX: entry.item.pinX, pinY: entry.item.pinY, mark: entry.item.mark, text: entry.item.text }));
+      floorLabelBoxes.length = 0;
+      for (const item of laid) floorLabelBoxes.push(item.box);
+      applyView(floorId, viewLabels());
+      for (const item of laid) {
+        const y = yFlip(bounds, item.pinY);
+        const tx = item.anchor === "end" ? item.box.right : item.anchor === "start" ? item.box.left : (item.box.left + item.box.right) / 2;
+        const ty = Math.max(item.box.top, Math.min(y, item.box.bottom));
+        const color = item.mark ? "#9334e6" : "#5f6368";
+        const lead = item.mark && Math.hypot(tx - item.pinX, ty - y) > Math.max(2.6, floorFont * 0.7)
+          ? `<line x1="${item.pinX}" y1="${y}" x2="${tx.toFixed(2)}" y2="${ty.toFixed(2)}" stroke="${color}" stroke-width="${Math.max(0.4, floorFont * 0.08).toFixed(2)}"/>`
+          : "";
+        const pin = item.mark
+          ? `<circle cx="${item.pinX}" cy="${y}" r="${Math.max(1.7, floorFont * 0.34).toFixed(2)}" fill="#9334e6"/>`
+          : "";
+        parts.push(
+          `<g>${lead}${pin}<text x="${item.x}" y="${item.y}" text-anchor="${item.anchor}" font-size="${floorFont.toFixed(2)}" fill="${item.mark ? "#681da8" : "#3c4043"}" stroke="#ffffff" stroke-width="${Math.max(0.45, floorFont * 0.16).toFixed(2)}" paint-order="stroke">${escapeXml(item.text)}</text></g>`,
+        );
+      }
+    }
+
     svg.innerHTML = parts.join("");
   }
 
@@ -701,6 +741,17 @@ export function createMap(svg, venue) {
     }
     flush();
     return markup;
+  }
+
+  function readableFloorFont(svgEl) {
+    const box = svgEl.viewBox.baseVal;
+    const rect = svgEl.getBoundingClientRect();
+    const widthPx = rect.width || svgEl.clientWidth || 360;
+    const heightPx = rect.height || svgEl.clientHeight || 420;
+    if (!box.width || !box.height || !widthPx || !heightPx) return 2.5;
+    const scale = Math.min(widthPx / box.width, heightPx / box.height);
+    if (!scale) return 2.5;
+    return Math.max(2.5, Math.min(8, 12 / scale));
   }
 
   function readableFont(svgEl) {
@@ -938,6 +989,23 @@ export function untangleAskLabels(bounds, placed) {
     if (!swapped) break;
   }
   return items;
+}
+
+export function layoutFloorLabels(bounds, items, fontSize) {
+  const gap = Math.max(0.7, fontSize * 0.22);
+  const placed = [];
+  const occupied = [];
+  const ordered = (items || [])
+    .filter((item) => item && Number.isFinite(item.x) && Number.isFinite(item.y) && item.text)
+    .slice()
+    .sort((a, b) => a.y - b.y || a.x - b.x || String(a.id).localeCompare(String(b.id)));
+  for (const item of ordered) occupied.push(pinBox(bounds, item, Math.max(1.8, fontSize * 0.45)));
+  for (const item of ordered) {
+    const spot = placeSeparatedLabel(bounds, item, item.text, fontSize, occupied, gap);
+    occupied.push(inflateBox(spot.box, gap));
+    placed.push({ id: item.id, text: item.text, mark: item.mark !== false, pinX: item.x, pinY: item.y, ...spot });
+  }
+  return placed;
 }
 
 export function layoutAskLabels(bounds, items, fontSize, gap = Math.max(1.8, fontSize * 0.42)) {
