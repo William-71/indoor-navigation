@@ -8,6 +8,7 @@ const viewport = require("../core/viewport.js");
 const labels = require("../core/labels.js");
 const gestures = require("../core/gestures.js");
 const { indexFloors } = require("../core/venue.js");
+const { pointAlong } = require("../core/route.js");
 
 const BACKGROUND = "#f1f3f4";
 const FONT = '-apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
@@ -159,6 +160,9 @@ function createMapRenderer(opts) {
   let pending = false;
   let destroyed = false;
   let shown = [];
+  let route = null;
+  let progress = null;
+  let user = null;
   let widths = {};
   let widthSize = 0;
 
@@ -247,7 +251,92 @@ function createMapRenderer(opts) {
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawLabelsAndIcons();
+    drawRoute();
+    drawUser();
     drawAttribution();
+  }
+
+  function drawRoute() {
+    if (!route) return;
+    route.legs.forEach((leg, li) => {
+      if (leg.floorId !== floorId) return;
+      const pts = leg.points.map((p) => viewport.toScreen(view, p.x, p.y));
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      const stroke = (from, to, color, w) => {
+        ctx.beginPath();
+        ctx.moveTo(from[0], from[1]);
+        for (const p of to) ctx.lineTo(p[0], p[1]);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = w;
+        ctx.stroke();
+      };
+      if (pts.length > 1) {
+        stroke(pts[0], pts.slice(1), "#ffffff", 9);
+        stroke(pts[0], pts.slice(1), "#1a73e8", 5.5);
+        if (progress && li < progress.legIndex) stroke(pts[0], pts.slice(1), "#a8c7fa", 5.5);
+        else if (progress && li === progress.legIndex) {
+          const done = [];
+          for (let i = 1; i < pts.length && leg.start + leg.cum[i] <= progress.along; i++) done.push(pts[i]);
+          const cur = pointAlong(leg, progress.along);
+          done.push(viewport.toScreen(view, cur.x, cur.y));
+          stroke(pts[0], done, "#a8c7fa", 5.5);
+        }
+      }
+      if (leg.ride) {
+        const e = pts[pts.length - 1];
+        drawTag(e[0], e[1] - 16, "→ " + leg.ride.to, "#1a73e8");
+      }
+      if (li === 0) drawDot(pts[0], "#1e8e3e");
+      if (li === route.legs.length - 1) drawDot(pts[pts.length - 1], "#d93025");
+    });
+  }
+
+  function drawDot(p, color) {
+    ctx.beginPath();
+    ctx.arc(p[0], p[1], 7, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = "#ffffff";
+    ctx.stroke();
+  }
+
+  function drawTag(x, y, text, color) {
+    ctx.font = "600 11px " + FONT;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const w = ctx.measureText(text).width + 12;
+    ctx.fillStyle = color;
+    ctx.fillRect(x - w / 2, y - 10, w, 20);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(text, x, y);
+  }
+
+  function drawUser() {
+    if (!user || user.floorId !== floorId) return;
+    const p = viewport.toScreen(view, user.x, user.y);
+    const r = Math.max(12, (user.accuracyM || 3) * view.scale);
+    ctx.beginPath();
+    ctx.arc(p[0], p[1], r, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(26, 115, 232, 0.15)";
+    ctx.fill();
+    const h = ((user.headingDeg || 0) * Math.PI) / 180;
+    const q = viewport.toScreen(view, user.x + Math.sin(h), user.y + Math.cos(h));
+    const a = Math.atan2(q[1] - p[1], q[0] - p[0]);
+    ctx.beginPath();
+    ctx.moveTo(p[0] + Math.cos(a) * 17, p[1] + Math.sin(a) * 17);
+    ctx.lineTo(p[0] + Math.cos(a + 2.2) * 9, p[1] + Math.sin(a + 2.2) * 9);
+    ctx.lineTo(p[0] + Math.cos(a - 2.2) * 9, p[1] + Math.sin(a - 2.2) * 9);
+    ctx.closePath();
+    ctx.fillStyle = user.source === "sim" ? "#e37400" : "#1a73e8";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(p[0], p[1], 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = "#ffffff";
+    ctx.stroke();
   }
 
   function drawLabelsAndIcons() {
@@ -343,8 +432,15 @@ function createMapRenderer(opts) {
   }
 
   const input = gestures.createGestures(view, {
-    onChange: invalidate,
+    onChange() {
+      invalidate();
+      if (opts.onUserMove) opts.onUserMove();
+    },
     onTap(sx, sy) {
+      if (opts.onTapMap) {
+        const w = viewport.toWorld(view, sx, sy);
+        if (opts.onTapMap({ floorId, x: w[0], y: w[1] })) return;
+      }
       const p = placeAt(sx, sy);
       selected = p && p !== selected ? p : null;
       invalidate();
@@ -394,6 +490,51 @@ function createMapRenderer(opts) {
     touchEnd: input.end,
     touchCancel: input.cancel,
     placeAt,
+    setRoute(r) {
+      route = r || null;
+      progress = null;
+      invalidate();
+    },
+    setProgress(p) {
+      progress = p;
+      invalidate();
+    },
+    setUser(u, follow) {
+      user = u ? Object.assign({}, u) : null;
+      if (user && follow && user.floorId === floorId) {
+        view.cx = user.x;
+        view.cy = user.y;
+      }
+      invalidate();
+    },
+    selectPlace(p) {
+      selected = p && p.floorId === floorId ? p : null;
+      invalidate();
+    },
+    focus(x, y, zoom) {
+      view.cx = x;
+      view.cy = y;
+      if (zoom) view.scale = Math.min(view.maxScale, Math.max(view.minScale, view.fitScale * zoom));
+      invalidate();
+    },
+    fitRoute() {
+      if (!route) return;
+      const pts = [];
+      for (const l of route.legs) if (l.floorId === floorId) for (const p of l.points) pts.push([p.x, p.y]);
+      if (!pts.length) return;
+      const keep = { fitScale: view.fitScale, minScale: view.minScale, maxScale: view.maxScale };
+      viewport.fitPoints(view, pts, { x: area.x + 30, y: area.y + 30, width: area.width - 60, height: area.height - 60 });
+      Object.assign(view, keep);
+      view.scale = Math.min(view.fitScale * 3, Math.max(view.minScale, view.scale));
+      invalidate();
+    },
+    setInsets(next) {
+      Object.assign(insets, next);
+      area.y = insets.top + 12;
+      area.height = Math.max(80, height - insets.top - insets.bottom - 40);
+      view.oy = area.y + area.height / 2;
+      invalidate();
+    },
     getLabels: () => shown,
     draw,
     invalidate,

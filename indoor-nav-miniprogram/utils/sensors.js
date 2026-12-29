@@ -20,7 +20,8 @@ let compassListener = null;
  * @param {Function} callback 回调参数 { x, y, z }
  * @param {"game"|"ui"|"normal"} [interval="game"] 采样频率
  */
-function startAccelerometer(callback, interval) {
+function startAccelerometer(callback, interval, onError) {
+  if (typeof wx.startAccelerometer !== "function") return report(onError, "accelerometer unavailable");
   stopAccelerometer();
   accelListener = (res) => {
     if (typeof callback === "function") {
@@ -30,8 +31,8 @@ function startAccelerometer(callback, interval) {
   wx.onAccelerometerChange(accelListener);
   wx.startAccelerometer({
     interval: interval || "game",
-    fail() {
-      // 开发者工具模拟器或无硬件设备可能返回 fail，静默降级
+    fail(err) {
+      if (onError) onError(err);
     }
   });
 }
@@ -79,7 +80,8 @@ function stopGyroscope() {
  * 启动电子罗盘监听
  * @param {Function} callback 回调参数 { direction, accuracy }
  */
-function startCompass(callback) {
+function startCompass(callback, onError) {
+  if (typeof wx.startCompass !== "function") return report(onError, "compass unavailable");
   stopCompass();
   compassListener = (res) => {
     if (typeof callback === "function") {
@@ -91,7 +93,7 @@ function startCompass(callback) {
     }
   };
   wx.onCompassChange(compassListener);
-  wx.startCompass({ fail() {} });
+  wx.startCompass({ fail(err) { if (onError) onError(err); } });
 }
 
 function stopCompass() {
@@ -145,10 +147,62 @@ function createCameraHelper() {
   return wx.createCameraContext();
 }
 
+function report(onError, errMsg) {
+  if (onError) onError({ errMsg });
+}
+
+let motionListener = null;
+function startDeviceMotion(callback, interval, onError) {
+  if (typeof wx.startDeviceMotionListening !== "function") return report(onError, "motion unavailable");
+  stopDeviceMotion();
+  motionListener = (res) => callback({ alpha: res.alpha, beta: res.beta, gamma: res.gamma, timestamp: Date.now() });
+  wx.onDeviceMotionChange(motionListener);
+  wx.startDeviceMotionListening({ interval: interval || "ui", fail(err) { if (onError) onError(err); } });
+}
+
+function stopDeviceMotion() {
+  if (!motionListener) return;
+  if (typeof wx.offDeviceMotionChange === "function") wx.offDeviceMotionChange(motionListener);
+  motionListener = null;
+  wx.stopDeviceMotionListening({ fail() {} });
+}
+
+let beaconListener = null;
+function startBeacons(uuid, callback, onError) {
+  if (typeof wx.startBeaconDiscovery !== "function") return report(onError, "beacon unavailable");
+  stopBeacons();
+  beaconListener = (res) => callback(res.beacons || []);
+  wx.onBeaconUpdate(beaconListener);
+  wx.startBeaconDiscovery({ uuids: [uuid], fail(err) { if (onError) onError(err); } });
+}
+
+function stopBeacons() {
+  if (!beaconListener) return;
+  if (typeof wx.offBeaconUpdate === "function") wx.offBeaconUpdate(beaconListener);
+  beaconListener = null;
+  wx.stopBeaconDiscovery({ fail() {} });
+}
+
+function requirePrivacy(ok, fail) {
+  if (typeof wx.requirePrivacyAuthorize !== "function") return ok();
+  wx.requirePrivacyAuthorize({ success: ok, fail });
+}
+
+function scanCode(ok, fail) {
+  if (typeof wx.scanCode !== "function") return report(fail, "scan unavailable");
+  wx.scanCode({ scanType: ["qrCode"], success: (res) => ok(res.result), fail: fail || (() => {}) });
+}
+
+function keepScreenOn(on) {
+  if (typeof wx.setKeepScreenOn === "function") wx.setKeepScreenOn({ keepScreenOn: !!on, fail() {} });
+}
+
 function stopAll() {
   stopAccelerometer();
   stopGyroscope();
   stopCompass();
+  stopDeviceMotion();
+  stopBeacons();
 }
 
 module.exports = {
@@ -162,5 +216,12 @@ module.exports = {
   vibrateWrongTurn,
   vibrateArrived,
   createCameraHelper,
+  startDeviceMotion,
+  stopDeviceMotion,
+  startBeacons,
+  stopBeacons,
+  requirePrivacy,
+  scanCode,
+  keepScreenOn,
   stopAll
 };

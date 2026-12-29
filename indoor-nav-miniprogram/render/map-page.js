@@ -4,6 +4,7 @@
 const venueData = require("../data/apm.js");
 const venueLib = require("../core/venue.js");
 const { createMapRenderer } = require("./map-renderer.js");
+const navPage = require("./nav-page.js");
 
 const MAX_DPR = 2;
 const FLOOR_ROW = 36;
@@ -16,6 +17,7 @@ function pixelRatio(dpr) {
 function load(page) {
   page.venue = venueLib.decodeVenue(venueData);
   page.setFloor(page.venue.defaultFloor, venueLib.floorLabels(page.venue));
+  navPage.init(page);
 }
 
 function mount(page, canvas, ctx, width, height, dpr) {
@@ -29,6 +31,7 @@ function mount(page, canvas, ctx, width, height, dpr) {
     const top = card ? card.bottom : page.data.safeTop + 200;
     const bottom = sheet ? height - sheet.top : 60 + page.data.safeBottom;
 
+    page.mapInsets = { top, bottom, right: CONTROLS_WIDTH };
     page.map = createMapRenderer({
       canvas,
       ctx,
@@ -37,7 +40,10 @@ function mount(page, canvas, ctx, width, height, dpr) {
       dpr,
       venue: page.venue,
       floorId: page.data.activeFloor,
-      insets: { top, bottom, right: CONTROLS_WIDTH }
+      insets: page.mapInsets,
+      onSelectPlace: (place) => navPage.onSelectPlace(page, place),
+      onTapMap: (pt) => navPage.onTapMap(page, pt),
+      onUserMove: () => navPage.onUserMove(page)
     });
     page.map.draw();
 
@@ -61,6 +67,9 @@ function scrollTopFor(page, id, rows) {
 
 function setFloor(page, id) {
   if (page.map) page.map.setFloor(String(id));
+  if (page.data.navigating || page.data.hasRoute) {
+    page.setData({ floorScrollTop: scrollTopFor(page, String(id), page.data.navigating ? 3 : 4) });
+  }
 }
 
 function zoom(page, dir) {
@@ -89,6 +98,7 @@ function touch(page, type, e) {
 }
 
 function destroy(page) {
+  navPage.destroy(page);
   if (page.map) page.map.destroy();
   page.map = null;
 }

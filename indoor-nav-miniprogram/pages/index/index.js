@@ -6,9 +6,10 @@
  */
 const sensors = require("../../utils/sensors.js");
 const mapPage = require("../../render/map-page.js");
+const navPage = require("../../render/nav-page.js");
 
 Page({
-  data: {
+  data: Object.assign({}, navPage.data, {
     safeTop: 48,
     safeBottom: 0,
     controlsBottom: 88,
@@ -49,7 +50,7 @@ Page({
 
     // 分步导航指引插槽（初始为空）
     steps: []
-  },
+  }),
 
   onLoad() {
     const app = getApp();
@@ -68,6 +69,10 @@ Page({
   onReady() {
     this.mountMapCanvas();
   },
+
+  onHide() { navPage.hide(this); },
+
+  onShow() { navPage.show(this); },
 
   onUnload() {
     // 离开页面时释放可能已开启的传感器监听
@@ -114,11 +119,7 @@ Page({
    * 2. 搜索 / AI 消歧接入钩子
    * ------------------------------------------------------------------- */
   onSearch(query, field) {
-    // TODO: 接入室内地点搜索或 AI 语义消歧接口
-    // 返回结果后调用 this.setSearchResults(items, field)
-    // 示例 item 格式：{ label: "名称", sublabel: "楼层 / 区域" }
-    void query;
-    void field;
+    navPage.search(this, query, field);
   },
 
   setSearchResults(items, field) {
@@ -142,6 +143,9 @@ Page({
 
   onStartFocus() {
     this.setData({ startFocus: true, activeSearchField: "start" });
+    if (!this.data.startQuery && this.data.hasPosition) {
+      this.setSearchResults([{ id: -1, label: "我的位置", sublabel: this.nav.positioner.get().floorId }], "start");
+    }
   },
 
   onStartBlur() {
@@ -159,70 +163,42 @@ Page({
   onClearField(e) {
     const field = e.currentTarget.dataset.field;
     sensors.vibrateShort("light");
-    if (field === "start") {
-      this.setData({ startQuery: "", searchResults: [] });
-    } else {
-      this.setData({ endQuery: "", searchResults: [] });
-    }
-    this.onSearch("", field);
+    navPage.clearField(this, field);
+    this.setData(field === "start" ? { startQuery: "", searchResults: [] } : { endQuery: "", searchResults: [] });
   },
 
   onSelectSearchResult(e) {
-    const index = e.currentTarget.dataset.index;
-    const item = this.data.searchResults[index];
-    if (!item) return;
-
     sensors.vibrateShort("light");
-    if (this.data.activeSearchField === "start") {
-      this.setData({ startQuery: item.label || "", searchResults: [] });
-    } else {
-      this.setData({ endQuery: item.label || "", searchResults: [] });
-    }
-    this.onPlanRoute(this.data.startQuery, this.data.endQuery, this.data.routeMode);
+    navPage.selectResult(this, e.currentTarget.dataset.index);
   },
 
   onConfirmSearch() {
-    this.onPlanRoute(this.data.startQuery, this.data.endQuery, this.data.routeMode);
+    navPage.confirmSearch(this);
   },
 
   onSwap() {
     sensors.vibrateShort("light");
-    const nextStart = this.data.endQuery;
-    const nextEnd = this.data.startQuery;
-    this.setData({
-      startQuery: nextStart,
-      endQuery: nextEnd
-    });
-    this.onPlanRoute(nextStart, nextEnd, this.data.routeMode);
-    this.showTip("已交换起终点");
+    this.setData({ startQuery: this.data.endQuery, endQuery: this.data.startQuery, searchResults: [] });
+    navPage.swap(this);
   },
 
   onSelectMode(e) {
     const mode = e.currentTarget.dataset.mode || "shortest";
     sensors.vibrateShort("light");
     this.setData({ routeMode: mode });
-    this.onPlanRoute(this.data.startQuery, this.data.endQuery, mode);
-    this.showTip(mode === "accessible" ? "无障碍 · 避开楼梯" : "最短路径");
+    this.onPlanRoute();
   },
 
   /* -------------------------------------------------------------------
    * 3. 路径规划与导航核心钩子
    * ------------------------------------------------------------------- */
   onPlanRoute(start, end, mode) {
-    // TODO: 接入室内路径规划引擎，成功后调用：
-    //   this.setRouteSummary({ distance: "120m", duration: "2分钟", floors: "1次" });
-    //   this.setSteps([{ instruction: "...", floor: "1F", detail: "..." }]);
-    //   this.setFloor("1F", ["B1", "1F", "2F"]);
-    void start;
-    void end;
-    void mode;
+    navPage.plan(this);
   },
 
   onStartNavigation() {
     sensors.vibrateShort("light");
-    this.onPlanRoute(this.data.startQuery, this.data.endQuery, this.data.routeMode);
-    this.setData({ sheetExpanded: true });
-    this.showTip("已触发导航占位回调");
+    navPage.startNavigation(this, false);
   },
 
   setRouteSummary(summary) {
@@ -270,21 +246,16 @@ Page({
   onSelectFloor(e) {
     const floor = e.currentTarget.dataset.floor;
     sensors.vibrateShort("light");
+    this.setData({ followEnabled: false });
     this.setFloor(floor);
   },
 
   onToggleVoice() {
-    const next = !this.data.voiceEnabled;
-    sensors.vibrateShort("light");
-    this.setData({ voiceEnabled: next });
-    this.showTip(next ? "语音播报：已开启（占位）" : "语音播报：已关闭");
+    navPage.toggleVoice(this);
   },
 
   onToggleFollow() {
-    const next = !this.data.followEnabled;
-    sensors.vibrateShort("light");
-    this.setData({ followEnabled: next });
-    this.showTip(next ? "视角跟随：已开启（占位）" : "视角跟随：已关闭");
+    navPage.toggleFollow(this);
   },
 
   onToggle3D() {
@@ -296,7 +267,7 @@ Page({
 
   onLocate() {
     sensors.vibrateShort("light");
-    this.showTip("定位回调（占位）");
+    navPage.openLocate(this);
   },
 
   onZoomIn() {
@@ -308,6 +279,22 @@ Page({
     sensors.vibrateShort("light");
     mapPage.zoom(this, -1);
   },
+
+  onStartDemo() { navPage.startNavigation(this, true); },
+  onDemoOffRoute() { navPage.demoOffRoute(this); },
+  onNextStep() { navPage.nextStep(this); },
+  onEndNavigation() { navPage.endNavigation(this); },
+  onCardAction(e) { navPage.cardAction(this, e.currentTarget.dataset.action); },
+  onCloseCard() { navPage.onSelectPlace(this, null); if (this.map) this.map.selectPlace(null); },
+  onShowStep(e) { navPage.showStep(this, e.currentTarget.dataset.index); },
+  onPickLocation() { navPage.startPickPlace(this); },
+  onCancelPick() { this.setData({ locateMode: "" }); },
+  onScanLocation() { navPage.scan(this); },
+  onLocateAtStart() { navPage.calibrateAtStart(this); },
+  onAlignHeading() { navPage.alignHeading(this); },
+  onStopLocate() { navPage.stopLocate(this); },
+  onCloseLocate() { this.setData({ locatePanel: false }); },
+  onConfirmFloor(e) { navPage.confirmFloor(this, e.currentTarget.dataset.floor || ""); },
 
   showTip(title) {
     wx.showToast({

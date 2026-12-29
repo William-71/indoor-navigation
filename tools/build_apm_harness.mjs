@@ -64,22 +64,45 @@ window.wx = {
   vibrateShort() {},
   createSelectorQuery() {
     const sels = [];
+    const cbs = [];
     const q = {
-      select(s) { sels.push(s); return q; },
+      select(s) { sels.push(s); cbs.push(null); return q; },
       fields() { return q; },
-      boundingClientRect() { return q; },
+      boundingClientRect(cb) { cbs[cbs.length - 1] = cb; return q; },
       exec(cb) {
-        setTimeout(() => cb(sels.map((s) => {
-          const el = document.querySelector(s);
-          if (!el) return null;
-          const r = el.getBoundingClientRect();
-          return { node: el, width: r.width, height: r.height, top: r.top, bottom: r.bottom, left: r.left, right: r.right };
-        })), 0);
+        setTimeout(() => {
+          const res = sels.map((s) => {
+            const el = document.querySelector(s);
+            if (!el) return null;
+            const r = el.getBoundingClientRect();
+            return { node: el, width: r.width, height: r.height, top: r.top, bottom: r.bottom, left: r.left, right: r.right };
+          });
+          cbs.forEach((f, i) => f && f(res[i]));
+          if (cb) cb(res);
+        }, 0);
       }
     };
     return q;
+  },
+  onAccelerometerChange(f) { window.sensors.accel = f; },
+  offAccelerometerChange() { window.sensors.accel = null; },
+  startAccelerometer(o) { if (window.sensors.fail) o.fail({ errMsg: "startAccelerometer:fail" }); },
+  stopAccelerometer() {},
+  onDeviceMotionChange(f) { window.sensors.motion = f; },
+  offDeviceMotionChange() { window.sensors.motion = null; },
+  startDeviceMotionListening() {},
+  stopDeviceMotionListening() {},
+  onCompassChange(f) { window.sensors.compass = f; },
+  offCompassChange() { window.sensors.compass = null; },
+  startCompass() {},
+  stopCompass() {},
+  scanCode(o) { window.scanResult ? o.success({ result: window.scanResult }) : o.fail({ errMsg: "scanCode:fail cancel" }); },
+  createInnerAudioContext() {
+    return { src: "", play() { window.spoken.push(this.src); }, stop() {}, destroy() {}, onError() {} };
   }
 };
+window.sensors = {};
+window.spoken = [];
 
 const scrolls = {};
 const TAGS = { view: "div", text: "span", "scroll-view": "div", block: null };
@@ -130,6 +153,7 @@ function renderOne(node, scope, parent) {
     else if (n === "placeholder") el.placeholder = v;
     else if (n === "value") el.value = v;
     else if (n === "bindtap" || n === "catchtap") el.addEventListener("click", (ev) => { ev.stopPropagation(); page[v]({ currentTarget: { dataset: el.dataset } }); });
+    else if (n === "bindinput") el.addEventListener("input", () => page[v]({ detail: { value: el.value } }));
     else if (n.startsWith("bindtouch")) el.addEventListener(n.slice(4), (ev) => { ev.preventDefault(); page[v]({ touches: touches(ev) }); }, { passive: false });
     else if (n.startsWith("data-")) el.dataset[n.slice(5)] = v;
     else if (n === "scroll-y") el.style.overflowY = "auto";
@@ -156,7 +180,15 @@ function render() {
 load("app.js");
 appObj.onLaunch();
 load("pages/index/index.js");
-page.setData = (patch) => { Object.assign(page.data, patch); render(); };
+page.setData = (patch) => {
+  Object.assign(page.data, patch);
+  const focused = document.activeElement && document.activeElement.dataset.field;
+  render();
+  if (focused) {
+    const el = document.querySelector('input[data-field="' + focused + '"]');
+    if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  }
+};
 page.onLoad();
 render();
 page.onReady();

@@ -54,3 +54,12 @@ indoor-nav-miniprogram/
   - `startCompass` / `stopCompass`
   - `vibrateShort` / `vibrateWrongTurn` / `vibrateArrived`
   - `createCameraHelper()`（未来配合 WXML `<camera>` 组件接入 VPS 视觉重定位）
+
+---
+
+## 四、apm 导航版说明
+
+- 数据：`data/apm.js`（地图和路网）、`data/apm-nav.js`（搜索别名、校准点、信标配置）。
+- 校准二维码内容：`apm:A1` 到 `apm:A8`，或 `apm:楼层:x:y[:朝向]`，例如 `apm:C:60:50:90`。
+- 蓝牙信标：在 `data/apm-nav.js` 的 `beacons` 中填写 `uuid` 和 `items`（`major`、`minor`、`floorId`、`x`、`y`、`rssiAt1m`）后自动启用。
+- 隐私：在微信公众平台的《用户隐私保护指引》中声明加速度计、罗盘和设备方向。
