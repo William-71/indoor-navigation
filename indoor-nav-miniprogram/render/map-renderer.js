@@ -1,0 +1,406 @@
+/**
+ * render/map-renderer.js — 2D floor plan on a Canvas 2D context.
+ *
+ * Redraws only when the floor or the view changes, batched per animation frame.
+ */
+const geo = require("../core/geo.js");
+const viewport = require("../core/viewport.js");
+const labels = require("../core/labels.js");
+const gestures = require("../core/gestures.js");
+const { indexFloors } = require("../core/venue.js");
+
+const BACKGROUND = "#f1f3f4";
+const FONT = '-apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+
+const FILL = {
+  walkway: "#ffffff",
+  lobby: "#ffffff",
+  steps: "#f4f1ea",
+  ramp: "#f4f1ea",
+  room: "#dce9f8",
+  foodservice: "#fde6cc",
+  theater: "#e6dcf5",
+  bank: "#d9efe6",
+  service: "#d9efe6",
+  "restroom.female": "#d5eef2",
+  "restroom.male": "#d5eef2",
+  "restroom.wheelchair": "#d5eef2",
+  mothersroom: "#f8dfe8",
+  elevator: "#c9d6e8",
+  escalator: "#e3dccf",
+  stairs: "#dfe2e6",
+  parking: "#e8eaed",
+  road: "#e3e5e8",
+  vegetation: "#d8ecd3",
+  nonpublic: "#eceef1"
+};
+
+const DRAW_ORDER = [
+  "nonpublic", "road", "parking", "vegetation", "walkway", "lobby", "steps", "ramp",
+  "room", "foodservice", "theater", "bank", "service",
+  "restroom.female", "restroom.male", "restroom.wheelchair", "mothersroom",
+  "stairs", "escalator", "elevator"
+];
+
+const NO_STROKE = new Set(["nonpublic", "road", "walkway", "lobby", "steps", "ramp"]);
+
+const TEXT = {
+  shop: "#24456e",
+  food: "#7a4a14",
+  cinema: "#4f3a78",
+  bank: "#1f5c45",
+  service: "#1f5c45",
+  restroom: "#1d5a66",
+  nursery: "#7a3550",
+  transit: "#3c4043"
+};
+
+const ICONS = {
+  elevator: "#4a6fa5",
+  escalator: "#a07f4f",
+  stairs: "#7b8189"
+};
+
+function drawIcon(ctx, kind, x, y) {
+  ctx.beginPath();
+  ctx.arc(x, y, 7.5, 0, Math.PI * 2);
+  ctx.fillStyle = ICONS[kind];
+  ctx.fill();
+  ctx.lineWidth = 1.3;
+  ctx.strokeStyle = "#ffffff";
+  ctx.stroke();
+
+  ctx.lineWidth = 1.3;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  if (kind === "elevator") {
+    ctx.moveTo(x - 2.6, y - 1.2);
+    ctx.lineTo(x, y - 3.8);
+    ctx.lineTo(x + 2.6, y - 1.2);
+    ctx.moveTo(x - 2.6, y + 1.2);
+    ctx.lineTo(x, y + 3.8);
+    ctx.lineTo(x + 2.6, y + 1.2);
+  } else if (kind === "escalator") {
+    ctx.moveTo(x - 4, y + 2.8);
+    ctx.lineTo(x - 2, y + 2.8);
+    ctx.lineTo(x + 2, y - 2.8);
+    ctx.lineTo(x + 4, y - 2.8);
+  } else {
+    ctx.moveTo(x - 4, y + 3);
+    ctx.lineTo(x - 1.5, y + 3);
+    ctx.lineTo(x - 1.5, y);
+    ctx.lineTo(x + 1.2, y);
+    ctx.lineTo(x + 1.2, y - 3);
+    ctx.lineTo(x + 4, y - 3);
+  }
+  ctx.stroke();
+}
+
+function tracePath(ctx, rings) {
+  ctx.beginPath();
+  for (const r of rings) {
+    const all = r.holes.length ? [r.exterior].concat(r.holes) : [r.exterior];
+    for (const ring of all) {
+      ctx.moveTo(ring[0][0], ring[0][1]);
+      for (let i = 1; i < ring.length; i++) ctx.lineTo(ring[i][0], ring[i][1]);
+      ctx.closePath();
+    }
+  }
+}
+
+/** One icon per group of nearby lifts, escalators or stairs. */
+function facilityIcons(units) {
+  const out = [];
+  for (const kind of ["elevator", "escalator", "stairs"]) {
+    const groups = [];
+    for (const u of units) {
+      if (u.category !== kind) continue;
+      const c = geo.centroid(u.rings[0].exterior);
+      const g = groups.find((q) => Math.hypot(q.x - c[0], q.y - c[1]) < 12);
+      if (g) {
+        g.n += 1;
+        g.x += (c[0] - g.x) / g.n;
+        g.y += (c[1] - g.y) / g.n;
+      } else {
+        groups.push({ kind, x: c[0], y: c[1], n: 1 });
+      }
+    }
+    out.push.apply(out, groups);
+  }
+  return out;
+}
+
+function createMapRenderer(opts) {
+  const canvas = opts.canvas;
+  const ctx = opts.ctx;
+  const dpr = opts.dpr || 1;
+  const venue = opts.venue;
+  const width = opts.width;
+  const height = opts.height;
+  const insets = Object.assign({ top: 0, right: 0, bottom: 0, left: 0 }, opts.insets);
+  const floors = indexFloors(venue);
+
+  const rings = [];
+  for (const u of venue.units) if (u.category === "room") rings.push.apply(rings, u.rings);
+  const view = viewport.createView({ width, height, angle: -viewport.dominantAngle(rings) });
+  view.limits = venue.bounds;
+
+  const area = {
+    x: insets.left + 12,
+    y: insets.top + 12,
+    width: Math.max(80, width - insets.left - insets.right - 24),
+    height: Math.max(80, height - insets.top - insets.bottom - 40)
+  };
+
+  let floorId = null;
+  let layer = null;
+  let selected = null;
+  let pending = false;
+  let destroyed = false;
+  let shown = [];
+  let widths = {};
+  let widthSize = 0;
+
+  function prepare(id) {
+    const f = floors[id];
+    if (f.prepared) return f;
+    f.units.sort((a, b) => DRAW_ORDER.indexOf(a.category) - DRAW_ORDER.indexOf(b.category));
+    f.icons = facilityIcons(f.units);
+    f.points = [];
+    for (const u of f.units) {
+      for (const r of u.rings) for (let i = 0; i < r.exterior.length; i += 2) f.points.push(r.exterior[i]);
+    }
+    f.placeByUnit = {};
+    for (const p of f.places) f.placeByUnit[p.unitId] = p;
+    f.prepared = true;
+    return f;
+  }
+
+  function measure(text) {
+    let w = widths[text];
+    if (w == null) {
+      w = ctx.measureText(text).width;
+      widths[text] = w;
+    }
+    return w;
+  }
+
+  function requestFrame(fn) {
+    if (canvas && typeof canvas.requestAnimationFrame === "function") canvas.requestAnimationFrame(fn);
+    else setTimeout(fn, 16);
+  }
+
+  function invalidate() {
+    if (pending || destroyed) return;
+    pending = true;
+    requestFrame(() => {
+      pending = false;
+      if (!destroyed) draw();
+    });
+  }
+
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = BACKGROUND;
+    ctx.fillRect(0, 0, width, height);
+    if (!layer) return;
+
+    const m = viewport.matrix(view);
+    ctx.setTransform(m[0] * dpr, m[1] * dpr, m[2] * dpr, m[3] * dpr, m[4] * dpr, m[5] * dpr);
+    const px = 1 / view.scale;
+    ctx.lineJoin = "round";
+
+    tracePath(ctx, layer.floor.outline);
+    ctx.fillStyle = "#eceef1";
+    ctx.fill();
+
+    for (const u of layer.units) {
+      tracePath(ctx, u.rings);
+      ctx.fillStyle = FILL[u.category] || FILL.nonpublic;
+      ctx.fill();
+      if (NO_STROKE.has(u.category)) {
+        // Same-color stroke hides hairline seams between neighboring pieces.
+        ctx.strokeStyle = ctx.fillStyle;
+        ctx.lineWidth = 0.8 * px;
+      } else {
+        ctx.strokeStyle = "rgba(95, 99, 104, 0.28)";
+        ctx.lineWidth = 0.7 * px;
+      }
+      ctx.stroke();
+    }
+
+    tracePath(ctx, layer.floor.outline);
+    ctx.strokeStyle = "#b8bdc4";
+    ctx.lineWidth = 1.2 * px;
+    ctx.stroke();
+
+    if (selected) {
+      const u = venue.units[selected.unitId];
+      tracePath(ctx, u.rings);
+      ctx.fillStyle = "rgba(26, 115, 232, 0.22)";
+      ctx.fill();
+      ctx.strokeStyle = "#1a73e8";
+      ctx.lineWidth = 1.6 * px;
+      ctx.stroke();
+    }
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawLabelsAndIcons();
+    drawAttribution();
+  }
+
+  function drawLabelsAndIcons() {
+    const zoom = view.scale / view.fitScale;
+    const fontSize = zoom >= 2.5 ? 12 : 11;
+    ctx.font = "500 " + fontSize + "px " + FONT;
+    if (widthSize !== fontSize) {
+      widths = {};
+      widthSize = fontSize;
+    }
+    shown = labels.layoutLabels(layer.places, {
+      project: (x, y) => viewport.toScreen(view, x, y),
+      measure,
+      scale: view.scale,
+      fitScale: view.fitScale,
+      width,
+      height,
+      fontSize,
+      clip: { left: insets.left, top: insets.top, right: width - insets.right, bottom: height - insets.bottom - 22 },
+      selectedId: selected ? selected.id : -1
+    });
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    for (const l of shown) {
+      if (l.selected) continue;
+      const top = l.y - ((l.lines.length - 1) * l.lineH) / 2;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+      ctx.fillStyle = TEXT[l.place.kind] || "#3c4043";
+      l.lines.forEach((t, i) => {
+        ctx.strokeText(t, l.x, top + i * l.lineH);
+        ctx.fillText(t, l.x, top + i * l.lineH);
+      });
+    }
+
+    const taken = shown.map((l) => l.rect);
+    const gap = zoom < 1.4 ? 14 : 9;
+    for (const ic of layer.icons) {
+      if (ic.kind === "stairs" && zoom < 2) continue;
+      const s = viewport.toScreen(view, ic.x, ic.y);
+      if (s[0] < -10 || s[1] < -10 || s[0] > width + 10 || s[1] > height + 10) continue;
+      const rect = { x: s[0] - gap, y: s[1] - gap, w: gap * 2, h: gap * 2 };
+      if (taken.some((r) => labels.overlaps(r, rect))) continue;
+      taken.push(rect);
+      drawIcon(ctx, ic.kind, s[0], s[1]);
+    }
+
+    const sel = shown.find((l) => l.selected);
+    if (sel) {
+      ctx.font = "600 " + fontSize + "px " + FONT;
+      const r = sel.rect;
+      ctx.fillStyle = "#1a73e8";
+      ctx.fillRect(r.x - 3, r.y - 2, r.w + 6, r.h + 4);
+      ctx.fillStyle = "#ffffff";
+      const top = sel.y - ((sel.lines.length - 1) * sel.lineH) / 2;
+      sel.lines.forEach((t, i) => ctx.fillText(t, sel.x, top + i * sel.lineH));
+    }
+  }
+
+  function drawAttribution() {
+    const text = venue.venue.attribution || "";
+    if (!text) return;
+    ctx.font = "10px " + FONT;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    const w = ctx.measureText(text).width;
+    const x = insets.left + 8;
+    const y = height - insets.bottom - 12;
+    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+    ctx.fillRect(x - 4, y - 8, w + 8, 16);
+    ctx.fillStyle = "#5f6368";
+    ctx.fillText(text, x, y);
+  }
+
+  function placeAt(sx, sy) {
+    if (!layer) return null;
+    for (const l of shown) {
+      const r = l.rect;
+      if (sx >= r.x && sx <= r.x + r.w && sy >= r.y && sy <= r.y + r.h) return l.place;
+    }
+    const w = viewport.toWorld(view, sx, sy);
+    for (let i = layer.units.length - 1; i >= 0; i--) {
+      const u = layer.units[i];
+      const p = layer.placeByUnit[u.id];
+      if (!p) continue;
+      const b = u.bounds;
+      if (w[0] < b.minX || w[0] > b.maxX || w[1] < b.minY || w[1] > b.maxY) continue;
+      if (geo.pointInRings(u.rings, w[0], w[1])) return p;
+    }
+    return null;
+  }
+
+  const input = gestures.createGestures(view, {
+    onChange: invalidate,
+    onTap(sx, sy) {
+      const p = placeAt(sx, sy);
+      selected = p && p !== selected ? p : null;
+      invalidate();
+      if (opts.onSelectPlace) opts.onSelectPlace(selected);
+    }
+  });
+
+  function setFloor(id) {
+    if (!floors[id] || id === floorId) return false;
+    const first = floorId == null;
+    floorId = id;
+    layer = prepare(id);
+    selected = null;
+    if (first) {
+      viewport.fitPoints(view, layer.points, area);
+    } else {
+      // Keep the current view so floors stay aligned, but refresh zoom limits.
+      const keep = { cx: view.cx, cy: view.cy, scale: view.scale };
+      viewport.fitPoints(view, layer.points, area);
+      view.cx = keep.cx;
+      view.cy = keep.cy;
+      view.scale = Math.min(view.maxScale, Math.max(view.minScale, keep.scale));
+    }
+    invalidate();
+    return true;
+  }
+
+  function zoomBy(factor) {
+    viewport.zoomAt(view, factor);
+    invalidate();
+  }
+
+  setFloor(opts.floorId || venue.defaultFloor || venue.floors[0].id);
+
+  return {
+    view,
+    setFloor,
+    getFloor: () => floorId,
+    zoomIn: () => zoomBy(1.5),
+    zoomOut: () => zoomBy(1 / 1.5),
+    resetView() {
+      viewport.fitPoints(view, layer.points, area);
+      invalidate();
+    },
+    touchStart: input.start,
+    touchMove: input.move,
+    touchEnd: input.end,
+    touchCancel: input.cancel,
+    placeAt,
+    getLabels: () => shown,
+    draw,
+    invalidate,
+    destroy() {
+      destroyed = true;
+    }
+  };
+}
+
+module.exports = { createMapRenderer };

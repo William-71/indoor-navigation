@@ -5,6 +5,7 @@
  * 团队可直接在此接入自研引擎，或调用 utils/sensors.js 接入原生传感器。
  */
 const sensors = require("../../utils/sensors.js");
+const mapPage = require("../../render/map-page.js");
 
 Page({
   data: {
@@ -35,6 +36,8 @@ Page({
     // 楼层切换插槽（初始为空）
     floors: [],
     activeFloor: "",
+    floorListHeight: 0,
+    floorScrollTop: 0,
 
     // 路线概览插槽（初始为空）
     routeSummary: {
@@ -59,6 +62,7 @@ Page({
       safeBottom,
       controlsBottom: 78 + safeBottom
     });
+    mapPage.load(this);
   },
 
   onReady() {
@@ -68,6 +72,7 @@ Page({
   onUnload() {
     // 离开页面时释放可能已开启的传感器监听
     sensors.stopAll();
+    mapPage.destroy(this);
   },
 
   /* -------------------------------------------------------------------
@@ -85,7 +90,7 @@ Page({
         const info = typeof wx.getWindowInfo === "function"
           ? wx.getWindowInfo()
           : wx.getSystemInfoSync();
-        const dpr = info.pixelRatio || 2;
+        const dpr = mapPage.pixelRatio(info.pixelRatio || 2);
         canvas.width = res[0].width * dpr;
         canvas.height = res[0].height * dpr;
 
@@ -96,10 +101,14 @@ Page({
         this.mapCanvas = canvas;
         this.mapCtx = ctx;
 
-        // 保持空白背景（不绘制假商场或模拟数据）
-        // 接入真实地图后，将 mapMounted 设为 true 即可隐藏提示文字
+        mapPage.mount(this, canvas, ctx, res[0].width, res[0].height, dpr);
       });
   },
+
+  onMapTouchStart(e) { mapPage.touch(this, "start", e); },
+  onMapTouchMove(e) { mapPage.touch(this, "move", e); },
+  onMapTouchEnd(e) { mapPage.touch(this, "end", e); },
+  onMapTouchCancel(e) { mapPage.touch(this, "cancel", e); },
 
   /* -------------------------------------------------------------------
    * 2. 搜索 / AI 消歧接入钩子
@@ -247,6 +256,7 @@ Page({
       patch.floors = floorList;
     }
     this.setData(patch);
+    mapPage.setFloor(this, patch.activeFloor);
   },
 
   /* -------------------------------------------------------------------
@@ -260,8 +270,7 @@ Page({
   onSelectFloor(e) {
     const floor = e.currentTarget.dataset.floor;
     sensors.vibrateShort("light");
-    this.setData({ activeFloor: floor });
-    this.showTip("楼层切换：" + floor);
+    this.setFloor(floor);
   },
 
   onToggleVoice() {
@@ -292,12 +301,12 @@ Page({
 
   onZoomIn() {
     sensors.vibrateShort("light");
-    this.showTip("放大回调（占位）");
+    mapPage.zoom(this, 1);
   },
 
   onZoomOut() {
     sensors.vibrateShort("light");
-    this.showTip("缩小回调（占位）");
+    mapPage.zoom(this, -1);
   },
 
   showTip(title) {

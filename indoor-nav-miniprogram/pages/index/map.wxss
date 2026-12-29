@@ -1,0 +1,9 @@
+/* pages/index/map.wxss — 地图相关的补充样式 */
+.floor-scroll {
+  width: 34px;
+  flex-shrink: 0;
+}
+
+.floor-scroll .floor-btn {
+  margin-bottom: 2px;
+}

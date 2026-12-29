@@ -1,3 +1,4 @@
+@import "./map.wxss";
 /* pages/index/index.wxss — Google Maps (Material Design 3) 样式 */
 .page-root {
   position: relative;

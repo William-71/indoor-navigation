@@ -6,6 +6,10 @@
     id="map-canvas"
     class="map-canvas"
     disable-scroll="true"
+    bindtouchstart="onMapTouchStart"
+    bindtouchmove="onMapTouchMove"
+    bindtouchend="onMapTouchEnd"
+    bindtouchcancel="onMapTouchCancel"
   ></canvas>
   <view class="map-mount-hint" wx:if="{{!mapMounted}}">
     空白地图挂载区 · #map-canvas
@@ -140,7 +144,15 @@
   >
     <!-- 楼层切换占位插槽 -->
     <view class="floor-switcher">
-      <block wx:if="{{floors.length > 0}}">
+      <scroll-view
+        class="floor-scroll"
+        scroll-y="true"
+        enhanced="true"
+        show-scrollbar="{{false}}"
+        scroll-top="{{floorScrollTop}}"
+        style="height: {{floorListHeight || 108}}px;"
+        wx:if="{{floors.length > 0}}"
+      >
         <view
           class="floor-btn {{item === activeFloor ? 'is-active' : ''}}"
           wx:for="{{floors}}"
@@ -150,7 +162,7 @@
         >
           <text>{{item}}</text>
         </view>
-      </block>
+      </scroll-view>
       <view class="floor-placeholder" wx:else>
         <text>楼层</text>
       </view>
@@ -158,6 +170,7 @@
 
     <!-- 3D / 2D 指南针切换 -->
     <view
+      wx:if="{{!mapMounted}}"
       class="fab-btn {{is3D ? 'is-active' : ''}}"
       bindtap="onToggle3D"
       hover-class="btn-hover"
