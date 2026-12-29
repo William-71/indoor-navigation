@@ -1,0 +1,266 @@
+<!-- pages/index/index.wxml — Google Maps (Material Design 3) 室内导航空壳 -->
+<view class="page-root">
+  <!-- 1. 全屏空白地图挂载区（无假商场、无模拟数据） -->
+  <canvas
+    type="2d"
+    id="map-canvas"
+    class="map-canvas"
+    disable-scroll="true"
+  ></canvas>
+  <view class="map-mount-hint" wx:if="{{!mapMounted}}">
+    空白地图挂载区 · #map-canvas
+  </view>
+
+  <!-- 2. 顶部悬浮起终点输入卡片（自动避开状态栏与胶囊按钮） -->
+  <view
+    class="search-card"
+    style="top: {{safeTop}}px;"
+  >
+    <view class="route-inputs-row">
+      <!-- 起终点指示标记 -->
+      <view class="route-markers">
+        <view class="marker-start"></view>
+        <view class="marker-line"></view>
+        <view class="marker-end">
+          <view class="pin-head"></view>
+          <view class="pin-dot"></view>
+        </view>
+      </view>
+
+      <!-- 输入框组 -->
+      <view class="inputs-stack">
+        <view class="input-box {{startFocus ? 'is-focused' : ''}}">
+          <input
+            class="route-input"
+            type="text"
+            placeholder="输入起点"
+            placeholder-class="input-placeholder"
+            value="{{startQuery}}"
+            confirm-type="search"
+            bindinput="onStartInput"
+            bindfocus="onStartFocus"
+            bindblur="onStartBlur"
+            bindconfirm="onConfirmSearch"
+            data-field="start"
+          />
+          <view
+            class="clear-btn {{startQuery ? 'is-visible' : ''}}"
+            catchtap="onClearField"
+            data-field="start"
+            hover-class="btn-hover"
+          >
+            <text class="clear-icon">×</text>
+          </view>
+        </view>
+
+        <view class="input-box {{endFocus ? 'is-focused' : ''}}">
+          <input
+            class="route-input"
+            type="text"
+            placeholder="输入终点"
+            placeholder-class="input-placeholder"
+            value="{{endQuery}}"
+            confirm-type="search"
+            bindinput="onEndInput"
+            bindfocus="onEndFocus"
+            bindblur="onEndBlur"
+            bindconfirm="onConfirmSearch"
+            data-field="end"
+          />
+          <view
+            class="clear-btn {{endQuery ? 'is-visible' : ''}}"
+            catchtap="onClearField"
+            data-field="end"
+            hover-class="btn-hover"
+          >
+            <text class="clear-icon">×</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 交换起终点按钮 -->
+      <view class="swap-btn" bindtap="onSwap" hover-class="btn-hover">
+        <text class="swap-icon">⇅</text>
+      </view>
+    </view>
+
+    <!-- 搜索联想结果插槽（仅在注入 searchResults 时展开） -->
+    <scroll-view
+      class="search-results"
+      scroll-y="true"
+      wx:if="{{searchResults.length > 0}}"
+    >
+      <view
+        class="search-result-item"
+        wx:for="{{searchResults}}"
+        wx:key="index"
+        bindtap="onSelectSearchResult"
+        data-index="{{index}}"
+        hover-class="row-hover"
+      >
+        <text class="result-title">{{item.label}}</text>
+        <text class="result-sub" wx:if="{{item.sublabel}}">{{item.sublabel}}</text>
+      </view>
+    </scroll-view>
+
+    <!-- 路径策略切换胶囊 -->
+    <view class="mode-row">
+      <view
+        class="mode-pill {{routeMode === 'shortest' ? 'is-active' : ''}}"
+        bindtap="onSelectMode"
+        data-mode="shortest"
+      >
+        <text>最短路径</text>
+      </view>
+      <view
+        class="mode-pill {{routeMode === 'accessible' ? 'is-active' : ''}}"
+        bindtap="onSelectMode"
+        data-mode="accessible"
+      >
+        <text>无障碍 · 避开楼梯</text>
+      </view>
+    </view>
+
+    <!-- 主按钮：开始导航 -->
+    <view class="card-actions">
+      <button
+        class="start-nav-btn"
+        bindtap="onStartNavigation"
+        hover-class="start-nav-btn-hover"
+      >
+        开始导航
+      </button>
+    </view>
+  </view>
+
+  <!-- 3. 右下角悬浮地图控制按钮组 -->
+  <view
+    class="map-controls"
+    style="bottom: {{controlsBottom}}px;"
+  >
+    <!-- 楼层切换占位插槽 -->
+    <view class="floor-switcher">
+      <block wx:if="{{floors.length > 0}}">
+        <view
+          class="floor-btn {{item === activeFloor ? 'is-active' : ''}}"
+          wx:for="{{floors}}"
+          wx:key="*this"
+          bindtap="onSelectFloor"
+          data-floor="{{item}}"
+        >
+          <text>{{item}}</text>
+        </view>
+      </block>
+      <view class="floor-placeholder" wx:else>
+        <text>楼层</text>
+      </view>
+    </view>
+
+    <!-- 3D / 2D 指南针切换 -->
+    <view
+      class="fab-btn {{is3D ? 'is-active' : ''}}"
+      bindtap="onToggle3D"
+      hover-class="btn-hover"
+    >
+      <text class="fab-3d-text">{{is3D ? '3D' : '2D'}}</text>
+    </view>
+
+    <!-- 定位按钮 -->
+    <view class="fab-btn" bindtap="onLocate" hover-class="btn-hover">
+      <view class="locate-icon">
+        <view class="locate-core"></view>
+      </view>
+    </view>
+
+    <!-- 缩放按钮组 -->
+    <view class="zoom-group">
+      <view class="zoom-btn" bindtap="onZoomIn" hover-class="btn-hover">
+        <text class="zoom-symbol">+</text>
+      </view>
+      <view class="zoom-divider"></view>
+      <view class="zoom-btn" bindtap="onZoomOut" hover-class="btn-hover">
+        <text class="zoom-symbol">−</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 4. 可折叠导航底部抽屉（Bottom Sheet） -->
+  <view
+    class="bottom-sheet {{sheetExpanded ? 'is-expanded' : 'is-collapsed'}}"
+    style="padding-bottom: {{safeBottom}}px;"
+  >
+    <view class="sheet-handle-wrap" bindtap="onToggleSheet">
+      <view class="sheet-handle"></view>
+      <view class="sheet-peek-row">
+        <text class="sheet-peek-title">导航面板</text>
+        <text class="sheet-peek-action">{{sheetExpanded ? '收起' : '展开'}}</text>
+      </view>
+    </view>
+
+    <scroll-view class="sheet-body" scroll-y="true" wx:if="{{sheetExpanded}}">
+      <!-- 路线概览插槽 -->
+      <view class="sheet-section">
+        <view class="section-label">
+          <text>路线概览</text>
+          <text class="slot-tag">routeSummary</text>
+        </view>
+        <view class="summary-grid">
+          <view class="summary-metric">
+            <text class="summary-value {{routeSummary.distance ? '' : 'is-empty'}}">{{routeSummary.distance || '--'}}</text>
+            <text class="summary-unit">距离</text>
+          </view>
+          <view class="summary-metric">
+            <text class="summary-value {{routeSummary.duration ? '' : 'is-empty'}}">{{routeSummary.duration || '--'}}</text>
+            <text class="summary-unit">预计时间</text>
+          </view>
+          <view class="summary-metric">
+            <text class="summary-value {{routeSummary.floors ? '' : 'is-empty'}}">{{routeSummary.floors || '--'}}</text>
+            <text class="summary-unit">楼层转换</text>
+          </view>
+        </view>
+        <text class="summary-note" wx:if="{{routeSummary.note}}">{{routeSummary.note}}</text>
+      </view>
+
+      <!-- 辅助控制按钮 -->
+      <view class="sheet-section controls-row">
+        <view
+          class="control-chip {{voiceEnabled ? 'is-active' : ''}}"
+          bindtap="onToggleVoice"
+        >
+          <text>语音播报</text>
+        </view>
+        <view
+          class="control-chip {{followEnabled ? 'is-active' : ''}}"
+          bindtap="onToggleFollow"
+        >
+          <text>视角跟随</text>
+        </view>
+      </view>
+
+      <!-- 分步指引列表插槽 -->
+      <view class="sheet-section">
+        <view class="section-label">
+          <text>导航步骤</text>
+          <text class="slot-tag">steps</text>
+        </view>
+
+        <block wx:if="{{steps.length > 0}}">
+          <view class="step-item" wx:for="{{steps}}" wx:key="index">
+            <view class="step-badge">
+              <text>{{item.icon || (index + 1)}}</text>
+            </view>
+            <view class="step-content">
+              <text class="step-instruction">{{item.instruction}}</text>
+              <text class="step-detail" wx:if="{{item.floor || item.detail}}">{{item.floor}}{{item.floor && item.detail ? ' · ' : ''}}{{item.detail}}</text>
+            </view>
+          </view>
+        </block>
+
+        <view class="empty-steps-box" wx:else>
+          <text class="empty-steps-title">等待接入室内路径规划引擎</text>
+          <text class="empty-steps-sub">在 index.js 调用 setSteps([...]) 渲染分步指引</text>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+</view>

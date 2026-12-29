@@ -1,0 +1,600 @@
+/* pages/index/index.wxss — Google Maps (Material Design 3) 样式 */
+.page-root {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  background-color: #f1f3f4;
+  overflow: hidden;
+}
+
+/* 1. 空白地图画布挂载区 */
+.map-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: #f1f3f4;
+  z-index: 0;
+}
+
+.map-mount-hint {
+  position: fixed;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: #80868b;
+  opacity: 0.7;
+  pointer-events: none;
+  z-index: 1;
+  white-space: nowrap;
+}
+
+/* 2. 顶部悬浮起终点卡片 */
+.search-card {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  background-color: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 2px 14px rgba(60, 64, 67, 0.14), 0 0 1px rgba(60, 64, 67, 0.12);
+  padding: 12px;
+  z-index: 10;
+}
+
+.route-inputs-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.route-markers {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  width: 22px;
+  height: 68px;
+  flex-shrink: 0;
+  margin-right: 8px;
+  padding: 6px 0;
+}
+
+.marker-start {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background-color: #1e8e3e;
+  box-shadow: 0 0 0 3px rgba(30, 142, 62, 0.16);
+}
+
+.marker-line {
+  width: 2px;
+  flex: 1;
+  margin: 4px 0;
+  border-left: 2px dotted #bdc1c6;
+}
+
+.marker-end {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pin-head {
+  width: 13px;
+  height: 13px;
+  background-color: #d93025;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+}
+
+.pin-dot {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  top: 4px;
+}
+
+.inputs-stack {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.input-box {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid #dadce0;
+  background-color: #ffffff;
+  padding: 0 4px 0 12px;
+}
+
+.input-box.is-focused {
+  border-color: #1a73e8;
+  box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.18);
+}
+
+.route-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  font-size: 15px;
+  color: #202124;
+}
+
+.input-placeholder {
+  color: #80868b;
+}
+
+.clear-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+}
+
+.clear-btn.is-visible {
+  opacity: 1;
+}
+
+.clear-icon {
+  font-size: 18px;
+  color: #5f6368;
+  line-height: 1;
+}
+
+.swap-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  margin-left: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.swap-icon {
+  font-size: 18px;
+  color: #5f6368;
+}
+
+.btn-hover {
+  background-color: rgba(60, 64, 67, 0.08);
+}
+
+/* 搜索联想结果插槽 */
+.search-results {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid #e8eaed;
+  max-height: 160px;
+}
+
+.search-result-item {
+  display: flex;
+  flex-direction: column;
+  padding: 9px 10px;
+  border-radius: 8px;
+}
+
+.row-hover {
+  background-color: #f8f9fa;
+}
+
+.result-title {
+  font-size: 14px;
+  color: #202124;
+}
+
+.result-sub {
+  font-size: 12px;
+  color: #5f6368;
+  margin-top: 2px;
+}
+
+/* 模式切换胶囊 */
+.mode-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.mode-pill {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  border: 1px solid #dadce0;
+  background-color: #ffffff;
+  color: #5f6368;
+  font-size: 12px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mode-pill.is-active {
+  background-color: #e8f0fe;
+  border-color: transparent;
+  color: #1967d2;
+}
+
+/* 主按钮：开始导航 */
+.card-actions {
+  margin-top: 10px;
+}
+
+.start-nav-btn {
+  width: 100%;
+  height: 42px;
+  line-height: 42px;
+  border-radius: 9999px;
+  background-color: #1a73e8;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: center;
+  box-shadow: 0 1px 4px rgba(26, 115, 232, 0.32);
+  padding: 0;
+}
+
+.start-nav-btn-hover {
+  background-color: #1765cc;
+}
+
+/* 3. 右下角悬浮地图控制按钮组 */
+.map-controls {
+  position: fixed;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  z-index: 9;
+}
+
+.floor-switcher {
+  min-width: 42px;
+  min-height: 42px;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  box-shadow: 0 1px 8px rgba(60, 64, 67, 0.16);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.floor-placeholder {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: #80868b;
+}
+
+.floor-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: #5f6368;
+}
+
+.floor-btn.is-active {
+  background-color: #1a73e8;
+  color: #ffffff;
+}
+
+.fab-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  box-shadow: 0 1px 8px rgba(60, 64, 67, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #5f6368;
+}
+
+.fab-btn.is-active {
+  background-color: #e8f0fe;
+  color: #1a73e8;
+}
+
+.fab-3d-text {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.locate-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #5f6368;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.locate-core {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #5f6368;
+}
+
+.zoom-group {
+  background-color: #ffffff;
+  border-radius: 9999px;
+  box-shadow: 0 1px 8px rgba(60, 64, 67, 0.16);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.zoom-btn {
+  width: 42px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.zoom-symbol {
+  font-size: 20px;
+  color: #5f6368;
+  line-height: 1;
+}
+
+.zoom-divider {
+  width: 24px;
+  height: 1px;
+  background-color: #e8eaed;
+}
+
+/* 4. 可折叠底部抽屉（Bottom Sheet） */
+.bottom-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #ffffff;
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -4px 18px rgba(60, 64, 67, 0.14);
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+}
+
+.bottom-sheet.is-expanded {
+  max-height: 52vh;
+}
+
+.sheet-handle-wrap {
+  padding: 8px 16px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.sheet-handle {
+  width: 38px;
+  height: 4px;
+  border-radius: 9999px;
+  background-color: #dadce0;
+  margin-bottom: 8px;
+}
+
+.sheet-peek-row {
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sheet-peek-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #202124;
+}
+
+.sheet-peek-action {
+  font-size: 12px;
+  font-weight: 500;
+  color: #1a73e8;
+}
+
+.sheet-body {
+  max-height: 40vh;
+}
+
+.sheet-section {
+  padding: 12px 16px;
+  border-top: 1px solid #e8eaed;
+}
+
+.section-label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 500;
+  color: #80868b;
+  margin-bottom: 8px;
+}
+
+.slot-tag {
+  font-size: 10px;
+  background-color: #f8f9fa;
+  border: 1px solid #e8eaed;
+  border-radius: 6px;
+  padding: 1px 6px;
+  color: #80868b;
+}
+
+.summary-grid {
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+}
+
+.summary-metric {
+  flex: 1;
+  background-color: #f8f9fa;
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+.summary-value {
+  font-size: 15px;
+  font-weight: 600;
+  color: #202124;
+}
+
+.summary-value.is-empty {
+  color: #80868b;
+  font-weight: 400;
+}
+
+.summary-unit {
+  font-size: 11px;
+  color: #5f6368;
+  margin-top: 2px;
+}
+
+.summary-note {
+  display: block;
+  font-size: 12px;
+  color: #5f6368;
+  margin-top: 8px;
+}
+
+.controls-row {
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+}
+
+.control-chip {
+  flex: 1;
+  height: 36px;
+  border-radius: 9999px;
+  border: 1px solid #dadce0;
+  background-color: #ffffff;
+  color: #5f6368;
+  font-size: 12px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.control-chip.is-active {
+  background-color: #e8f0fe;
+  border-color: transparent;
+  color: #1967d2;
+}
+
+.empty-steps-box {
+  border: 1px dashed #dadce0;
+  border-radius: 12px;
+  background-color: #f8f9fa;
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.empty-steps-title {
+  font-size: 12px;
+  color: #5f6368;
+}
+
+.empty-steps-sub {
+  font-size: 11px;
+  color: #80868b;
+  margin-top: 4px;
+}
+
+.step-item {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  padding: 10px 0;
+  border-bottom: 1px solid #e8eaed;
+}
+
+.step-item:last-child {
+  border-bottom: none;
+}
+
+.step-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: #e8f0fe;
+  color: #1967d2;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 10px;
+  flex-shrink: 0;
+}
+
+.step-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.step-instruction {
+  font-size: 13px;
+  font-weight: 500;
+  color: #202124;
+  line-height: 1.4;
+}
+
+.step-detail {
+  font-size: 12px;
+  color: #5f6368;
+  margin-top: 2px;
+}

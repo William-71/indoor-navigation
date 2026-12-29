@@ -1,0 +1,33 @@
+/* app.wxss — 全局样式与 Material Design 3 设计变量 */
+page {
+  --md-primary: #1a73e8;
+  --md-primary-container: #e8f0fe;
+  --md-on-primary-container: #1967d2;
+  --md-surface: #ffffff;
+  --md-surface-subtle: #f8f9fa;
+  --md-canvas: #f1f3f4;
+  --md-outline: #dadce0;
+  --md-outline-variant: #e8eaed;
+  --md-text-primary: #202124;
+  --md-text-secondary: #5f6368;
+  --md-text-muted: #80868b;
+  --color-start: #1e8e3e;
+  --color-end: #d93025;
+
+  width: 100%;
+  height: 100%;
+  background-color: #f1f3f4;
+  color: #202124;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+view, text, input, button, scroll-view, canvas {
+  box-sizing: border-box;
+}
+
+/* 去除小程序原生 button 默认边框 */
+button::after {
+  border: none;
+}
