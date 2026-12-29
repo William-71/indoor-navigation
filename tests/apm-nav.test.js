@@ -336,6 +336,45 @@ for (const opts of [{ deny: true }, { noAccel: true }]) {
   page.onUnload();
 }
 
+{
+  const { page, timers, sensors } = makePage();
+  assert.ok(page.data.floorListHeight >= 36);
+  // Unconnected places are shown but cannot be routed.
+  const lost = page.venue.places.find((q) => !page.nav.router.reachable(q));
+  page.setFloor(lost.floorId);
+  const v = page.map.view;
+  page.map.focus(lost.x, lost.y, 3);
+  page.onMapTouchStart({ touches: [{ x: v.ox, y: v.oy }] });
+  page.onMapTouchEnd({ touches: [] });
+  assert.ok(page.data.placeCard && page.data.placeCard.blocked, JSON.stringify(page.data.placeCard));
+
+  // Position first, then a destination: the start becomes "我的位置".
+  sensors.code = "apm:A2";
+  page.onScanLocation();
+  pick(page, "end", "Nike");
+  assert.equal(page.data.startQuery, "我的位置");
+  page.onSwap();
+  assert.equal(page.data.startQuery, "我的位置");
+  assert.equal(page.data.endQuery, "Nike");
+
+  // Demo detours always end in a new route, and live tracking resumes afterwards.
+  page.onStartDemo();
+  for (let i = 0; i < 10; i++) timers[0]();
+  const before = page.nav.route;
+  page.onDemoOffRoute();
+  for (let i = 0; i < 400 && page.nav.route === before && timers[0]; i++) {
+    if (page.data.floorPrompt) page.onConfirmFloor(ev({ floor: page.data.floorPrompt.target }));
+    timers[0]();
+  }
+  assert.notEqual(page.nav.route, before);
+  page.onEndNavigation();
+  assert.ok(page.nav.location.isRunning());
+  page.onStopLocate();
+  assert.equal(page.data.startQuery, "");
+  assert.equal(page.data.hasRoute, false);
+  page.onUnload();
+}
+
 // Every handler named in the WXML exists.
 {
   const { page } = makePage();

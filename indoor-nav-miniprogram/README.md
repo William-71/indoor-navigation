@@ -63,3 +63,6 @@ indoor-nav-miniprogram/
 - 校准二维码内容：`apm:A1` 到 `apm:A8`，或 `apm:楼层:x:y[:朝向]`，例如 `apm:C:60:50:90`。
 - 蓝牙信标：在 `data/apm-nav.js` 的 `beacons` 中填写 `uuid` 和 `items`（`major`、`minor`、`floorId`、`x`、`y`、`rssiAt1m`）后自动启用。
 - 隐私：在微信公众平台的《用户隐私保护指引》中声明加速度计、罗盘和设备方向。
+- 地点：公开地图数据中有 7 个地点没有连通到公共走廊，搜索结果不列出它们，点地图上的这些地点会显示说明。
+- 定位：导航时位置会向路线靠拢并缓慢校正朝向；明显偏离路线时会重新规划。
+- 测试：在仓库根目录运行 `npm test`，或用 `node tools/build_apm_harness.mjs` 生成浏览器预览页。

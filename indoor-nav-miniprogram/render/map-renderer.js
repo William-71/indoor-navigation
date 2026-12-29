@@ -134,7 +134,8 @@ function facilityIcons(units) {
 
 function createMapRenderer(opts) {
   const canvas = opts.canvas;
-  const ctx = opts.ctx;
+  const screen = opts.ctx;
+  let ctx = screen;
   const dpr = opts.dpr || 1;
   const venue = opts.venue;
   const width = opts.width;
@@ -204,7 +205,56 @@ function createMapRenderer(opts) {
     });
   }
 
+  // The floor plan and labels are cached so moving the user marker is cheap.
+  let cache = null;
+  let cacheKey = "";
+  let lastKey = "";
+  if (opts.createCanvas) {
+    try {
+      const c = opts.createCanvas(Math.round(width * dpr), Math.round(height * dpr));
+      const cc = c && c.getContext("2d");
+      if (cc && typeof cc.fillText === "function" && typeof cc.setTransform === "function") cache = { canvas: c, ctx: cc };
+    } catch (e) {
+      cache = null;
+    }
+  }
+
+  function baseKey() {
+    return [floorId, view.cx, view.cy, view.scale, view.ox, view.oy, insets.top, insets.bottom, selected ? selected.id : -1].join("|");
+  }
+
   function draw() {
+    const key = cache ? baseKey() : "";
+    if (cache && key === cacheKey) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(cache.canvas, 0, 0);
+    } else if (cache && key === lastKey) {
+      // The view held still for a frame, so keep a copy for later frames.
+      ctx = cache.ctx;
+      drawBase();
+      ctx = screen;
+      cacheKey = key;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(cache.canvas, 0, 0);
+    } else {
+      drawBase();
+    }
+    lastKey = key;
+    if (!layer) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawRoute();
+    drawUser();
+    drawAttribution();
+  }
+
+  function visibleBounds() {
+    const c = [viewport.toWorld(view, 0, 0), viewport.toWorld(view, width, 0), viewport.toWorld(view, 0, height), viewport.toWorld(view, width, height)];
+    const xs = c.map((p) => p[0]);
+    const ys = c.map((p) => p[1]);
+    return { minX: Math.min.apply(null, xs), maxX: Math.max.apply(null, xs), minY: Math.min.apply(null, ys), maxY: Math.max.apply(null, ys) };
+  }
+
+  function drawBase() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = BACKGROUND;
     ctx.fillRect(0, 0, width, height);
@@ -219,7 +269,10 @@ function createMapRenderer(opts) {
     ctx.fillStyle = "#eceef1";
     ctx.fill();
 
+    const vb = visibleBounds();
     for (const u of layer.units) {
+      const b = u.bounds;
+      if (b && (b.maxX < vb.minX || b.minX > vb.maxX || b.maxY < vb.minY || b.minY > vb.maxY)) continue;
       tracePath(ctx, u.rings);
       ctx.fillStyle = FILL[u.category] || FILL.nonpublic;
       ctx.fill();
@@ -251,9 +304,6 @@ function createMapRenderer(opts) {
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawLabelsAndIcons();
-    drawRoute();
-    drawUser();
-    drawAttribution();
   }
 
   function drawRoute() {
@@ -283,13 +333,42 @@ function createMapRenderer(opts) {
           stroke(pts[0], done, "#a8c7fa", 5.5);
         }
       }
+      if (pts.length > 1) drawArrows(leg, li);
       if (leg.ride) {
         const e = pts[pts.length - 1];
-        drawTag(e[0], e[1] - 16, "→ " + leg.ride.to, "#1a73e8");
+        drawDot(e, "#1a73e8");
+        const prev = pts.length > 1 ? pts[pts.length - 2] : [e[0], e[1] + 1];
+        const below = prev[1] < e[1] - 4 || e[1] - 30 < insets.top;
+        drawTag(e[0], e[1] + (below ? 20 : -20), "→ " + leg.ride.to, "#1a73e8");
       }
       if (li === 0) drawDot(pts[0], "#1e8e3e");
       if (li === route.legs.length - 1) drawDot(pts[pts.length - 1], "#d93025");
     });
+  }
+
+  /** Small chevrons along the remaining route show the walking direction. */
+  function drawArrows(leg, li) {
+    if (progress && li < progress.legIndex) return;
+    const gap = 48 / view.scale;
+    let from = leg.start + gap / 2;
+    if (progress && li === progress.legIndex) from = Math.max(from, progress.along + gap / 2);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let d = from; d < leg.start + leg.length - gap / 3; d += gap) {
+      const q = pointAlong(leg, d);
+      const s = viewport.toScreen(view, q.x, q.y);
+      if (s[0] < 0 || s[1] < 0 || s[0] > width || s[1] > height) continue;
+      const h = (q.headingDeg * Math.PI) / 180;
+      const f = viewport.toScreen(view, q.x + Math.sin(h), q.y + Math.cos(h));
+      const a = Math.atan2(f[1] - s[1], f[0] - s[0]);
+      const tx = s[0] + Math.cos(a) * 1.5;
+      const ty = s[1] + Math.sin(a) * 1.5;
+      ctx.moveTo(tx + Math.cos(a + 2.4) * 3.2, ty + Math.sin(a + 2.4) * 3.2);
+      ctx.lineTo(tx, ty);
+      ctx.lineTo(tx + Math.cos(a - 2.4) * 3.2, ty + Math.sin(a - 2.4) * 3.2);
+    }
+    ctx.stroke();
   }
 
   function drawDot(p, color) {
@@ -308,9 +387,18 @@ function createMapRenderer(opts) {
     ctx.textBaseline = "middle";
     const w = ctx.measureText(text).width + 12;
     ctx.fillStyle = color;
-    ctx.fillRect(x - w / 2, y - 10, w, 20);
+    pill(x - w / 2, y - 10, w, 20);
     ctx.fillStyle = "#ffffff";
     ctx.fillText(text, x, y);
+  }
+
+  function pill(x, y, w, h) {
+    const r = h / 2;
+    ctx.beginPath();
+    ctx.arc(x + r, y + r, r, Math.PI / 2, Math.PI * 1.5);
+    ctx.arc(x + w - r, y + r, r, -Math.PI / 2, Math.PI / 2);
+    ctx.closePath();
+    ctx.fill();
   }
 
   function drawUser() {
@@ -329,7 +417,7 @@ function createMapRenderer(opts) {
     ctx.lineTo(p[0] + Math.cos(a + 2.2) * 9, p[1] + Math.sin(a + 2.2) * 9);
     ctx.lineTo(p[0] + Math.cos(a - 2.2) * 9, p[1] + Math.sin(a - 2.2) * 9);
     ctx.closePath();
-    ctx.fillStyle = user.source === "sim" ? "#e37400" : "#1a73e8";
+    ctx.fillStyle = user.source === "sim" ? "#e37400" : user.state === "low" ? "#80868b" : "#1a73e8";
     ctx.fill();
     ctx.beginPath();
     ctx.arc(p[0], p[1], 7, 0, Math.PI * 2);
@@ -502,8 +590,13 @@ function createMapRenderer(opts) {
     setUser(u, follow) {
       user = u ? Object.assign({}, u) : null;
       if (user && follow && user.floorId === floorId) {
-        view.cx = user.x;
-        view.cy = user.y;
+        // Recenter only once the marker drifts away from the middle.
+        const s = viewport.toScreen(view, user.x, user.y);
+        const slack = follow === "soft" ? Math.min(area.width, area.height) * 0.18 : 0;
+        if (Math.hypot(s[0] - view.ox, s[1] - view.oy) > slack) {
+          view.cx = user.x;
+          view.cy = user.y;
+        }
       }
       invalidate();
     },
@@ -523,7 +616,8 @@ function createMapRenderer(opts) {
       for (const l of route.legs) if (l.floorId === floorId) for (const p of l.points) pts.push([p.x, p.y]);
       if (!pts.length) return;
       const keep = { fitScale: view.fitScale, minScale: view.minScale, maxScale: view.maxScale };
-      viewport.fitPoints(view, pts, { x: area.x + 30, y: area.y + 30, width: area.width - 60, height: area.height - 60 });
+      const pad = Math.max(0, Math.min(30, area.height / 6));
+      viewport.fitPoints(view, pts, { x: area.x + pad, y: area.y + pad, width: Math.max(40, area.width - pad * 2), height: Math.max(40, area.height - pad * 2) });
       Object.assign(view, keep);
       view.scale = Math.min(view.fitScale * 3, Math.max(view.minScale, view.scale));
       invalidate();
@@ -540,6 +634,7 @@ function createMapRenderer(opts) {
     invalidate,
     destroy() {
       destroyed = true;
+      cache = null;
     }
   };
 }

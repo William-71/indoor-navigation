@@ -1,5 +1,5 @@
 <!-- pages/index/index.wxml — Google Maps (Material Design 3) 室内导航空壳 -->
-<view class="page-root">
+<view class="page-root {{compact ? 'is-compact' : ''}}">
   <!-- 1. 全屏空白地图挂载区（无假商场、无模拟数据） -->
   <canvas
     type="2d"
@@ -109,7 +109,7 @@
     </scroll-view>
 
     <!-- 路径策略切换胶囊 -->
-    <view class="mode-row">
+    <view class="mode-row" wx:if="{{!searchResults.length}}">
       <view
         class="mode-pill {{routeMode === 'shortest' ? 'is-active' : ''}}"
         bindtap="onSelectMode"
@@ -122,26 +122,26 @@
         bindtap="onSelectMode"
         data-mode="accessible"
       >
-        <text>无障碍 · 避开楼梯和扶梯</text>
+        <text>无障碍 · 避开楼梯扶梯</text>
       </view>
     </view>
 
     <view class="route-error" wx:if="{{routeError}}">{{routeError}}</view>
     <view class="route-brief" wx:if="{{hasRoute}}">
-      <text class="route-brief-main">{{routeSummary.duration}}</text>
-      <text class="route-brief-sub">{{routeSummary.distance}} · {{routeSummary.floors}}</text>
+      <view class="route-brief-text">
+        <text class="route-brief-main">{{routeSummary.duration}}</text>
+        <text class="route-brief-sub">{{routeSummary.distance}}{{routeFloors.length ? '' : ' · ' + routeSummary.floors}}</text>
+      </view>
+      <view class="route-floors" wx:if="{{routeFloors.length}}">
+        <view class="route-floor {{item === activeFloor ? 'is-active' : ''}}" wx:for="{{routeFloors}}" wx:key="*this" bindtap="onSelectFloor" data-floor="{{item}}">{{item}}</view>
+      </view>
     </view>
     <view class="route-note" wx:if="{{hasRoute && routeSummary.note}}">{{routeSummary.note}}</view>
 
-    <view class="route-floors" wx:if="{{routeFloors.length}}">
-      <text class="float-sub">查看楼层</text>
-      <view class="route-floor {{item === activeFloor ? 'is-active' : ''}}" wx:for="{{routeFloors}}" wx:key="*this" bindtap="onSelectFloor" data-floor="{{item}}">{{item}}</view>
-    </view>
-
     <!-- 主按钮：开始导航 -->
-    <view class="card-actions nav-actions">
+    <view class="card-actions nav-actions" wx:if="{{!searchResults.length}}">
       <button
-        class="start-nav-btn"
+        class="start-nav-btn {{hasRoute ? '' : 'is-idle'}}"
         bindtap="onStartNavigation"
         hover-class="start-nav-btn-hover"
       >
@@ -152,16 +152,18 @@
   </view>
 
   <!-- 导航中的顶部指引 -->
-  <view class="guide-banner {{demo ? 'is-demo' : ''}}" style="top: {{safeTop}}px;" wx:if="{{navigating && guide}}">
-    <view class="guide-icon">{{guide.icon}}</view>
-    <view class="guide-text">
-      <text class="guide-title">{{guide.title}}</text>
-      <text class="guide-sub">{{guide.sub}}</text>
+  <view class="guide-stack" style="top: {{safeTop}}px;" wx:if="{{navigating && guide}}">
+    <view class="guide-banner {{demo ? 'is-demo' : ''}} {{guide.arrived ? 'is-arrived' : ''}}">
+      <view class="guide-icon">{{guide.icon}}</view>
+      <view class="guide-text">
+        <text class="guide-title">{{guide.title}}</text>
+        <text class="guide-sub">{{guide.sub}}</text>
+      </view>
+      <view class="demo-tag" wx:if="{{demo}}">模拟</view>
     </view>
-    <view class="demo-tag" wx:if="{{demo}}">模拟</view>
-  </view>
-  <view class="status-pill" style="top: {{safeTop + 92}}px;" wx:if="{{navigating && guide && !demo && (locateStatus || guide.low)}}">
-    {{guide.low ? '位置可能不准，请点定位按钮重新校准' : locateStatus}}
+    <view class="status-pill {{guide.low ? 'is-warn' : ''}}" wx:if="{{!demo && !guide.arrived && (locateStatus || guide.low)}}" bindtap="onLocate">
+      {{guide.low ? '位置可能不准，点这里重新校准' : locateStatus}}
+    </view>
   </view>
 
   <view class="pick-banner" style="bottom: {{controlsBottom}}px;" wx:if="{{locateMode === 'pick'}}">
@@ -172,7 +174,8 @@
   <!-- 3. 右下角悬浮地图控制按钮组 -->
   <view
     class="map-controls"
-    style="bottom: {{navigating ? 100 + safeBottom : controlsBottom}}px;"
+    style="bottom: {{navigating ? navBarHeight : controlsBottom}}px;"
+    wx:if="{{!searchResults.length}}"
   >
     <!-- 楼层切换占位插槽 -->
     <view class="floor-switcher">
@@ -182,7 +185,7 @@
         enhanced="true"
         show-scrollbar="{{false}}"
         scroll-top="{{floorScrollTop}}"
-        style="height: {{navigating ? 108 : (hasRoute || routeError ? 144 : (floorListHeight || 108))}}px;"
+        style="height: {{floorListHeight || 108}}px;"
         wx:if="{{floors.length > 0}}"
       >
         <view
@@ -218,7 +221,7 @@
     </view>
 
     <!-- 缩放按钮组 -->
-    <view class="zoom-group">
+    <view class="zoom-group" wx:if="{{showZoom}}">
       <view class="zoom-btn" bindtap="onZoomIn" hover-class="btn-hover">
         <text class="zoom-symbol">+</text>
       </view>
@@ -238,7 +241,7 @@
       </view>
       <text class="float-close" bindtap="onCloseCard">×</text>
     </view>
-    <view class="chip-row">
+    <view class="chip-row" wx:if="{{!placeCard.blocked}}">
       <view class="chip is-primary" bindtap="onCardAction" data-action="end">去这里</view>
       <view class="chip" bindtap="onCardAction" data-action="start">从这里出发</view>
       <view class="chip" bindtap="onCardAction" data-action="here">我在这里</view>
@@ -246,7 +249,7 @@
   </view>
 
   <!-- 定位校准 -->
-  <view class="float-card" style="bottom: {{navigating ? 100 + safeBottom : controlsBottom}}px;" wx:if="{{locatePanel}}">
+  <view class="float-card" style="bottom: {{navigating ? navBarHeight : controlsBottom}}px;" wx:if="{{locatePanel}}">
     <view class="float-head">
       <view class="float-titles">
         <text class="float-title">设置我的位置</text>
@@ -257,7 +260,7 @@
     <view class="chip-row">
       <view class="chip is-primary" bindtap="onPickLocation">在地图上选</view>
       <view class="chip" bindtap="onScanLocation">扫码校准</view>
-      <view class="chip" wx:if="{{startQuery && !navigating}}" bindtap="onLocateAtStart">我在起点</view>
+      <view class="chip" wx:if="{{startQuery && startQuery !== '我的位置' && !navigating}}" bindtap="onLocateAtStart">我在起点</view>
       <view class="chip" wx:if="{{hasPosition && hasRoute}}" bindtap="onAlignHeading">按路线校正朝向</view>
       <view class="chip" wx:if="{{hasPosition && !navigating}}" bindtap="onStopLocate">停止定位</view>
     </view>
@@ -265,7 +268,7 @@
   </view>
 
   <!-- 换层确认 -->
-  <view class="float-card floor-prompt" style="bottom: {{100 + safeBottom}}px;" wx:if="{{floorPrompt}}">
+  <view class="float-card floor-prompt" style="bottom: {{navBarHeight}}px;" wx:if="{{floorPrompt}}">
     <text class="float-title">{{floorPrompt.text}}</text>
     <text class="float-sub">到达后请确认你所在的楼层</text>
     <view class="chip-row">
@@ -277,14 +280,15 @@
   <!-- 导航进度 -->
   <view class="nav-bar" style="padding-bottom: {{safeBottom + 12}}px;" wx:if="{{navigating && guide && !sheetExpanded}}">
     <view class="progress-track"><view class="progress-fill" style="width: {{guide.progress}}%;"></view></view>
+    <view class="nav-bar-info" bindtap="onToggleSheet">
+      <text class="nav-remaining">{{guide.arrived ? '已到达目的地' : guide.remaining}}</text>
+      <text class="link nav-more">全部步骤</text>
+    </view>
     <view class="nav-bar-row">
-      <view class="nav-bar-info" bindtap="onToggleSheet">
-        <text class="nav-remaining">{{guide.arrived ? '已到达' : guide.remaining}}</text>
-        <text class="float-sub">查看全部步骤</text>
-      </view>
+      <view class="chip {{voiceEnabled ? 'is-on' : ''}}" bindtap="onToggleVoice">{{voiceEnabled ? '语音开' : '语音关'}}</view>
       <view class="chip" wx:if="{{demo && !guide.arrived}}" bindtap="onDemoOffRoute">模拟偏航</view>
       <view class="chip" wx:if="{{!guide.arrived}}" bindtap="onNextStep">下一步</view>
-      <view class="chip is-danger" bindtap="onEndNavigation">结束</view>
+      <view class="chip {{guide.arrived ? 'is-primary' : 'is-danger'}}" bindtap="onEndNavigation">{{guide.arrived ? '完成' : '结束'}}</view>
     </view>
   </view>
 
@@ -349,7 +353,7 @@
         </view>
 
         <block wx:if="{{steps.length > 0}}">
-          <view class="step-item" wx:for="{{steps}}" wx:key="id" bindtap="onShowStep" data-index="{{index}}">
+          <view class="step-item {{guide && guide.stepIndex === index ? 'is-current' : ''}} {{guide && guide.stepIndex > index ? 'is-done' : ''}}" wx:for="{{steps}}" wx:key="id" bindtap="onShowStep" data-index="{{index}}">
             <view class="step-badge">
               <text>{{item.icon || (index + 1)}}</text>
             </view>

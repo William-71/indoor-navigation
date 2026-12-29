@@ -9,13 +9,33 @@ function createVoice(onError) {
   let enabled = false;
   let audio = null;
   let broken = typeof wx.createInnerAudioContext !== "function";
+  let playing = false;
+  let queued = null;
+  let startedAt = 0;
+
+  function play(key) {
+    playing = true;
+    startedAt = Date.now();
+    audio.src = "/audio/" + key + ".mp3";
+    audio.play();
+  }
 
   function ensure() {
     if (audio || broken) return audio;
     audio = wx.createInnerAudioContext();
+    if (typeof audio.onEnded === "function") {
+      audio.onEnded(() => {
+        playing = false;
+        const next = queued;
+        queued = null;
+        if (next && enabled) play(next);
+      });
+    }
     audio.onError(() => {
       broken = true;
       enabled = false;
+      playing = false;
+      queued = null;
       if (onError) onError();
     });
     return audio;
@@ -25,7 +45,11 @@ function createVoice(onError) {
     available: () => !broken,
     setEnabled(on) {
       enabled = !!on && !broken;
-      if (!enabled && audio) audio.stop();
+      if (!enabled && audio) {
+        queued = null;
+        playing = false;
+        audio.stop();
+      }
       return enabled;
     },
     isEnabled: () => enabled,
@@ -33,9 +57,14 @@ function createVoice(onError) {
       if (!enabled || CLIPS.indexOf(key) < 0) return false;
       const a = ensure();
       if (!a) return false;
+      // Let the current prompt finish and keep only the latest one waiting.
+      if (playing && typeof a.onEnded === "function" && Date.now() - startedAt < 4000 && key !== "arrive") {
+        queued = key;
+        return true;
+      }
+      queued = null;
       a.stop();
-      a.src = "/audio/" + key + ".mp3";
-      a.play();
+      play(key);
       return true;
     },
     destroy() {

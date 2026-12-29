@@ -245,10 +245,10 @@ def build_floor_graph(graph, floor, units, openings):
     shapely.prepare(ramps)
 
     def kind_at(a, b):
-        mid = Point((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
-        if steps.contains(mid):
+        seg = LineString([a, b])
+        if steps.intersects(seg) and steps.intersection(seg).length > 0.5:
             return "steps"
-        if ramps.contains(mid):
+        if ramps.contains(seg.interpolate(0.5, normalized=True)):
             return "ramp"
         return "walk"
 
@@ -363,7 +363,8 @@ def build_floor_graph(graph, floor, units, openings):
         if target is None:
             target, access = floor_nodes[near[0]], "unknown"
         n = graph.node(floor, door.x, door.y, cat)
-        graph.edge(n, target, access=access)
+        tn = graph.nodes[target]
+        graph.edge(n, target, "steps" if kind_at((door.x, door.y), (tn[1], tn[2])) == "steps" else "walk", access=access)
         return n
 
     return attach

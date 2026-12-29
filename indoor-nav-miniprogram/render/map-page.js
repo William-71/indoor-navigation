@@ -22,6 +22,7 @@ function load(page) {
 
 function mount(page, canvas, ctx, width, height, dpr) {
   if (!page.venue) load(page);
+  page.mapSize = { width, height };
   const query = wx.createSelectorQuery();
   query.select(".search-card").boundingClientRect();
   query.select(".bottom-sheet").boundingClientRect();
@@ -39,6 +40,9 @@ function mount(page, canvas, ctx, width, height, dpr) {
       height,
       dpr,
       venue: page.venue,
+      createCanvas: typeof wx.createOffscreenCanvas === "function"
+        ? (w, h) => wx.createOffscreenCanvas({ type: "2d", width: w, height: h })
+        : null,
       floorId: page.data.activeFloor,
       insets: page.mapInsets,
       onSelectPlace: (place) => navPage.onSelectPlace(page, place),
@@ -46,16 +50,47 @@ function mount(page, canvas, ctx, width, height, dpr) {
       onUserMove: () => navPage.onUserMove(page)
     });
     page.map.draw();
+    page.setData({ mapMounted: true });
+    layoutControls(page, top);
+  });
+}
 
-    // Locate button and zoom group below the floor list, plus gaps.
-    const others = 42 + 81 + 20 + 16;
-    const room = height - page.data.controlsBottom - top - others;
-    const rows = Math.max(3, Math.min(6, page.data.floors.length, Math.floor(room / FLOOR_ROW)));
-    page.setData({
-      mapMounted: true,
-      floorListHeight: rows * FLOOR_ROW,
-      floorScrollTop: scrollTopFor(page, page.data.activeFloor, rows)
-    });
+/** Fit the floor list and zoom buttons into the space between the panels. */
+function layoutControls(page, top) {
+  const size = page.mapSize;
+  if (!size) return;
+  const nav = page.data.navigating;
+  const bottom = nav ? page.data.navBarHeight : page.data.controlsBottom;
+  const room = size.height - bottom - top - 8;
+  const base = 42 + 10 + 8;
+  const zoomH = 81 + 10;
+  const showZoom = room - base - zoomH >= FLOOR_ROW * 2;
+  const left = room - base - (showZoom ? zoomH : 0);
+  const rows = Math.max(1, Math.min(nav ? 3 : 6, page.data.floors.length, Math.floor(left / FLOOR_ROW)));
+  page.floorRows = rows;
+  page.setData({
+    showZoom,
+    floorListHeight: rows * FLOOR_ROW,
+    floorScrollTop: scrollTopFor(page, page.data.activeFloor, rows)
+  });
+}
+
+/** Measure the panels after they change and lay out the map around them. */
+function relayout(page, done) {
+  if (!page.map) return;
+  const nav = page.data.navigating;
+  const q = wx.createSelectorQuery();
+  q.select(nav ? ".guide-stack" : ".search-card").boundingClientRect();
+  q.select(".nav-bar").boundingClientRect();
+  q.exec((res) => {
+    if (!page.map || page.data.navigating !== nav) return;
+    const head = res && res[0];
+    const bar = res && res[1];
+    if (nav && bar) page.setData({ navBarHeight: Math.round(page.mapSize.height - bar.top + 10) });
+    const top = head ? head.bottom : page.data.safeTop + (nav ? 90 : 200);
+    page.map.setInsets(nav ? { top, bottom: page.data.navBarHeight - 10 } : { top, bottom: page.mapInsets.bottom });
+    layoutControls(page, top);
+    if (done) done();
   });
 }
 
@@ -67,9 +102,7 @@ function scrollTopFor(page, id, rows) {
 
 function setFloor(page, id) {
   if (page.map) page.map.setFloor(String(id));
-  if (page.data.navigating || page.data.hasRoute) {
-    page.setData({ floorScrollTop: scrollTopFor(page, String(id), page.data.navigating ? 3 : 4) });
-  }
+  if (page.floorRows) page.setData({ floorScrollTop: scrollTopFor(page, String(id), page.floorRows) });
 }
 
 function zoom(page, dir) {
@@ -103,4 +136,6 @@ function destroy(page) {
   page.map = null;
 }
 
-module.exports = { pixelRatio, load, mount, setFloor, zoom, touch, destroy };
+navPage.setLayout(relayout);
+
+module.exports = { pixelRatio, load, mount, setFloor, zoom, touch, destroy, relayout };

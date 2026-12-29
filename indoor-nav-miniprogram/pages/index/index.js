@@ -13,6 +13,9 @@ Page({
     safeTop: 48,
     safeBottom: 0,
     controlsBottom: 88,
+    compact: false,
+    showZoom: true,
+    navBarHeight: 120,
 
     // 地图挂载状态（false 时显示极淡 #map-canvas 提示）
     mapMounted: false,
@@ -58,10 +61,13 @@ Page({
     const safeTop = g.safeTop || 48;
     const safeBottom = g.safeBottom || 0;
 
+    const compact = (g.windowHeight || 812) < 700 || (g.windowWidth || 375) < 360;
     this.setData({
       safeTop,
       safeBottom,
-      controlsBottom: 78 + safeBottom
+      compact,
+      controlsBottom: (compact ? 62 : 78) + safeBottom,
+      navBarHeight: 100 + safeBottom
     });
     mapPage.load(this);
   },

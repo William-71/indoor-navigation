@@ -20,9 +20,17 @@
 
 .route-brief {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin-top: 10px;
+}
+
+.route-brief-text {
+  display: flex;
   align-items: baseline;
   gap: 8px;
-  margin-top: 10px;
 }
 
 .route-brief-main {
@@ -46,12 +54,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin-top: 8px;
+  gap: 4px;
 }
 
 .route-floor {
-  padding: 3px 10px;
+  min-width: 30px;
+  padding: 4px 8px;
+  text-align: center;
   border-radius: 9999px;
   background-color: #f1f3f4;
   color: #3c4043;
@@ -86,11 +95,14 @@
   flex-shrink: 0;
 }
 
-.guide-banner {
+.guide-stack {
   position: fixed;
   left: 12px;
   right: 12px;
   z-index: 10;
+}
+
+.guide-banner {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -106,7 +118,13 @@
   box-shadow: 0 2px 14px rgba(176, 96, 0, 0.3);
 }
 
+.guide-banner.is-arrived {
+  background-color: #188038;
+  box-shadow: 0 2px 14px rgba(24, 128, 56, 0.3);
+}
+
 .guide-icon {
+  flex-shrink: 0;
   font-size: 30px;
   line-height: 1;
   width: 36px;
@@ -141,10 +159,7 @@
 }
 
 .status-pill {
-  position: fixed;
-  left: 12px;
-  right: 12px;
-  z-index: 9;
+  margin-top: 6px;
   padding: 6px 12px;
   border-radius: 10px;
   background-color: rgba(255, 255, 255, 0.95);
@@ -283,10 +298,14 @@
 }
 
 .nav-bar-info {
-  flex: 1;
-  min-width: 0;
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.nav-more {
+  font-size: 12px;
 }
 
 .nav-remaining {
@@ -296,6 +315,141 @@
 }
 
 .nav-bar .chip {
+  flex: 1;
+  padding: 0 6px;
+  font-size: 13px;
+  height: 34px;
+  white-space: nowrap;
+}
+
+.chip.is-on {
+  background-color: #e8f0fe;
+  border-color: #a8c7fa;
+}
+
+.status-pill.is-warn {
+  background-color: #fef7e0;
+  color: #8a5300;
+}
+
+.start-nav-btn.is-idle {
+  background-color: #8ab4f8;
+  box-shadow: none;
+}
+
+.search-results {
+  max-height: 240px;
+}
+
+.step-item.is-current {
+  background-color: #e8f0fe;
+  margin: 0 -8px;
+  padding-left: 8px;
+  padding-right: 8px;
+  border-radius: 8px;
+}
+
+.step-item.is-done {
+  opacity: 0.5;
+}
+
+.is-compact .search-card {
+  left: 8px;
+  right: 8px;
+  padding: 8px;
+}
+
+.is-compact .input-box {
+  height: 34px;
+}
+
+.is-compact .route-input {
+  font-size: 14px;
+}
+
+.is-compact .mode-row,
+.is-compact .card-actions,
+.is-compact .route-brief,
+.is-compact .route-error {
+  margin-top: 6px;
+}
+
+.is-compact .mode-pill {
+  height: 26px;
   padding: 0 10px;
+}
+
+.is-compact .start-nav-btn,
+.is-compact .demo-btn {
+  height: 36px;
+  line-height: 36px;
+  font-size: 14px;
+}
+
+.is-compact .demo-btn {
+  padding: 0 12px;
+}
+
+.is-compact .route-brief-main {
+  font-size: 16px;
+}
+
+.is-compact .search-results {
+  max-height: 170px;
+}
+
+.is-compact .guide-stack {
+  left: 8px;
+  right: 8px;
+}
+
+.is-compact .guide-banner {
+  padding: 10px 12px;
+  gap: 8px;
+}
+
+.is-compact .guide-title {
+  font-size: 15px;
+}
+
+.is-compact .guide-icon {
+  font-size: 24px;
+  width: 28px;
+}
+
+.is-compact .float-card,
+.is-compact .pick-banner {
+  left: 8px;
+  right: 58px;
+  padding: 10px;
+}
+
+.is-compact .chip {
+  height: 30px;
+  padding: 0 9px;
   font-size: 12px;
+}
+
+.is-compact .nav-bar .chip {
+  padding: 0 4px;
+  font-size: 12px;
+}
+
+.is-compact .map-controls {
+  right: 8px;
+  gap: 8px;
+}
+
+.is-compact .sheet-handle-wrap {
+  padding: 6px 16px 8px;
+}
+
+.is-compact .inputs-stack {
+  gap: 6px;
+}
+
+.is-compact .route-markers {
+  height: 58px;
+  padding: 3px 0;
+  margin-right: 6px;
 }

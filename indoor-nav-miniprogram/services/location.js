@@ -25,12 +25,15 @@ function createLocationService(opts) {
   let watchdog = null;
   let pendingHeading = null;
   let steps = 0;
+  let session = 0;
 
   const detector = createStepDetector((len, t) => {
     if (!running) return;
     steps++;
     const p = positioner.step(len, heading.get(), t);
-    if (p) onUpdate(p);
+    if (!p) return;
+    if (p.headingFix) heading.nudge(p.headingFix);
+    onUpdate(p);
   });
 
   function fail(kind, err) {
@@ -44,8 +47,9 @@ function createLocationService(opts) {
     running = true;
     gotAccel = false;
     heading.reset();
+    const id = ++session;
     const begin = () => {
-      if (!running) return;
+      if (!running || id !== session) return;
       sensors.startAccelerometer((r) => {
         if (!gotAccel) {
           gotAccel = true;
@@ -55,7 +59,7 @@ function createLocationService(opts) {
       }, "game", (e) => fail("accelerometer", e));
       sensors.startDeviceMotion((r) => heading.motion(r.alpha, r.timestamp), "ui", (e) => fail("motion", e));
       sensors.startCompass((r) => {
-        heading.compassReading(r.direction, r.timestamp);
+        heading.compassReading(r.direction, r.timestamp, r.accuracy);
         if (pendingHeading === "compass") {
           pendingHeading = null;
           setHeading(wrap360(r.direction - yBearing));
@@ -71,7 +75,9 @@ function createLocationService(opts) {
         if (running && !gotAccel) fail("accelerometer", { errMsg: "no data" });
       }, 3000);
     };
-    sensors.requirePrivacy(begin, (e) => fail("accelerometer", e || { errMsg: "privacy denied" }));
+    sensors.requirePrivacy(begin, (e) => {
+      if (running && id === session) fail("accelerometer", e || { errMsg: "privacy denied" });
+    });
   }
 
   function stop() {
@@ -82,6 +88,7 @@ function createLocationService(opts) {
   }
 
   function setHeading(deg) {
+    pendingHeading = null;
     heading.set(deg);
     const p = positioner.get();
     if (p) p.headingDeg = heading.get();

@@ -61,16 +61,24 @@ function createSimulator(route, venue, opts) {
     if (!ids.length) return false;
     const start = ids.reduce((m, i) => (Math.hypot(nodes[i].x - p.x, nodes[i].y - p.y) < Math.hypot(nodes[m].x - p.x, nodes[m].y - p.y) ? i : m));
     const prev = { [start]: -1 };
+    const dist = { [start]: 0 };
     const queue = [start];
     let goal = start;
     let far = 0;
-    while (queue.length) {
-      const u = queue.shift();
+    for (let qi = 0; qi < queue.length; qi++) {
+      const u = queue[qi];
       const d = projectOnLeg(l, nodes[u].x, nodes[u].y).d;
       if (d > far) { far = d; goal = u; }
       if (far > 22) break;
-      for (const v of adj[u]) if (!(v in prev)) { prev[v] = u; queue.push(v); }
+      if (dist[u] > 45) continue;
+      for (const v of adj[u]) {
+        if (v in prev) continue;
+        prev[v] = u;
+        dist[v] = dist[u] + Math.hypot(nodes[v].x - nodes[u].x, nodes[v].y - nodes[u].y);
+        queue.push(v);
+      }
     }
+    if (far < 8) return false;
     const path = [];
     for (let v = goal; v !== -1; v = prev[v]) path.unshift({ x: nodes[v].x, y: nodes[v].y });
     detour = { x: p.x, y: p.y, headingDeg: p.headingDeg, path };
@@ -94,7 +102,7 @@ function createSimulator(route, venue, opts) {
     detour = null;
   }
 
-  return { tick, pos, goOffRoute, nextFloor, seek, isWaiting: () => waiting, isOffRoute: () => !!detour };
+  return { tick, pos, goOffRoute, nextFloor, seek, isWaiting: () => waiting, isOffRoute: () => !!detour, detourDone: () => !!detour && !detour.path.length };
 }
 
 module.exports = { createSimulator };

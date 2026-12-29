@@ -38,7 +38,8 @@ function startAccelerometer(callback, interval, onError) {
 }
 
 function stopAccelerometer() {
-  if (accelListener && typeof wx.offAccelerometerChange === "function") {
+  if (!accelListener) return;
+  if (typeof wx.offAccelerometerChange === "function") {
     wx.offAccelerometerChange(accelListener);
   }
   accelListener = null;
@@ -67,7 +68,8 @@ function startGyroscope(callback, interval) {
 }
 
 function stopGyroscope() {
-  if (gyroListener && typeof wx.offGyroscopeChange === "function") {
+  if (!gyroListener) return;
+  if (typeof wx.offGyroscopeChange === "function") {
     wx.offGyroscopeChange(gyroListener);
   }
   gyroListener = null;
@@ -97,7 +99,8 @@ function startCompass(callback, onError) {
 }
 
 function stopCompass() {
-  if (compassListener && typeof wx.offCompassChange === "function") {
+  if (!compassListener) return;
+  if (typeof wx.offCompassChange === "function") {
     wx.offCompassChange(compassListener);
   }
   compassListener = null;
@@ -153,7 +156,7 @@ function report(onError, errMsg) {
 
 let motionListener = null;
 function startDeviceMotion(callback, interval, onError) {
-  if (typeof wx.startDeviceMotionListening !== "function") return report(onError, "motion unavailable");
+  if (typeof wx.startDeviceMotionListening !== "function" || typeof wx.onDeviceMotionChange !== "function") return report(onError, "motion unavailable");
   stopDeviceMotion();
   motionListener = (res) => callback({ alpha: res.alpha, beta: res.beta, gamma: res.gamma, timestamp: Date.now() });
   wx.onDeviceMotionChange(motionListener);
@@ -164,12 +167,12 @@ function stopDeviceMotion() {
   if (!motionListener) return;
   if (typeof wx.offDeviceMotionChange === "function") wx.offDeviceMotionChange(motionListener);
   motionListener = null;
-  wx.stopDeviceMotionListening({ fail() {} });
+  if (typeof wx.stopDeviceMotionListening === "function") wx.stopDeviceMotionListening({ fail() {} });
 }
 
 let beaconListener = null;
 function startBeacons(uuid, callback, onError) {
-  if (typeof wx.startBeaconDiscovery !== "function") return report(onError, "beacon unavailable");
+  if (typeof wx.startBeaconDiscovery !== "function" || typeof wx.onBeaconUpdate !== "function") return report(onError, "beacon unavailable");
   stopBeacons();
   beaconListener = (res) => callback(res.beacons || []);
   wx.onBeaconUpdate(beaconListener);
@@ -180,7 +183,7 @@ function stopBeacons() {
   if (!beaconListener) return;
   if (typeof wx.offBeaconUpdate === "function") wx.offBeaconUpdate(beaconListener);
   beaconListener = null;
-  wx.stopBeaconDiscovery({ fail() {} });
+  if (typeof wx.stopBeaconDiscovery === "function") wx.stopBeaconDiscovery({ fail() {} });
 }
 
 function requirePrivacy(ok, fail) {

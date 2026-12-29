@@ -98,6 +98,30 @@ function createWalkable(venue) {
     return true;
   }
 
+  /** Like clear, but also keeps a margin from walls along the middle of the segment. */
+  function roomy(floorId, ax, ay, bx, by, avoidSteps) {
+    const len = Math.hypot(bx - ax, by - ay);
+    if (len < 2) return clear(floorId, ax, ay, bx, by, avoidSteps);
+    const g = grid(floorId);
+    const nx = (-(by - ay) / len) * 0.45;
+    const ny = ((bx - ax) / len) * 0.45;
+    const n = Math.ceil(len / (CELL * 0.75));
+    const ok = (x, y) => {
+      const c = cellOf(g, x, y);
+      const v = c < 0 ? 0 : g.cells[c];
+      return v === WALK || (v === STEPS && !avoidSteps);
+    };
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const x = ax + (bx - ax) * t;
+      const y = ay + (by - ay) * t;
+      if (!ok(x, y)) return false;
+      const s = t * len;
+      if (s > 1 && len - s > 1 && (!ok(x + nx, y + ny) || !ok(x - nx, y - ny))) return false;
+    }
+    return true;
+  }
+
   function nearest(floorId, x, y, maxDist, avoidSteps) {
     if (isWalkable(floorId, x, y, avoidSteps)) return { x, y, d: 0 };
     const g = grid(floorId);
@@ -120,7 +144,7 @@ function createWalkable(venue) {
     return best;
   }
 
-  return { isWalkable, clear, nearest, at };
+  return { isWalkable, clear, roomy, nearest, at };
 }
 
 module.exports = { createWalkable, CELL };

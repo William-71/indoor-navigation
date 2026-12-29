@@ -5,7 +5,7 @@ const navData = require("../data/apm-nav.js");
 const sensors = require("../utils/sensors.js");
 const { createSearch } = require("../core/search.js");
 const { createWalkable } = require("../core/walkable.js");
-const { createRouter, pointAlong } = require("../core/route.js");
+const { createRouter, pointAlong, projectOnLeg } = require("../core/route.js");
 const { createPositioner, parseAnchorCode } = require("../core/position.js");
 const { createGuidance } = require("../core/guidance.js");
 const { createSimulator } = require("../core/sim.js");
@@ -30,6 +30,8 @@ const data = {
   voiceNote: ""
 };
 
+let relayout = () => {};
+
 function fmtDist(m) {
   return m >= 1000 ? (m / 1000).toFixed(1) + " 公里" : Math.max(1, Math.round(m)) + " 米";
 }
@@ -44,10 +46,11 @@ function init(page) {
   v.beacons = navData.beacons;
   const walkable = createWalkable(v);
   const positioner = createPositioner(walkable);
+  const router = createRouter(v, walkable);
   const n = {
-    search: createSearch(v, navData),
+    search: createSearch(v, Object.assign({}, navData, { reachable: router.reachable })),
     walkable,
-    router: createRouter(v, walkable),
+    router,
     positioner,
     start: null,
     end: null,
@@ -94,7 +97,8 @@ function onSensorStatus(page, s) {
 
 function context(page) {
   const p = page.nav.positioner.get();
-  return p ? { floorId: p.floorId, x: p.x, y: p.y } : { floorId: page.data.activeFloor };
+  const accessible = page.data.routeMode === "accessible";
+  return p ? { floorId: p.floorId, x: p.x, y: p.y, accessible } : { floorId: page.data.activeFloor, accessible };
 }
 
 function search(page, query, field) {
@@ -147,20 +151,20 @@ function confirmSearch(page) {
 function clearField(page, field) {
   page.nav[field] = null;
   clearRoute(page);
+  page.setData({ searchResults: [] });
+  relayout(page);
 }
 
 function swap(page) {
   const n = page.nav;
-  const t = n.start;
-  n.start = n.end;
-  n.end = t;
-  if (n.end && n.end.mine) {
-    n.start = n.end;
-    n.end = t;
+  if (n.start && n.start.mine) {
     page.setData({ startQuery: n.start.label, endQuery: n.end ? n.end.label : "" });
     page.showTip("“我的位置”只能作为起点");
     return;
   }
+  const t = n.start;
+  n.start = n.end;
+  n.end = t;
   plan(page);
 }
 
@@ -173,8 +177,12 @@ function onSelectPlace(page, place) {
     page.setData({ placeCard: null });
     return;
   }
+  const ok = page.nav.router.reachable(place);
   page.setData({
-    placeCard: { id: place.id, label: place.label, sub: place.floorId + " · " + page.nav.search.kindName(place.kind) },
+    placeCard: {
+      id: place.id, label: place.label, blocked: !ok,
+      sub: place.floorId + " · " + page.nav.search.kindName(place.kind) + (ok ? "" : " · 地图数据中未连通公共走廊")
+    },
     searchResults: []
   });
 }
@@ -182,6 +190,10 @@ function onSelectPlace(page, place) {
 function cardAction(page, action) {
   const c = page.data.placeCard;
   if (!c) return;
+  if (c.blocked) {
+    page.showTip("这个地点没有连通到公共走廊");
+    return;
+  }
   if (action === "here") {
     page.setData({ placeCard: null });
     calibrateAtPlace(page, c.id);
@@ -212,23 +224,27 @@ function plan(page) {
       focusPlace(page, n.end.placeId);
       page.setData({ routeError: "请选择起点，或先点定位按钮设置我的位置" });
     }
+    relayout(page);
     return null;
+  }
+  if (!n.start && from.mine) {
+    n.start = from;
+    page.setData({ startQuery: from.label });
   }
   const r = n.router.plan(from, n.end, page.data.routeMode);
   if (!r.ok) {
     clearRoute(page);
     page.setData({ routeError: r.reason });
+    relayout(page);
     return null;
   }
   showRoute(page, r);
   page.setFloor(r.legs[0].floorId);
   if (page.map) {
     page.map.fitRoute();
-    wx.createSelectorQuery().select(".search-card").boundingClientRect((rect) => {
-      if (!rect || !page.map || page.data.navigating || page.nav.route !== r) return;
-      page.map.setInsets({ top: rect.bottom });
-      page.map.fitRoute();
-    }).exec();
+    relayout(page, () => {
+      if (page.map && !page.data.navigating && page.nav.route === r) page.map.fitRoute();
+    });
   }
   return r;
 }
@@ -246,9 +262,17 @@ function showRoute(page, r) {
     note: r.note
   });
   page.setSteps(r.steps.map((s, i) => ({
-    id: i, icon: ICONS[s.type], instruction: s.instruction, floor: s.floorId, detail: s.detail
+    id: i, icon: iconOf(page, s), instruction: s.instruction, floor: s.floorId, detail: s.detail
   })));
   if (page.map) page.map.setRoute(r);
+}
+
+function iconOf(page, s) {
+  if (s.toFloor && s.type !== "lift") {
+    const ord = (f) => page.venue.floors.find((x) => x.id === f).ordinal;
+    return ord(s.toFloor) < ord(s.floorId) ? "⇘" : "⇗";
+  }
+  return ICONS[s.type];
 }
 
 function focusPlace(page, id) {
@@ -294,6 +318,11 @@ function startPickPlace(page) {
 }
 
 function onTapMap(page, pt) {
+  if (page.data.searchResults.length) {
+    page.setData({ searchResults: [] });
+    relayout(page);
+    return true;
+  }
   if (page.data.locateMode !== "pick") return false;
   const near = page.nav.walkable.nearest(pt.floorId, pt.x, pt.y, 3);
   if (!near) {
@@ -307,7 +336,7 @@ function onTapMap(page, pt) {
 
 function calibrateAtPlace(page, id) {
   const p = page.venue.places[id];
-  const node = p.nodeId != null ? page.venue.nodes[p.nodeId] : null;
+  const node = page.nav.router.reachable(p) ? page.venue.nodes[p.nodeId] : null;
   if (!node) {
     page.showTip("这个地点没有可用的入口");
     return;
@@ -349,6 +378,7 @@ function routeHeading(page, pt) {
 function calibrate(page, pt) {
   const n = page.nav;
   if (page.data.demo) return;
+  n.fixedHeading = pt.headingDeg != null;
   const heading = pt.headingDeg != null ? pt.headingDeg : routeHeading(page, pt);
   const p = n.location.calibrate({ floorId: pt.floorId, x: pt.x, y: pt.y, headingDeg: heading });
   if (!p) {
@@ -366,6 +396,14 @@ function calibrate(page, pt) {
   }
   n.location.start();
   if (!page.data.navigating && n.end && (!n.start || n.start.mine)) plan(page);
+  if (page.data.navigating && n.guidance && !n.arrivedOnce) {
+    // A fresh fix during navigation restarts guidance from here.
+    n.lastReroute = 0;
+    const g = n.guidance.status(p);
+    const leg = n.route.legs[g.legIndex];
+    if (leg.floorId !== p.floorId || projectOnLeg(leg, p.x, p.y).d > 6) reroute(page, p, "fix");
+    else track(page, p, true);
+  }
 }
 
 function alignHeading(page) {
@@ -391,12 +429,18 @@ function stopLocate(page) {
   n.positioner.clear();
   if (page.map) page.map.setUser(null);
   page.setData({ hasPosition: false, locateStatus: "", locatePanel: false, followEnabled: false });
+  if (!page.data.navigating && (!n.start || n.start.mine)) {
+    n.start = null;
+    page.setData({ startQuery: "" });
+    plan(page);
+  }
 }
 
 /* ---------- navigation ---------- */
 
 function startNavigation(page, demo) {
   const n = page.nav;
+  if (page.data.navigating) return;
   if (!n.end) {
     page.showTip("请先选择终点");
     return;
@@ -421,15 +465,25 @@ function startNavigation(page, demo) {
       }
       showRoute(page, rr);
     }
+    const cur = n.positioner.get();
+    if (cur && cur.source === "anchor" && !n.fixedHeading) {
+      const l0 = n.route.legs[0];
+      n.location.setHeading(pointAlong(l0, projectOnLeg(l0, cur.x, cur.y).along + 0.5).headingDeg);
+    }
     n.positioner.setAvoidSteps(page.data.routeMode === "accessible");
+    n.positioner.setRoute(n.route);
     n.location.start();
   } else {
+    n.resumeAfterDemo = n.location.isRunning();
     n.location.stop();
     n.savedPos = n.positioner.get() ? Object.assign({}, n.positioner.get()) : null;
     n.sim = createSimulator(r, page.venue);
   }
   n.guidance = createGuidance(n.route, demo ? { offRouteMs: 1500, offRouteWalkM: 2 } : {});
   n.spoken = "";
+  n.shape = "";
+  n.arrivedOnce = false;
+  n.lastReroute = 0;
   page.setData({
     navigating: true, demo: !!demo, followEnabled: true, sheetExpanded: false,
     placeCard: null, locatePanel: false, locateMode: "", searchResults: [], floorPrompt: null
@@ -438,7 +492,7 @@ function startNavigation(page, demo) {
   const leg = n.route.legs[0];
   page.setFloor(leg.floorId);
   if (page.map) {
-    page.map.setInsets({ top: page.data.safeTop + 90, bottom: 90 + page.data.safeBottom });
+    page.map.setInsets({ top: page.data.safeTop + 90, bottom: page.data.navBarHeight });
     const p0 = leg.points[0];
     page.map.focus(p0.x, p0.y, 2.5);
   }
@@ -446,6 +500,7 @@ function startNavigation(page, demo) {
   const pos = demo ? n.sim.pos(Date.now()) : n.positioner.get();
   if (demo) n.positioner.set(pos);
   track(page, pos, true);
+  relayout(page);
   if (demo) n.timer = setInterval(() => simTick(page), 200);
 }
 
@@ -455,19 +510,29 @@ function simTick(page) {
   const p = n.sim.tick(0.2, Date.now());
   n.positioner.set(p);
   track(page, p);
+  // Never leave the demo standing still at the end of a detour.
+  if (n.sim && n.sim.detourDone()) {
+    n.lastReroute = 0;
+    reroute(page, p, "offroute");
+    if (n.sim && n.sim.detourDone()) n.sim.seek(n.guidance.legIndex(), p.x, p.y);
+  }
 }
 
 function demoOffRoute(page) {
   const n = page.nav;
   if (!n.sim || n.sim.isOffRoute()) return;
-  n.sim.goOffRoute();
+  if (page.data.floorPrompt || (page.data.guide && page.data.guide.arrived)) return;
+  if (!n.sim.goOffRoute()) {
+    page.showTip("这里没有可偏离的岔路，稍后再试");
+    return;
+  }
   page.showTip("模拟：正在偏离路线");
 }
 
 function onPosition(page, p) {
   if (!p || page.data.demo) return;
   if (page.data.navigating && page.nav.guidance) track(page, p);
-  else if (page.map) page.map.setUser(p, page.data.followEnabled);
+  else if (page.map) page.map.setUser(p, page.data.followEnabled && "soft");
 }
 
 function track(page, pos, force) {
@@ -478,7 +543,8 @@ function track(page, pos, force) {
     reroute(page, pos, st.reason);
     return;
   }
-  if (st.askFloor) askFloor(page, st.askFloor);
+  if (st.askFloor && !page.data.floorPrompt) askFloor(page, st.askFloor);
+  else if (page.data.floorPrompt && st.toStep > 12) page.setData({ floorPrompt: null });
   render(page, st, pos, force);
 }
 
@@ -487,7 +553,7 @@ function render(page, st, pos, force) {
   if (page.map) {
     if (page.data.followEnabled && page.map.getFloor() !== pos.floorId) page.setFloor(pos.floorId);
     page.map.setProgress({ legIndex: st.legIndex, along: st.along });
-    page.map.setUser(st.display || pos, page.data.followEnabled);
+    page.map.setUser(st.display || pos, page.data.followEnabled && (force ? true : "soft"));
   }
   const now = Date.now();
   if (!force && !st.arrived && now - n.lastUi < 500) return;
@@ -497,15 +563,23 @@ function render(page, st, pos, force) {
   const total = r.meters || 1;
   page.setData({
     guide: {
-      icon: ICONS[s.type],
+      icon: iconOf(page, s),
       title: st.arrived ? "已到达" + r.to.label + "附近" : s.instruction,
-      sub: st.arrived ? r.to.floorId + " · 导航结束" : fmtDist(st.toStep) + "后 · " + s.floorId,
+      sub: st.arrived ? r.to.floorId + (s.side ? " · 目的地在" + s.side : "") + " · 导航结束"
+        : (st.toStep < 3 ? "就在前方" : fmtDist(st.toStep) + "后") + " · " + s.floorId + (s.side ? " · 在" + s.side : ""),
       remaining: st.arrived ? "" : fmtDist(st.remaining) + " · 约 " + fmtTime(r.seconds * (st.remaining / total)),
       progress: Math.round(st.progress * 100),
+      stepIndex: st.stepIndex,
       arrived: st.arrived,
       low: pos.state === "low"
     }
   });
+  // The banner height changes with its text, so keep the controls clear of it.
+  const shape = st.stepIndex + "|" + (pos.state === "low") + "|" + !!page.data.locateStatus;
+  if (shape !== n.shape) {
+    n.shape = shape;
+    relayout(page);
+  }
   const key = st.arrived ? "arrive" : st.stepIndex + s.type;
   if (key !== n.spoken && (st.arrived || (s.type !== "arrive" && st.toStep < 12))) {
     n.spoken = key;
@@ -519,26 +593,37 @@ function render(page, st, pos, force) {
     n.arrivedOnce = true;
     sensors.vibrateArrived();
     stopTimer(page);
+    n.positioner.setRoute(null);
+    sensors.keepScreenOn(false);
   }
 }
 
 function reroute(page, pos, reason) {
   const n = page.nav;
   const now = Date.now();
-  if (now - n.lastReroute < (page.data.demo ? 2000 : 10000)) return;
+  if (now - n.lastReroute < (page.data.demo ? 2000 : 10000)) {
+    if (page.map) page.map.setUser(pos, page.data.followEnabled);
+    return;
+  }
   n.lastReroute = now;
   const r = n.router.plan({ floorId: pos.floorId, x: pos.x, y: pos.y, label: "我的位置" }, n.end, n.route.mode);
   if (!r.ok) {
     page.setData({ locateStatus: "无法重新规划：" + r.reason });
     return;
   }
-  sensors.vibrateWrongTurn();
-  n.voice.say("offroute");
-  page.showTip(reason === "floor" ? "楼层变了，已重新规划" : "已偏离路线，正在重新规划");
+  if (reason === "fix") {
+    page.showTip("已从新位置重新规划");
+  } else {
+    sensors.vibrateWrongTurn();
+    n.voice.say("offroute");
+    page.showTip(reason === "floor" ? "楼层变了，已重新规划" : "已偏离路线，正在重新规划");
+  }
   showRoute(page, r);
   n.guidance = createGuidance(r, page.data.demo ? { offRouteMs: 1500, offRouteWalkM: 2 } : {});
   n.spoken = "";
+  n.shape = "";
   if (n.sim) n.sim = createSimulator(r, page.venue);
+  else n.positioner.setRoute(r);
   page.setData({ floorPrompt: null });
   track(page, n.sim ? n.sim.pos(now) : pos, true);
 }
@@ -595,7 +680,7 @@ function confirmFloor(page, floorId) {
 
 function nextStep(page) {
   const n = page.nav;
-  if (!n.guidance) return;
+  if (!n.guidance || (page.data.guide && page.data.guide.arrived)) return;
   const res = n.guidance.advance();
   const p = Object.assign({ t: Date.now(), accuracyM: 2, source: page.data.demo ? "sim" : "manual", state: "tracking" }, res.pos);
   if (n.sim) n.sim.seek(res.status.legIndex, p.x, p.y);
@@ -619,11 +704,15 @@ function endNavigation(page) {
   n.sim = null;
   n.guidance = null;
   n.arrivedOnce = false;
+  n.positioner.setRoute(null);
+  n.positioner.setAvoidSteps(false);
   sensors.keepScreenOn(false);
   if (wasDemo) {
     if (n.savedPos) n.positioner.set(n.savedPos);
     else n.positioner.clear();
     n.savedPos = null;
+    if (n.positioner.get() && n.resumeAfterDemo) n.location.start();
+    n.resumeAfterDemo = false;
   }
   page.setData({ navigating: false, demo: false, guide: null, floorPrompt: null, followEnabled: false, sheetExpanded: false });
   if (page.map) {
@@ -679,6 +768,7 @@ function show(page) {
   const n = page.nav;
   if (!n) return;
   if (n.resume) n.location.start();
+  if (page.data.navigating && !n.arrivedOnce) sensors.keepScreenOn(true);
   if (n.resumeSim && n.sim) n.timer = setInterval(() => simTick(page), 200);
   n.resume = n.resumeSim = false;
 }
@@ -693,6 +783,7 @@ function destroy(page) {
 }
 
 module.exports = {
+  setLayout: (fn) => { relayout = fn; },
   data, init, search, selectResult, confirmSearch, clearField, swap, onSelectPlace, cardAction,
   plan, showStep, openLocate, startPickPlace, onTapMap, calibrateAtStart, scan, alignHeading, stopLocate,
   startNavigation, demoOffRoute, confirmFloor, nextStep, endNavigation, toggleVoice, toggleFollow,

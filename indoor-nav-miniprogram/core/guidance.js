@@ -2,6 +2,7 @@
  * core/guidance.js — follow a route: progress, off-route, floor changes, arrival.
  */
 const { projectOnLeg, pointAlong } = require("./route.js");
+const { angleDiff } = require("./pdr.js");
 
 function createGuidance(route, opts) {
   const o = Object.assign({ offRouteM: 6, offRouteMs: 4000, offRouteWalkM: 4, rerouteGapMs: 8000, arriveM: 4 }, opts);
@@ -9,9 +10,11 @@ function createGuidance(route, opts) {
   let along = 0;
   let offSince = null;
   let offFrom = null;
+  let offDist = 0;
   let lastReroute = -1e9;
   let arrived = false;
   let floorAsked = false;
+  let askedAt = 0;
 
   function leg() {
     return route.legs[legIndex];
@@ -50,6 +53,14 @@ function createGuidance(route, opts) {
     }, extra);
   }
 
+  /** Prefer the stretch of the leg near the current progress. */
+  function projectNear(l, x, y) {
+    const all = projectOnLeg(l, x, y);
+    if (Math.abs(all.along - along) <= 15) return all;
+    const near = projectOnLeg(l, x, y, along - 10, along + 25);
+    return near.d <= all.d + 2 ? near : all;
+  }
+
   function update(pos, t) {
     if (arrived) return status(pos);
     let l = leg();
@@ -66,7 +77,7 @@ function createGuidance(route, opts) {
       }
     }
 
-    const pr = projectOnLeg(l, pos.x, pos.y);
+    const pr = projectNear(l, pos.x, pos.y);
     const limit = Math.max(o.offRouteM, 1.5 * (pos.accuracyM || 0));
     let display = pos;
     if (pr.d <= limit) {
@@ -78,9 +89,15 @@ function createGuidance(route, opts) {
       if (offSince == null) {
         offSince = t;
         offFrom = { x: pos.x, y: pos.y };
+        offDist = pr.d;
       }
       const walked = Math.hypot(pos.x - offFrom.x, pos.y - offFrom.y);
-      if (t - offSince >= o.offRouteMs && walked >= o.offRouteWalkM && t - lastReroute >= o.rerouteGapMs) {
+      // Walking parallel to the route is more likely drift than a wrong turn.
+      const routeDir = pointAlong(l, pr.along + 0.5).headingDeg;
+      const parallel = pos.headingDeg != null && Math.abs(angleDiff(pos.headingDeg, routeDir)) < 25 && pr.d < limit * 2;
+      const returning = pr.d < offDist - 1;
+      const wait = parallel ? o.offRouteMs * 2 : o.offRouteMs;
+      if (!returning && t - offSince >= wait && walked >= o.offRouteWalkM && t - lastReroute >= o.rerouteGapMs) {
         lastReroute = t;
         return status(pos, { reroute: true, reason: "offroute" });
       }
@@ -89,12 +106,13 @@ function createGuidance(route, opts) {
     const end = l.points[l.points.length - 1];
     const toEnd = Math.hypot(pos.x - end.x, pos.y - end.y);
     if (l.ride) {
-      if (toEnd > 10) floorAsked = false;
+      if (toEnd > 10 || (floorAsked && t - askedAt > 20000)) floorAsked = false;
       if (toEnd < 5 && !floorAsked) {
         floorAsked = true;
+        askedAt = t;
         return status(pos, { display, askFloor: l.ride.to });
       }
-    } else if (toEnd <= o.arriveM) {
+    } else if (toEnd <= o.arriveM && l.start + l.length - along < 15) {
       arrived = true;
       along = l.start + l.length;
       return status(pos, { display });

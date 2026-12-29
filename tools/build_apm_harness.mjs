@@ -62,6 +62,7 @@ window.wx = {
   getMenuButtonBoundingClientRect: () => ({ top: 51, bottom: 83 }),
   showToast: (o) => { window.lastToast = o.title; },
   vibrateShort() {},
+  createOffscreenCanvas(o) { const c = document.createElement("canvas"); c.width = o.width; c.height = o.height; return c; },
   createSelectorQuery() {
     const sels = [];
     const cbs = [];
