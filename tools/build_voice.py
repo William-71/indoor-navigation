@@ -20,7 +20,8 @@ CLIPS = {
     "escalator": "前方乘坐扶手电梯",
     "stairs": "前方走楼梯",
     "floor": "请确认所在楼层",
-    "offroute": "已偏离路线，正在重新规划",
+    "offroute": "注意，您已偏离路线",
+    "rerouted": "已为您重新规划路线",
     "arrive": "已到达目的地附近",
     "calibrate": "请重新校准位置",
 }

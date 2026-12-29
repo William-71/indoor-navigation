@@ -253,6 +253,7 @@ Page({
     const floor = e.currentTarget.dataset.floor;
     sensors.vibrateShort("light");
     this.setData({ followEnabled: false });
+    if (this.data.navigating) navPage.setCamera(this, "free");
     this.setFloor(floor);
   },
 
@@ -286,6 +287,10 @@ Page({
     mapPage.zoom(this, -1);
   },
 
+  onRouteState() { if (this.data.guide && this.data.guide.low) this.setData({ locatePanel: true }); },
+  onCycleCamera() { navPage.cycleCamera(this); },
+  onToggleOverview() { navPage.toggleOverview(this); },
+  onRecenter() { navPage.setCamera(this, this.nav.followMode || "heading"); },
   onStartDemo() { navPage.startNavigation(this, true); },
   onDemoOffRoute() { navPage.demoOffRoute(this); },
   onNextStep() { navPage.nextStep(this); },

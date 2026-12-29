@@ -3,7 +3,7 @@
  *
  * WeChat has no built-in text-to-speech, so only these fixed phrases exist.
  */
-const CLIPS = ["start", "left", "right", "lift", "escalator", "stairs", "floor", "offroute", "arrive", "calibrate"];
+const CLIPS = ["start", "left", "right", "lift", "escalator", "stairs", "floor", "offroute", "rerouted", "arrive", "calibrate"];
 
 function createVoice(onError) {
   let enabled = false;
@@ -58,7 +58,7 @@ function createVoice(onError) {
       const a = ensure();
       if (!a) return false;
       // Let the current prompt finish and keep only the latest one waiting.
-      if (playing && typeof a.onEnded === "function" && Date.now() - startedAt < 4000 && key !== "arrive") {
+      if (playing && typeof a.onEnded === "function" && Date.now() - startedAt < 4000 && key !== "arrive" && key !== "offroute") {
         queued = key;
         return true;
       }

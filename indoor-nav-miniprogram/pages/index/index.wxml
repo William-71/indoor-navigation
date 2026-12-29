@@ -153,16 +153,45 @@
 
   <!-- 导航中的顶部指引 -->
   <view class="guide-stack" style="top: {{safeTop}}px;" wx:if="{{navigating && guide}}">
-    <view class="guide-banner {{demo ? 'is-demo' : ''}} {{guide.arrived ? 'is-arrived' : ''}}">
-      <view class="guide-icon">{{guide.icon}}</view>
+    <view class="alert-banner is-{{alert.kind}}" wx:if="{{alert}}">
+      <view class="alert-icon m-{{alert.kind === 'fail' ? 'warn' : 'reroute'}}"></view>
       <view class="guide-text">
-        <text class="guide-title">{{guide.title}}</text>
-        <text class="guide-sub">{{guide.sub}}</text>
+        <text class="alert-title">{{alert.title}}</text>
+        <text class="alert-text">{{alert.text}}</text>
       </view>
-      <view class="demo-tag" wx:if="{{demo}}">模拟</view>
     </view>
-    <view class="status-pill {{guide.low ? 'is-warn' : ''}}" wx:if="{{!demo && !guide.arrived && (locateStatus || guide.low)}}" bindtap="onLocate">
-      {{guide.low ? '位置可能不准，点这里重新校准' : locateStatus}}
+    <view class="alert-banner is-off" wx:if="{{!alert && guide.state === 'off'}}">
+      <view class="alert-icon m-warn"></view>
+      <view class="guide-text">
+        <text class="alert-title">您已偏离路线</text>
+        <text class="alert-text">{{guide.stateText}}，正在为您重新规划…</text>
+      </view>
+    </view>
+    <view wx:if="{{!(compact && guide.state === 'off' && !alert)}}" class="guide-banner {{demo ? 'is-demo' : ''}} {{guide.arrived ? 'is-arrived' : ''}} {{alert || guide.state === 'off' ? 'is-secondary' : ''}}">
+      <view class="guide-main">
+        <view class="maneuver m-{{guide.maneuver}}"></view>
+        <view class="guide-text">
+          <view class="guide-dist-row" wx:if="{{guide.dist}}">
+            <text class="guide-dist">{{guide.dist}}</text>
+            <text class="guide-unit">{{guide.unit}}</text>
+          </view>
+          <text class="guide-title">{{guide.title}}</text>
+          <text class="guide-sub" wx:if="{{guide.arrived}}">{{guide.sub}}</text>
+        </view>
+        <view class="demo-tag" wx:if="{{demo}}">模拟</view>
+      </view>
+      <view class="guide-then" wx:if="{{guide.then && !alert && guide.state !== 'off'}}">
+        <text>然后</text>
+        <view class="then-icon m-{{guide.then.maneuver}}"></view>
+        <text class="then-text">{{guide.then.text}}</text>
+      </view>
+    </view>
+    <view class="route-state is-{{guide.state}}" wx:if="{{!guide.arrived && guide.state !== 'off' && !(compact && alert)}}" bindtap="onRouteState">
+      <view class="state-dot"></view>
+      <text>{{guide.stateText}}</text>
+    </view>
+    <view class="status-pill" wx:if="{{!demo && !guide.arrived && sensorIssue && locateStatus && guide.state !== 'low'}}">
+      {{locateStatus}}
     </view>
   </view>
 
@@ -277,11 +306,21 @@
     </view>
   </view>
 
+  <!-- 导航视角切换 -->
+  <view class="camera-controls" style="bottom: {{navBarHeight + 70}}px;" wx:if="{{navigating && guide && !sheetExpanded && !floorPrompt && !locatePanel}}">
+    <view class="cam-btn {{cameraMode === 'north' ? 'is-active' : ''}}" bindtap="onCycleCamera" hover-class="btn-hover">{{cameraMode === 'north' ? '跟随' : '北向'}}</view>
+    <view class="cam-btn {{cameraMode === 'overview' ? 'is-active' : ''}}" bindtap="onToggleOverview" hover-class="btn-hover">{{cameraMode === 'overview' ? '返回' : '全览'}}</view>
+  </view>
+  <view class="recenter-btn" style="bottom: {{navBarHeight + 18}}px;" wx:if="{{navigating && guide && !sheetExpanded && !floorPrompt && !locatePanel && (cameraMode === 'free' || cameraMode === 'overview')}}" bindtap="onRecenter" hover-class="btn-hover">回到我的位置</view>
+
   <!-- 导航进度 -->
   <view class="nav-bar" style="padding-bottom: {{safeBottom + 12}}px;" wx:if="{{navigating && guide && !sheetExpanded}}">
-    <view class="progress-track"><view class="progress-fill" style="width: {{guide.progress}}%;"></view></view>
+    <view class="progress-track"><view class="progress-fill {{guide.state === 'off' ? 'is-off' : ''}}" style="width: {{guide.progress}}%;"></view></view>
     <view class="nav-bar-info" bindtap="onToggleSheet">
-      <text class="nav-remaining">{{guide.arrived ? '已到达目的地' : guide.remaining}}</text>
+      <view class="nav-eta">
+        <text class="nav-remaining">{{guide.time}}</text>
+        <text class="nav-distance">{{guide.distance}}</text>
+      </view>
       <text class="link nav-more">全部步骤</text>
     </view>
     <view class="nav-bar-row">

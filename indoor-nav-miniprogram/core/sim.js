@@ -60,22 +60,31 @@ function createSimulator(route, venue, opts) {
     const ids = Object.keys(adj).map(Number);
     if (!ids.length) return false;
     const start = ids.reduce((m, i) => (Math.hypot(nodes[i].x - p.x, nodes[i].y - p.y) < Math.hypot(nodes[m].x - p.x, nodes[m].y - p.y) ? i : m));
+    // Walk away from the route as directly as the corridors allow.
+    const away = {};
+    const off = (i) => (away[i] != null ? away[i] : (away[i] = projectOnLeg(l, nodes[i].x, nodes[i].y).d));
     const prev = { [start]: -1 };
-    const dist = { [start]: 0 };
-    const queue = [start];
+    const cost = { [start]: 0 };
+    const open = [start];
+    const closed = {};
     let goal = start;
     let far = 0;
-    for (let qi = 0; qi < queue.length; qi++) {
-      const u = queue[qi];
-      const d = projectOnLeg(l, nodes[u].x, nodes[u].y).d;
+    while (open.length) {
+      let bi = 0;
+      for (let k = 1; k < open.length; k++) if (cost[open[k]] < cost[open[bi]]) bi = k;
+      const u = open.splice(bi, 1)[0];
+      if (closed[u]) continue;
+      closed[u] = true;
+      const d = off(u);
       if (d > far) { far = d; goal = u; }
-      if (far > 22) break;
-      if (dist[u] > 45) continue;
+      if (far > 20 || cost[u] > 80) break;
       for (const v of adj[u]) {
-        if (v in prev) continue;
+        const len = Math.hypot(nodes[v].x - nodes[u].x, nodes[v].y - nodes[u].y);
+        const c = cost[u] + len * (off(v) < 6 ? 3 : 1);
+        if (cost[v] != null && cost[v] <= c) continue;
+        cost[v] = c;
         prev[v] = u;
-        dist[v] = dist[u] + Math.hypot(nodes[v].x - nodes[u].x, nodes[v].y - nodes[u].y);
-        queue.push(v);
+        open.push(v);
       }
     }
     if (far < 8) return false;

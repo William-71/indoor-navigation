@@ -359,7 +359,7 @@ function createRouter(venue, walkable) {
         const side = dir === "left" ? "左" : "右";
         const word = abs < 60 ? "稍向" + side + "转" : abs > 140 ? "向" + side + "急转" : side + "转";
         steps.push({
-          type: dir, leg: li, floorId: leg.floorId, at: leg.start + at, x: p1.x, y: p1.y,
+          type: dir, maneuver: abs < 60 ? "slight-" + dir : abs > 140 ? "sharp-" + dir : dir, leg: li, floorId: leg.floorId, at: leg.start + at, x: p1.x, y: p1.y,
           instruction: (mark ? "在" + mark + "附近" : "前方") + word,
           detail: approach(leg, segStart, at) + "后" + word
         });

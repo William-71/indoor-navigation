@@ -145,7 +145,9 @@ function createMapRenderer(opts) {
 
   const rings = [];
   for (const u of venue.units) if (u.category === "room") rings.push.apply(rings, u.rings);
-  const view = viewport.createView({ width, height, angle: -viewport.dominantAngle(rings) });
+  const baseAngle = -viewport.dominantAngle(rings);
+  const northAngle = (-((venue.frame && venue.frame.yAxisBearingDeg) || 0) * Math.PI) / 180;
+  const view = viewport.createView({ width, height, angle: baseAngle });
   view.limits = venue.bounds;
 
   const area = {
@@ -196,13 +198,118 @@ function createMapRenderer(opts) {
     else setTimeout(fn, 16);
   }
 
+  let syncFrames = false;
   function invalidate() {
     if (pending || destroyed) return;
     pending = true;
+    let returned = false;
     requestFrame(() => {
+      if (!returned) syncFrames = true;
       pending = false;
-      if (!destroyed) draw();
+      if (destroyed) return;
+      const moving = stepCamera();
+      draw();
+      if (moving) invalidate();
     });
+    returned = true;
+  }
+
+  /* ---------- navigation camera ---------- */
+
+  // camera.mode: "" (free), "heading", "north" or "overview".
+  const camera = { mode: "", target: null, last: 0, zoom: 0, heading: null, nav: false };
+  let shownUser = null;
+
+  function wrapAngle(a) {
+    return Math.atan2(Math.sin(a), Math.cos(a));
+  }
+
+  function navScale() {
+    // About 55 m across the screen.
+    return Math.min(view.maxScale, Math.max(view.fitScale * 1.8, Math.min(width, 430) / 55));
+  }
+
+  function anchorY() {
+    const span = height - insets.top - insets.bottom;
+    return camera.mode === "heading" ? insets.top + span * 0.7 : area.y + area.height / 2;
+  }
+
+  function aim() {
+    if (!user || (camera.mode !== "heading" && camera.mode !== "north")) return;
+    const hd = camera.heading != null ? camera.heading : user.headingDeg || 0;
+    camera.target = {
+      cx: user.x,
+      cy: user.y,
+      ox: camera.mode === "heading" ? width / 2 : area.x + area.width / 2,
+      oy: anchorY(),
+      scale: camera.zoom || navScale(),
+      angle: camera.mode === "heading" ? (hd * Math.PI) / 180 : northAngle
+    };
+    invalidate();
+  }
+
+  function snapCamera() {
+    const t = camera.target;
+    if (t) Object.assign(view, t);
+    if (user) shownUser = Object.assign({}, user);
+  }
+
+  function stepCamera() {
+    const t = camera.target;
+    if (!t && !user) return false;
+    const now = Date.now();
+    const dt = camera.last ? Math.min(100, Math.max(1, now - camera.last)) : 16;
+    camera.last = now;
+    const instant = syncFrames || opts.animate === false;
+    let moving = false;
+    if (user && camera.nav) {
+      if (!shownUser || shownUser.floorId !== user.floorId || instant || Math.hypot(user.x - shownUser.x, user.y - shownUser.y) > 15) {
+        shownUser = Object.assign({}, user);
+      } else {
+        const k = 1 - Math.exp(-dt / 140);
+        const x = shownUser.x + (user.x - shownUser.x) * k;
+        const y = shownUser.y + (user.y - shownUser.y) * k;
+        shownUser = Object.assign({}, user, { x, y });
+        if (Math.hypot(user.x - x, user.y - y) > 0.03) moving = true;
+        else { shownUser.x = user.x; shownUser.y = user.y; }
+      }
+    }
+    if (t) {
+      if (instant) snapCamera();
+      else {
+        const follow = camera.mode === "heading" || camera.mode === "north";
+        const k = 1 - Math.exp(-dt / 180);
+        const kr = 1 - Math.exp(-dt / 260);
+        if (follow && camera.locked && shownUser) {
+          view.cx = shownUser.x;
+          view.cy = shownUser.y;
+        } else {
+          view.cx += (t.cx - view.cx) * k;
+          view.cy += (t.cy - view.cy) * k;
+          if (follow && Math.hypot(t.cx - view.cx, t.cy - view.cy) < 1.5) camera.locked = true;
+        }
+        view.ox += (t.ox - view.ox) * k;
+        view.oy += (t.oy - view.oy) * k;
+        view.scale = Math.exp(Math.log(view.scale) + (Math.log(t.scale) - Math.log(view.scale)) * k);
+        view.angle = wrapAngle(view.angle + wrapAngle(t.angle - view.angle) * kr);
+        const done = Math.hypot(t.cx - view.cx, t.cy - view.cy) * view.scale < 0.3 &&
+          Math.abs(t.ox - view.ox) + Math.abs(t.oy - view.oy) < 0.3 &&
+          Math.abs(t.scale - view.scale) / t.scale < 0.002 && Math.abs(wrapAngle(t.angle - view.angle)) < 0.002;
+        if (done) {
+          Object.assign(view, t);
+          if (follow) camera.locked = true;
+          else camera.target = null;
+        } else moving = true;
+      }
+    }
+    if (!moving) camera.last = 0;
+    return moving;
+  }
+
+  function releaseCamera() {
+    camera.mode = "";
+    camera.target = null;
+    camera.locked = false;
   }
 
   // The floor plan and labels are cached so moving the user marker is cheap.
@@ -220,7 +327,7 @@ function createMapRenderer(opts) {
   }
 
   function baseKey() {
-    return [floorId, view.cx, view.cy, view.scale, view.ox, view.oy, insets.top, insets.bottom, selected ? selected.id : -1].join("|");
+    return [floorId, view.cx, view.cy, view.scale, view.angle, view.ox, view.oy, insets.top, insets.bottom, selected ? selected.id : -1].join("|");
   }
 
   function draw() {
@@ -244,6 +351,7 @@ function createMapRenderer(opts) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawRoute();
     drawUser();
+    if (camera.nav) drawCompass();
     drawAttribution();
   }
 
@@ -308,32 +416,38 @@ function createMapRenderer(opts) {
 
   function drawRoute() {
     if (!route) return;
+    const nav = camera.nav;
+    const w = nav ? 9 : 6;
+    const off = progress && progress.offRoute;
     route.legs.forEach((leg, li) => {
       if (leg.floorId !== floorId) return;
       const pts = leg.points.map((p) => viewport.toScreen(view, p.x, p.y));
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
-      const stroke = (from, to, color, w) => {
+      const stroke = (from, to, color, width) => {
         ctx.beginPath();
         ctx.moveTo(from[0], from[1]);
         for (const p of to) ctx.lineTo(p[0], p[1]);
         ctx.strokeStyle = color;
-        ctx.lineWidth = w;
+        ctx.lineWidth = width;
         ctx.stroke();
       };
       if (pts.length > 1) {
-        stroke(pts[0], pts.slice(1), "#ffffff", 9);
-        stroke(pts[0], pts.slice(1), "#1a73e8", 5.5);
-        if (progress && li < progress.legIndex) stroke(pts[0], pts.slice(1), "#a8c7fa", 5.5);
+        const rest = pts.slice(1);
+        stroke(pts[0], rest, "#ffffff", w + 5);
+        stroke(pts[0], rest, off ? "#c5221f" : "#1557b0", w + 2);
+        stroke(pts[0], rest, off ? "#ea4335" : "#2f80ed", w);
+        if (progress && li < progress.legIndex) stroke(pts[0], rest, "#bdc1c6", w + 2);
         else if (progress && li === progress.legIndex) {
           const done = [];
           for (let i = 1; i < pts.length && leg.start + leg.cum[i] <= progress.along; i++) done.push(pts[i]);
           const cur = pointAlong(leg, progress.along);
           done.push(viewport.toScreen(view, cur.x, cur.y));
-          stroke(pts[0], done, "#a8c7fa", 5.5);
+          stroke(pts[0], done, "#bdc1c6", w + 2);
         }
+        drawArrows(leg, li);
+        if (nav && progress && li === progress.legIndex && !off) drawManeuver(leg);
       }
-      if (pts.length > 1) drawArrows(leg, li);
       if (leg.ride) {
         const e = pts[pts.length - 1];
         drawDot(e, "#1a73e8");
@@ -341,19 +455,88 @@ function createMapRenderer(opts) {
         const below = prev[1] < e[1] - 4 || e[1] - 30 < insets.top;
         drawTag(e[0], e[1] + (below ? 20 : -20), "→ " + leg.ride.to, "#1a73e8");
       }
-      if (li === 0) drawDot(pts[0], "#1e8e3e");
-      if (li === route.legs.length - 1) drawDot(pts[pts.length - 1], "#d93025");
+      if (li === 0 && !nav) drawDot(pts[0], "#1e8e3e");
+      if (li === route.legs.length - 1) drawPin(pts[pts.length - 1]);
     });
+    if (off && user && user.floorId === floorId) {
+      const leg = route.legs[progress.legIndex];
+      const q = pointAlong(leg, progress.along);
+      const a = viewport.toScreen(view, user.x, user.y);
+      const b = viewport.toScreen(view, q.x, q.y);
+      ctx.save();
+      if (ctx.setLineDash) ctx.setLineDash([4, 6]);
+      ctx.beginPath();
+      ctx.moveTo(a[0], a[1]);
+      ctx.lineTo(b[0], b[1]);
+      ctx.strokeStyle = "#d93025";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  /** A white arrow on the route marks the next turn. */
+  function drawManeuver(leg) {
+    const s = route.steps[progress.stepIndex];
+    if (!s || (s.type !== "left" && s.type !== "right")) return;
+    const span = Math.max(2.5, 22 / view.scale);
+    const pts = [];
+    for (let i = 0; i <= 8; i++) {
+      const q = pointAlong(leg, s.at - span + (span * 2 * i) / 8);
+      pts.push(viewport.toScreen(view, q.x, q.y));
+    }
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+    const e = pts[pts.length - 1];
+    const f = pts[pts.length - 2];
+    const a = Math.atan2(e[1] - f[1], e[0] - f[0]);
+    ctx.beginPath();
+    ctx.moveTo(e[0] + Math.cos(a) * 7, e[1] + Math.sin(a) * 7);
+    ctx.lineTo(e[0] + Math.cos(a + 2.2) * 7, e[1] + Math.sin(a + 2.2) * 7);
+    ctx.lineTo(e[0] + Math.cos(a - 2.2) * 7, e[1] + Math.sin(a - 2.2) * 7);
+    ctx.closePath();
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.strokeStyle = "#1557b0";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+
+  function drawPin(p) {
+    const x = p[0];
+    const y = p[1];
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.bezierCurveTo(x - 4, y - 8, x - 10, y - 12, x - 10, y - 18);
+    ctx.arc(x, y - 18, 10, Math.PI, 0);
+    ctx.bezierCurveTo(x + 10, y - 12, x + 4, y - 8, x, y);
+    ctx.closePath();
+    ctx.fillStyle = "#d93025";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#ffffff";
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y - 18, 3.8, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
   }
 
   /** Small chevrons along the remaining route show the walking direction. */
   function drawArrows(leg, li) {
     if (progress && li < progress.legIndex) return;
-    const gap = 48 / view.scale;
+    const gap = 44 / view.scale;
+    const size = camera.nav ? 4.2 : 3.2;
     let from = leg.start + gap / 2;
     if (progress && li === progress.legIndex) from = Math.max(from, progress.along + gap / 2);
     ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = camera.nav ? 2 : 1.6;
     ctx.beginPath();
     for (let d = from; d < leg.start + leg.length - gap / 3; d += gap) {
       const q = pointAlong(leg, d);
@@ -364,11 +547,38 @@ function createMapRenderer(opts) {
       const a = Math.atan2(f[1] - s[1], f[0] - s[0]);
       const tx = s[0] + Math.cos(a) * 1.5;
       const ty = s[1] + Math.sin(a) * 1.5;
-      ctx.moveTo(tx + Math.cos(a + 2.4) * 3.2, ty + Math.sin(a + 2.4) * 3.2);
+      ctx.moveTo(tx + Math.cos(a + 2.4) * size, ty + Math.sin(a + 2.4) * size);
       ctx.lineTo(tx, ty);
-      ctx.lineTo(tx + Math.cos(a - 2.4) * 3.2, ty + Math.sin(a - 2.4) * 3.2);
+      ctx.lineTo(tx + Math.cos(a - 2.4) * size, ty + Math.sin(a - 2.4) * size);
     }
     ctx.stroke();
+  }
+
+  /** Compass showing where north is on the rotated map. */
+  function drawCompass() {
+    const x = insets.left + 26;
+    const y = height - insets.bottom - 46;
+    const a = view.angle - northAngle;
+    ctx.beginPath();
+    ctx.arc(x, y, 16, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(60, 64, 67, 0.2)";
+    ctx.stroke();
+    const dx = -Math.sin(a);
+    const dy = -Math.cos(a);
+    const tri = (k, color) => {
+      ctx.beginPath();
+      ctx.moveTo(x + dx * 11 * k, y + dy * 11 * k);
+      ctx.lineTo(x - dy * 4, y + dx * 4);
+      ctx.lineTo(x + dy * 4, y - dx * 4);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    };
+    tri(1, "#d93025");
+    tri(-1, "#9aa0a6");
   }
 
   function drawDot(p, color) {
@@ -402,22 +612,52 @@ function createMapRenderer(opts) {
   }
 
   function drawUser() {
-    if (!user || user.floorId !== floorId) return;
-    const p = viewport.toScreen(view, user.x, user.y);
-    const r = Math.max(12, (user.accuracyM || 3) * view.scale);
+    const u = camera.nav && shownUser && user ? shownUser : user;
+    if (!u || u.floorId !== floorId) return;
+    const p = viewport.toScreen(view, u.x, u.y);
+    const off = progress && progress.offRoute;
+    const color = off ? "#d93025" : u.source === "sim" ? "#e37400" : u.state === "low" ? "#80868b" : "#1a73e8";
+    const r = Math.max(12, (u.accuracyM || 3) * view.scale);
     ctx.beginPath();
     ctx.arc(p[0], p[1], r, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(26, 115, 232, 0.15)";
+    ctx.fillStyle = off ? "rgba(217, 48, 37, 0.16)" : "rgba(26, 115, 232, 0.15)";
     ctx.fill();
-    const h = ((user.headingDeg || 0) * Math.PI) / 180;
-    const q = viewport.toScreen(view, user.x + Math.sin(h), user.y + Math.cos(h));
-    const a = Math.atan2(q[1] - p[1], q[0] - p[0]);
+    let a;
+    if (camera.mode === "heading") a = -Math.PI / 2;
+    else {
+      const h = ((u.headingDeg || 0) * Math.PI) / 180;
+      const q = viewport.toScreen(view, u.x + Math.sin(h), u.y + Math.cos(h));
+      a = Math.atan2(q[1] - p[1], q[0] - p[0]);
+    }
+    if (camera.nav) {
+      ctx.beginPath();
+      ctx.arc(p[0], p[1], 15, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "rgba(60, 64, 67, 0.25)";
+      ctx.stroke();
+      const pt = (d, o) => [p[0] + Math.cos(a + o) * d, p[1] + Math.sin(a + o) * d];
+      const tip = pt(11, 0);
+      const l = pt(10, 2.45);
+      const rr = pt(10, -2.45);
+      const m = pt(4, Math.PI);
+      ctx.beginPath();
+      ctx.moveTo(tip[0], tip[1]);
+      ctx.lineTo(l[0], l[1]);
+      ctx.lineTo(m[0], m[1]);
+      ctx.lineTo(rr[0], rr[1]);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+      return;
+    }
     ctx.beginPath();
     ctx.moveTo(p[0] + Math.cos(a) * 17, p[1] + Math.sin(a) * 17);
     ctx.lineTo(p[0] + Math.cos(a + 2.2) * 9, p[1] + Math.sin(a + 2.2) * 9);
     ctx.lineTo(p[0] + Math.cos(a - 2.2) * 9, p[1] + Math.sin(a - 2.2) * 9);
     ctx.closePath();
-    ctx.fillStyle = user.source === "sim" ? "#e37400" : user.state === "low" ? "#80868b" : "#1a73e8";
+    ctx.fillStyle = color;
     ctx.fill();
     ctx.beginPath();
     ctx.arc(p[0], p[1], 7, 0, Math.PI * 2);
@@ -429,7 +669,7 @@ function createMapRenderer(opts) {
 
   function drawLabelsAndIcons() {
     const zoom = view.scale / view.fitScale;
-    const fontSize = zoom >= 2.5 ? 12 : 11;
+    const fontSize = camera.nav && zoom >= 2 ? 13 : zoom >= 2.5 ? 12 : 11;
     ctx.font = "500 " + fontSize + "px " + FONT;
     if (widthSize !== fontSize) {
       widths = {};
@@ -521,6 +761,7 @@ function createMapRenderer(opts) {
 
   const input = gestures.createGestures(view, {
     onChange() {
+      releaseCamera();
       invalidate();
       if (opts.onUserMove) opts.onUserMove();
     },
@@ -546,10 +787,11 @@ function createMapRenderer(opts) {
       viewport.fitPoints(view, layer.points, area);
     } else {
       // Keep the current view so floors stay aligned, but refresh zoom limits.
-      const keep = { cx: view.cx, cy: view.cy, scale: view.scale };
+      const keep = { cx: view.cx, cy: view.cy, scale: view.scale, ox: view.ox, oy: view.oy };
       viewport.fitPoints(view, layer.points, area);
       view.cx = keep.cx;
       view.cy = keep.cy;
+      if (camera.nav) { view.ox = keep.ox; view.oy = keep.oy; }
       view.scale = Math.min(view.maxScale, Math.max(view.minScale, keep.scale));
     }
     invalidate();
@@ -557,6 +799,12 @@ function createMapRenderer(opts) {
   }
 
   function zoomBy(factor) {
+    if (camera.mode === "heading" || camera.mode === "north") {
+      camera.zoom = Math.min(view.maxScale, Math.max(view.minScale, (camera.zoom || navScale()) * factor));
+      aim();
+      return;
+    }
+    camera.target = null;
     viewport.zoomAt(view, factor);
     invalidate();
   }
@@ -587,8 +835,53 @@ function createMapRenderer(opts) {
       progress = p;
       invalidate();
     },
-    setUser(u, follow) {
+    /** Switch the navigation camera: "heading", "north", "overview", "free" or "off". */
+    setCamera(mode) {
+      if (mode === "off") {
+        releaseCamera();
+        camera.nav = false;
+        camera.zoom = 0;
+        camera.heading = null;
+        shownUser = null;
+        view.angle = baseAngle;
+        view.ox = area.x + area.width / 2;
+        view.oy = area.y + area.height / 2;
+        invalidate();
+        return;
+      }
+      camera.nav = true;
+      releaseCamera();
+      if (mode === "free") { invalidate(); return; }
+      camera.mode = mode;
+      if (mode === "overview") {
+        const pts = [];
+        if (route) for (const l of route.legs) if (l.floorId === floorId) for (const p of l.points) pts.push([p.x, p.y]);
+        if (user && user.floorId === floorId) pts.push([user.x, user.y]);
+        const tmp = Object.assign({}, view, { angle: baseAngle });
+        const pad = Math.max(0, Math.min(30, area.height / 6));
+        viewport.fitPoints(tmp, pts.length ? pts : layer.points, { x: area.x + pad, y: area.y + pad, width: Math.max(40, area.width - pad * 2), height: Math.max(40, area.height - pad * 2) });
+        camera.target = { cx: tmp.cx, cy: tmp.cy, ox: tmp.ox, oy: tmp.oy, angle: baseAngle, scale: Math.min(view.fitScale * 3, Math.max(view.minScale, tmp.scale)) };
+        invalidate();
+        return;
+      }
+      aim();
+    },
+    getCamera: () => camera.mode || (camera.nav ? "free" : "off"),
+    setUser(u, follow, heading) {
+      const jumped = !user || !u || user.floorId !== u.floorId || Math.hypot(user.x - u.x, user.y - u.y) > 15;
       user = u ? Object.assign({}, u) : null;
+      if (!user) shownUser = null;
+      if (camera.nav) {
+        if (heading != null) {
+          // Ignore small wobble so the map does not sway while walking.
+          const d = camera.heading == null ? 999 : Math.abs(((heading - camera.heading + 540) % 360) - 180);
+          if (jumped || d > 4) camera.heading = heading;
+        } else if (user) camera.heading = user.headingDeg || 0;
+        if (jumped && camera.locked && user) { view.cx = user.x; view.cy = user.y; }
+        aim();
+        invalidate();
+        return;
+      }
       if (user && follow && user.floorId === floorId) {
         // Recenter only once the marker drifts away from the middle.
         const s = viewport.toScreen(view, user.x, user.y);
@@ -605,6 +898,7 @@ function createMapRenderer(opts) {
       invalidate();
     },
     focus(x, y, zoom) {
+      releaseCamera();
       view.cx = x;
       view.cy = y;
       if (zoom) view.scale = Math.min(view.maxScale, Math.max(view.minScale, view.fitScale * zoom));
@@ -612,6 +906,7 @@ function createMapRenderer(opts) {
     },
     fitRoute() {
       if (!route) return;
+      releaseCamera();
       const pts = [];
       for (const l of route.legs) if (l.floorId === floorId) for (const p of l.points) pts.push([p.x, p.y]);
       if (!pts.length) return;
@@ -626,7 +921,8 @@ function createMapRenderer(opts) {
       Object.assign(insets, next);
       area.y = insets.top + 12;
       area.height = Math.max(80, height - insets.top - insets.bottom - 40);
-      view.oy = area.y + area.height / 2;
+      if (camera.mode === "heading" || camera.mode === "north") aim();
+      else if (!camera.nav) view.oy = area.y + area.height / 2;
       invalidate();
     },
     getLabels: () => shown,

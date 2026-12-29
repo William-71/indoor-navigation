@@ -126,6 +126,10 @@ function vibrateShort(type) {
  * 偏航 / 错转提醒双短震
  */
 function vibrateWrongTurn() {
+  if (typeof wx.vibrateLong === "function") {
+    wx.vibrateLong({ fail() {} });
+    return;
+  }
   vibrateShort("heavy");
   setTimeout(() => vibrateShort("heavy"), 160);
 }

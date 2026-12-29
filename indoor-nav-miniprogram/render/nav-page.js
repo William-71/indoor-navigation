@@ -5,7 +5,7 @@ const navData = require("../data/apm-nav.js");
 const sensors = require("../utils/sensors.js");
 const { createSearch } = require("../core/search.js");
 const { createWalkable } = require("../core/walkable.js");
-const { createRouter, pointAlong, projectOnLeg } = require("../core/route.js");
+const { createRouter, pointAlong, projectOnLeg, bearing } = require("../core/route.js");
 const { createPositioner, parseAnchorCode } = require("../core/position.js");
 const { createGuidance } = require("../core/guidance.js");
 const { createSimulator } = require("../core/sim.js");
@@ -27,8 +27,13 @@ const data = {
   hasPosition: false,
   floorPrompt: null,
   routeFloors: [],
-  voiceNote: ""
+  voiceNote: "",
+  cameraMode: "heading",
+  alert: null,
+  sensorIssue: false
 };
+
+const DEMO_GUIDE = { offRouteMs: 2500, offRouteWalkM: 3 };
 
 let relayout = () => {};
 
@@ -78,9 +83,10 @@ function init(page) {
 
 function onSensorStatus(page, s) {
   if (s.ok) {
-    page.setData({ locateStatus: "正在追踪位置，请手持手机行走" });
+    page.setData({ locateStatus: "正在追踪位置，请手持手机行走", sensorIssue: false });
     return;
   }
+  page.setData({ sensorIssue: true });
   if (s.sensor === "accelerometer") {
     const why = s.reason === "privacy" ? "小程序尚未在隐私保护指引中声明运动传感器"
       : s.reason === "denied" ? "未获得传感器使用授权" : "这台设备无法读取运动传感器";
@@ -275,6 +281,67 @@ function iconOf(page, s) {
   return ICONS[s.type];
 }
 
+function maneuverOf(page, s) {
+  if (s.maneuver) return s.maneuver;
+  if (s.toFloor && s.type !== "lift") return iconOf(page, s) === "⇘" ? "down" : "up";
+  return s.type;
+}
+
+/** Heading the camera should face: along the route ahead while on it. */
+function cameraHeading(r, st, pos) {
+  if (st.offRoute || st.drifting) return pos.headingDeg || 0;
+  const l = r.legs[st.legIndex];
+  if (!l || l.length < 1) return pos.headingDeg || 0;
+  const end = l.start + l.length;
+  const a = pointAlong(l, Math.max(l.start, Math.min(st.along, end - 3)));
+  const b = pointAlong(l, Math.min(end, Math.max(st.along, l.start) + 4));
+  if (Math.hypot(b.x - a.x, b.y - a.y) < 0.5) return a.headingDeg;
+  return bearing(a.x, a.y, b.x, b.y);
+}
+
+function setCamera(page, mode) {
+  const n = page.nav;
+  if (!page.map || !page.data.navigating) return;
+  const p = n.positioner.get();
+  if (mode === "heading" || mode === "north") {
+    n.followMode = mode;
+    if (p && page.map.getFloor() !== p.floorId) page.setFloor(p.floorId);
+  }
+  if (mode === "overview" && p) {
+    n.overviewFloor = p.floorId;
+    if (page.map.getFloor() !== p.floorId) page.setFloor(p.floorId);
+  }
+  page.setData({ cameraMode: mode, followEnabled: mode === "heading" || mode === "north" });
+  page.map.setCamera(mode);
+}
+
+function cycleCamera(page) {
+  const cur = page.data.cameraMode;
+  if (cur === "free") setCamera(page, page.nav.followMode || "heading");
+  else setCamera(page, cur === "heading" ? "north" : "heading");
+}
+
+function toggleOverview(page) {
+  setCamera(page, page.data.cameraMode === "overview" ? page.nav.followMode || "heading" : "overview");
+}
+
+function showAlert(page, alert, ms) {
+  const n = page.nav;
+  if (n.alertTimer) clearTimeout(n.alertTimer);
+  n.alertTimer = null;
+  page.setData({ alert });
+  if (alert && ms) {
+    n.alertTimer = setTimeout(() => {
+      n.alertTimer = null;
+      if (page.data.alert === alert || (page.data.alert && page.data.alert.kind === alert.kind)) {
+        page.setData({ alert: null });
+        relayout(page);
+      }
+    }, ms);
+  }
+  relayout(page);
+}
+
 function focusPlace(page, id) {
   const p = page.venue.places[id];
   if (!p || !page.map) return;
@@ -289,7 +356,7 @@ function showStep(page, i) {
   if (!s || !page.map) return;
   page.setFloor(s.floorId);
   page.map.focus(s.x, s.y, 2.5);
-  page.setData({ sheetExpanded: false, followEnabled: false });
+  page.setData({ sheetExpanded: false, followEnabled: false, cameraMode: page.data.navigating ? "free" : page.data.cameraMode });
 }
 
 /* ---------- positioning ---------- */
@@ -297,6 +364,15 @@ function showStep(page, i) {
 function openLocate(page) {
   const n = page.nav;
   const p = n.positioner.get();
+  if (page.data.navigating && p) {
+    if (page.data.cameraMode === "free" || page.data.cameraMode === "overview" || (page.map && page.map.getFloor() !== p.floorId)) {
+      setCamera(page, n.followMode || "heading");
+      return;
+    }
+    if (page.data.demo) return;
+    page.setData({ locatePanel: !page.data.locatePanel, locateMode: "", placeCard: null, searchResults: [] });
+    return;
+  }
   if (page.data.demo && p && page.map) {
     page.setFloor(p.floorId);
     page.map.focus(p.x, p.y, 2.5);
@@ -392,7 +468,8 @@ function calibrate(page, pt) {
   if (page.map) {
     page.map.selectPlace(null);
     page.setFloor(p.floorId);
-    page.map.focus(p.x, p.y, 2.5);
+    if (page.data.navigating) setCamera(page, n.followMode || "heading");
+    else page.map.focus(p.x, p.y, 2.5);
   }
   n.location.start();
   if (!page.data.navigating && n.end && (!n.start || n.start.mine)) plan(page);
@@ -419,7 +496,7 @@ function alignHeading(page) {
   const at = g ? g.along : leg.start;
   n.location.setHeading(pointAlong(leg, at + 0.5).headingDeg);
   page.setData({ locatePanel: false });
-  if (page.map) page.map.setUser(p, page.data.followEnabled);
+  if (page.map && !page.data.navigating) page.map.setUser(p, page.data.followEnabled);
   page.showTip("已按路线方向校正朝向");
 }
 
@@ -479,12 +556,19 @@ function startNavigation(page, demo) {
     n.savedPos = n.positioner.get() ? Object.assign({}, n.positioner.get()) : null;
     n.sim = createSimulator(r, page.venue);
   }
-  n.guidance = createGuidance(n.route, demo ? { offRouteMs: 1500, offRouteWalkM: 2 } : {});
+  n.guidance = createGuidance(n.route, demo ? DEMO_GUIDE : {});
   n.spoken = "";
   n.shape = "";
   n.arrivedOnce = false;
   n.lastReroute = 0;
+  n.followMode = "heading";
+  n.offWarned = false;
+  if (!n.voiceChosen && n.voice.available()) {
+    n.voice.setEnabled(true);
+    page.setData({ voiceEnabled: true, voiceNote: "仅播报预录的普通话提示" });
+  }
   page.setData({
+    cameraMode: "heading", alert: null,
     navigating: true, demo: !!demo, followEnabled: true, sheetExpanded: false,
     placeCard: null, locatePanel: false, locateMode: "", searchResults: [], floorPrompt: null
   });
@@ -492,14 +576,14 @@ function startNavigation(page, demo) {
   const leg = n.route.legs[0];
   page.setFloor(leg.floorId);
   if (page.map) {
-    page.map.setInsets({ top: page.data.safeTop + 90, bottom: page.data.navBarHeight });
-    const p0 = leg.points[0];
-    page.map.focus(p0.x, p0.y, 2.5);
+    page.map.setInsets({ top: page.data.safeTop + 130, bottom: page.data.navBarHeight });
+    page.map.setCamera("free");
   }
   n.voice.say("start");
   const pos = demo ? n.sim.pos(Date.now()) : n.positioner.get();
   if (demo) n.positioner.set(pos);
   track(page, pos, true);
+  if (page.map) page.map.setCamera("heading");
   relayout(page);
   if (demo) n.timer = setInterval(() => simTick(page), 200);
 }
@@ -543,6 +627,15 @@ function track(page, pos, force) {
     reroute(page, pos, st.reason);
     return;
   }
+  if (st.offRoute && !n.offWarned) {
+    n.offWarned = true;
+    sensors.vibrateWrongTurn();
+    n.voice.say("offroute");
+    force = true;
+  } else if (!st.offRoute && n.offWarned) {
+    n.offWarned = false;
+    force = true;
+  }
   if (st.askFloor && !page.data.floorPrompt) askFloor(page, st.askFloor);
   else if (page.data.floorPrompt && st.toStep > 12) page.setData({ floorPrompt: null });
   render(page, st, pos, force);
@@ -550,24 +643,51 @@ function track(page, pos, force) {
 
 function render(page, st, pos, force) {
   const n = page.nav;
+  const r = n.route;
+  const heading = cameraHeading(r, st, pos);
   if (page.map) {
     if (page.data.followEnabled && page.map.getFloor() !== pos.floorId) page.setFloor(pos.floorId);
-    page.map.setProgress({ legIndex: st.legIndex, along: st.along });
-    page.map.setUser(st.display || pos, page.data.followEnabled && (force ? true : "soft"));
+    const overviewMoved = page.data.cameraMode === "overview" && n.overviewFloor !== pos.floorId;
+    n.overviewFloor = pos.floorId;
+    page.map.setProgress({ legIndex: st.legIndex, along: st.along, stepIndex: st.stepIndex, offRoute: !!st.offRoute });
+    page.map.setUser(Object.assign({}, st.display || pos, { headingDeg: heading }), false, heading);
+    if (overviewMoved) {
+      page.setFloor(pos.floorId);
+      page.map.setCamera("overview");
+    }
   }
   const now = Date.now();
-  if (!force && !st.arrived && now - n.lastUi < 500) return;
+  if (!force && !st.arrived && now - n.lastUi < 400) return;
   n.lastUi = now;
   const s = st.step;
-  const r = n.route;
   const total = r.meters || 1;
+  const secs = r.seconds * (st.remaining / total);
+  const next = r.steps[st.stepIndex + 1];
+  const eta = new Date(now + secs * 1000);
+  const pad = (v) => (v < 10 ? "0" + v : "" + v);
+  const state = st.arrived ? "arrived" : st.offRoute ? "off" : pos.state === "low" ? "low" : st.drifting ? "drift" : "on";
+  const stateText = {
+    arrived: "已到达",
+    off: "已偏离路线 " + Math.round(st.deviation) + " 米",
+    low: "定位不准，请重新校准",
+    drift: "正在偏离路线",
+    on: "路线正确 · " + s.floorId
+  }[state];
   page.setData({
     guide: {
       icon: iconOf(page, s),
+      maneuver: maneuverOf(page, s),
+      dist: st.arrived ? "" : st.toStep < 3 ? "现在" : String(Math.round(st.toStep)),
+      unit: st.arrived || st.toStep < 3 ? "" : "米",
       title: st.arrived ? "已到达" + r.to.label + "附近" : s.instruction,
       sub: st.arrived ? r.to.floorId + (s.side ? " · 目的地在" + s.side : "") + " · 导航结束"
         : (st.toStep < 3 ? "就在前方" : fmtDist(st.toStep) + "后") + " · " + s.floorId + (s.side ? " · 在" + s.side : ""),
-      remaining: st.arrived ? "" : fmtDist(st.remaining) + " · 约 " + fmtTime(r.seconds * (st.remaining / total)),
+      then: !st.arrived && next && next.at - s.at < 25 ? { maneuver: maneuverOf(page, next), text: next.instruction } : null,
+      state,
+      stateText,
+      remaining: st.arrived ? "" : fmtDist(st.remaining) + " · 约 " + fmtTime(secs),
+      time: st.arrived ? "已到达" : fmtTime(secs),
+      distance: st.arrived ? r.to.label : fmtDist(st.remaining) + " · " + pad(eta.getHours()) + ":" + pad(eta.getMinutes()) + " 到达",
       progress: Math.round(st.progress * 100),
       stepIndex: st.stepIndex,
       arrived: st.arrived,
@@ -575,13 +695,13 @@ function render(page, st, pos, force) {
     }
   });
   // The banner height changes with its text, so keep the controls clear of it.
-  const shape = st.stepIndex + "|" + (pos.state === "low") + "|" + !!page.data.locateStatus;
+  const shape = st.stepIndex + "|" + state + "|" + page.data.sensorIssue;
   if (shape !== n.shape) {
     n.shape = shape;
     relayout(page);
   }
   const key = st.arrived ? "arrive" : st.stepIndex + s.type;
-  if (key !== n.spoken && (st.arrived || (s.type !== "arrive" && st.toStep < 12))) {
+  if (key !== n.spoken && !st.offRoute && (st.arrived || (s.type !== "arrive" && st.toStep < 12))) {
     n.spoken = key;
     n.voice.say(st.arrived ? "arrive" : s.type);
   }
@@ -593,6 +713,7 @@ function render(page, st, pos, force) {
     n.arrivedOnce = true;
     sensors.vibrateArrived();
     stopTimer(page);
+    if (page.data.alert) showAlert(page, null);
     n.positioner.setRoute(null);
     sensors.keepScreenOn(false);
   }
@@ -602,30 +723,41 @@ function reroute(page, pos, reason) {
   const n = page.nav;
   const now = Date.now();
   if (now - n.lastReroute < (page.data.demo ? 2000 : 10000)) {
-    if (page.map) page.map.setUser(pos, page.data.followEnabled);
+    render(page, n.guidance.status(pos), pos, false);
     return;
   }
   n.lastReroute = now;
   const r = n.router.plan({ floorId: pos.floorId, x: pos.x, y: pos.y, label: "我的位置" }, n.end, n.route.mode);
   if (!r.ok) {
     page.setData({ locateStatus: "无法重新规划：" + r.reason });
+    showAlert(page, { kind: "fail", title: "无法重新规划路线", text: r.reason }, 6000);
+    render(page, n.guidance.status(pos), pos, true);
     return;
   }
   if (reason === "fix") {
     page.showTip("已从新位置重新规划");
   } else {
-    sensors.vibrateWrongTurn();
-    n.voice.say("offroute");
-    page.showTip(reason === "floor" ? "楼层变了，已重新规划" : "已偏离路线，正在重新规划");
+    if (!n.offWarned) {
+      sensors.vibrateWrongTurn();
+      n.voice.say("offroute");
+    }
+    n.voice.say("rerouted");
+    showAlert(page, {
+      kind: "rerouted",
+      title: reason === "floor" ? "楼层变了，已重新规划" : "已偏离路线，已重新规划",
+      text: "新路线 " + fmtDist(r.meters) + " · 约 " + fmtTime(r.seconds) + "，请按新路线前进"
+    }, 5000);
   }
+  n.offWarned = false;
   showRoute(page, r);
-  n.guidance = createGuidance(r, page.data.demo ? { offRouteMs: 1500, offRouteWalkM: 2 } : {});
+  n.guidance = createGuidance(r, page.data.demo ? DEMO_GUIDE : {});
   n.spoken = "";
   n.shape = "";
   if (n.sim) n.sim = createSimulator(r, page.venue);
   else n.positioner.setRoute(r);
   page.setData({ floorPrompt: null });
   track(page, n.sim ? n.sim.pos(now) : pos, true);
+  if (page.map && page.data.cameraMode === "overview") page.map.setCamera("overview");
 }
 
 function askFloor(page, target) {
@@ -714,8 +846,11 @@ function endNavigation(page) {
     if (n.positioner.get() && n.resumeAfterDemo) n.location.start();
     n.resumeAfterDemo = false;
   }
-  page.setData({ navigating: false, demo: false, guide: null, floorPrompt: null, followEnabled: false, sheetExpanded: false });
+  if (n.alertTimer) clearTimeout(n.alertTimer);
+  n.alertTimer = null;
+  page.setData({ navigating: false, demo: false, guide: null, alert: null, floorPrompt: null, followEnabled: false, sheetExpanded: false });
   if (page.map) {
+    page.map.setCamera("off");
     page.map.setInsets(page.mapInsets);
     page.map.setUser(n.positioner.get());
   }
@@ -729,6 +864,7 @@ function toggleVoice(page) {
     page.showTip("当前环境不支持语音播放");
     return;
   }
+  page.nav.voiceChosen = true;
   const on = v.setEnabled(!v.isEnabled());
   page.setData({ voiceEnabled: on, voiceNote: on ? "仅播报预录的普通话提示" : "" });
   page.showTip(on ? "语音已开启：预录普通话提示" : "语音已关闭");
@@ -742,6 +878,10 @@ function toggleFollow(page) {
     page.showTip("先设置我的位置或开始导航");
     return;
   }
+  if (page.data.navigating) {
+    setCamera(page, page.data.followEnabled ? "free" : page.nav.followMode || "heading");
+    return;
+  }
   const on = !page.data.followEnabled;
   page.setData({ followEnabled: on });
   if (on && page.map) {
@@ -751,6 +891,10 @@ function toggleFollow(page) {
 }
 
 function onUserMove(page) {
+  if (page.data.navigating) {
+    if (page.data.cameraMode !== "free") page.setData({ cameraMode: "free", followEnabled: false });
+    return;
+  }
   if (page.data.followEnabled) page.setData({ followEnabled: false });
 }
 
@@ -777,6 +921,7 @@ function destroy(page) {
   const n = page.nav;
   if (!n) return;
   stopTimer(page);
+  if (n.alertTimer) clearTimeout(n.alertTimer);
   n.location.stop();
   n.voice.destroy();
   sensors.keepScreenOn(false);
@@ -787,5 +932,5 @@ module.exports = {
   data, init, search, selectResult, confirmSearch, clearField, swap, onSelectPlace, cardAction,
   plan, showStep, openLocate, startPickPlace, onTapMap, calibrateAtStart, scan, alignHeading, stopLocate,
   startNavigation, demoOffRoute, confirmFloor, nextStep, endNavigation, toggleVoice, toggleFollow,
-  onUserMove, hide, show, destroy
+  onUserMove, hide, show, destroy, setCamera, cycleCamera, toggleOverview
 };

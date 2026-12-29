@@ -11,6 +11,7 @@ function createGuidance(route, opts) {
   let offSince = null;
   let offFrom = null;
   let offDist = 0;
+  let deviation = 0;
   let lastReroute = -1e9;
   let arrived = false;
   let floorAsked = false;
@@ -49,6 +50,9 @@ function createGuidance(route, opts) {
       remaining: Math.max(0, length - along),
       progress: length ? Math.min(1, along / length) : 1,
       arrived,
+      offRoute: offSince != null && !arrived,
+      drifting: !arrived && deviation > o.offRouteM * 0.6,
+      deviation,
       display: pos
     }, extra);
   }
@@ -78,6 +82,7 @@ function createGuidance(route, opts) {
     }
 
     const pr = projectNear(l, pos.x, pos.y);
+    deviation = pr.d;
     const limit = Math.max(o.offRouteM, 1.5 * (pos.accuracyM || 0));
     let display = pos;
     if (pr.d <= limit) {
@@ -137,6 +142,9 @@ function createGuidance(route, opts) {
 
   /** Manual progress for users who are not walking. */
   function advance() {
+    offSince = null;
+    offFrom = null;
+    deviation = 0;
     const i = nextStep();
     const s = route.steps[i];
     const l = leg();

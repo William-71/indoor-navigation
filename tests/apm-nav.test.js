@@ -200,7 +200,7 @@ function makePage(opts = {}) {
     wx, Page: (p) => { page = p; }, getApp: () => ({ globalData: { safeTop: 90, safeBottom: 34 } }),
     setInterval: (f) => { timers.push(f); return timers.length; }, clearInterval: () => { timers.length = 0; },
     setTimeout: () => 0, clearTimeout: () => {},
-    Date: { now: () => (sensors.clock ? sensors.clock() : Date.now()) }
+    Date: class extends Date { static now() { return sensors.clock ? sensors.clock() : Date.now(); } }
   });
   loader("pages/index/index.js");
   page.data = JSON.parse(JSON.stringify(page.data));
@@ -372,6 +372,69 @@ for (const opts of [{ deny: true }, { noAccel: true }]) {
   page.onStopLocate();
   assert.equal(page.data.startQuery, "");
   assert.equal(page.data.hasRoute, false);
+  page.onUnload();
+}
+
+{
+  const { page, timers, spoken } = makePage();
+  const vp = L("core/viewport.js");
+  pick(page, "start", "Apple");
+  pick(page, "end", "Nike");
+  const baseAngle = page.map.view.angle;
+  page.onStartDemo();
+  const v = page.map.view;
+  assert.equal(page.map.getCamera(), "heading");
+  assert.ok(v.scale >= 5.5, `nav scale ${v.scale}`);
+  assert.equal(page.data.guide.state, "on");
+  assert.ok(page.data.guide.dist && page.data.guide.maneuver && page.data.guide.time);
+  assert.ok(page.data.voiceEnabled);
+
+  // The route ahead points up and the marker stays at the camera anchor.
+  for (let i = 0; i < 15; i++) timers[0]();
+  const pos = page.nav.positioner.get();
+  const leg = page.nav.route.legs[0];
+  const along = routeLib.projectOnLeg(leg, pos.x, pos.y).along;
+  const ahead = routeLib.pointAlong(leg, along + 3);
+  const s0 = vp.toScreen(v, pos.x, pos.y);
+  const s1 = vp.toScreen(v, ahead.x, ahead.y);
+  assert.ok(Math.abs(s0[0] - v.ox) < 0.5 && Math.abs(s0[1] - v.oy) < 0.5);
+  assert.ok(s1[1] < s0[1] - 5 && Math.abs(s1[0] - s0[0]) < 8, `${s0} ${s1}`);
+
+  // Panning the rotated map follows the finger.
+  const w0 = vp.toWorld(v, 150, 400);
+  page.onMapTouchStart({ touches: [{ x: 150, y: 400 }] });
+  page.onMapTouchMove({ touches: [{ x: 190, y: 430 }] });
+  page.onMapTouchEnd({ touches: [] });
+  assert.equal(page.data.cameraMode, "free");
+  const moved = vp.toScreen(v, w0[0], w0[1]);
+  assert.ok(Math.abs(moved[0] - 190) < 0.5 && Math.abs(moved[1] - 430) < 0.5);
+  page.onRecenter();
+  assert.equal(page.map.getCamera(), "heading");
+
+  page.onCycleCamera();
+  assert.equal(page.map.getCamera(), "north");
+  assert.ok(Math.abs(v.angle) < 1e-6);
+  page.onCycleCamera();
+  page.onToggleOverview();
+  assert.equal(page.map.getCamera(), "overview");
+  assert.ok(v.scale < 5.5);
+  page.onToggleOverview();
+  assert.equal(page.map.getCamera(), "heading");
+
+  // Off route shows a warning, then a reroute alert.
+  page.onDemoOffRoute();
+  let sawOff = false;
+  for (let i = 0; i < 400 && !page.data.alert && timers[0]; i++) {
+    timers[0]();
+    if (page.data.guide.state === "off") sawOff = true;
+  }
+  assert.ok(sawOff);
+  assert.equal(page.data.alert.kind, "rerouted");
+  assert.ok(spoken.includes("/audio/offroute.mp3") && spoken.includes("/audio/rerouted.mp3"));
+  page.onEndNavigation();
+  assert.equal(page.map.getCamera(), "off");
+  assert.equal(v.angle, baseAngle);
+  assert.equal(page.data.alert, null);
   page.onUnload();
 }
 
